@@ -13,6 +13,7 @@ import { asset } from '@/lib/asset';
 import en from '@/lib/i18n/en.json';
 import { PROJECTS, Project } from '@/lib/content/projects';
 import { SKILL_GROUPS } from '@/lib/content/skills';
+import { startTour } from '@/lib/tour';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -168,6 +169,7 @@ const HELP: { group: HelpGroup; usage: string; desc: string }[] = [
   { group: 'Portfolio', usage: 'github', desc: 'Open GitHub profile in a new tab' },
   { group: 'Portfolio', usage: 'cv [en|ar]', desc: 'Download résumé PDF via theater sequence' },
   { group: 'Portfolio', usage: 'resume', desc: 'Plain, printable résumé page' },
+  { group: 'Portfolio', usage: 'tour', desc: 'Take the guided tour again' },
   { group: 'System', usage: 'ls [dir]', desc: 'List directory contents' },
   { group: 'System', usage: 'cd <dir>', desc: 'Change directory' },
   { group: 'System', usage: 'pwd', desc: 'Print working directory' },
@@ -193,7 +195,7 @@ const HELP: { group: HelpGroup; usage: string; desc: string }[] = [
 ];
 
 const COMMAND_NAMES: string[] = [
-  'help', 'about', 'bio', 'projects', 'skills', 'neofetch', 'apps', 'open', 'start', 'contact', 'email',
+  'help', 'about', 'bio', 'projects', 'skills', 'neofetch', 'apps', 'open', 'start', 'contact', 'email', 'tour',
   'github', 'cv', 'resume', 'ls', 'cd', 'pwd', 'cat', 'tree', 'whoami', 'date', 'echo', 'history',
   'wallpaper', 'reboot', 'clear', 'spidey', 'theme', 'spider', 'pet', 'dance', 'nap', 'jump', 'trick', 'web', 'sit', 'matrix', 'hack', 'sl', 'train', 'ping',
   'coffee', 'sudo', 'exit',
@@ -746,6 +748,10 @@ export const TerminalWindow: React.FC<TerminalWindowProps> = ({ onTriggerTheater
             <p className="text-green text-[10px]">Notes: C4 ➔ Eb4 ➔ F4 ➔ G4 ➔ Eb4 ➔ C4</p>
           </div>
         );
+
+      case 'tour':
+        startTour();
+        return <p className="text-lavender">Starting the tour. Press Esc to leave it.</p>;
 
       case 'pet':
         mascot.sendCommand('pet');

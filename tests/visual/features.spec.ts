@@ -3,16 +3,18 @@ import { test, expect, Page } from '@playwright/test';
 // Behaviour tests for the Step 3 features: each one opens, works at phone size, works in Arabic,
 // and doesn't scroll sideways. No screenshots here (screens.spec.ts owns the baselines).
 
-const prepare = async (page: Page, opts: { lang?: 'en' | 'ar'; booted?: boolean } = {}) => {
-  const { lang = 'en', booted = true } = opts;
+const prepare = async (page: Page, opts: { lang?: 'en' | 'ar'; booted?: boolean; tour?: boolean } = {}) => {
+  const { lang = 'en', booted = true, tour = false } = opts;
   await page.addInitScript(
-    ([l, b]) => {
+    ([l, b, t]) => {
       if (b) localStorage.setItem('adam_os_booted', '1');
+      // The first-visit tour stays out of the way unless a test is about it.
+      if (!t) localStorage.setItem('adam_os_tour_v1', 'done');
       localStorage.setItem('adam_os_muted', 'true');
       localStorage.setItem('adam_os_lang', l as string);
       localStorage.setItem('adam_os_settings', JSON.stringify({ liveWallpaper: false, screensaver: false, customCursor: false }));
     },
-    [lang, booted] as const
+    [lang, booted, tour] as const
   );
   await page.route('https://api.github.com/**', (route) => route.abort());
 };
@@ -146,5 +148,74 @@ test.describe('Car.exe', () => {
     await expect(win.getByRole('region', { name: /^دورات المحرك:/ })).toBeVisible();
     await noSideScroll(page);
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe('first-visit tour', () => {
+  test('offered once, five steps, then never again', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page, { tour: true });
+    await page.goto('/');
+    const offer = page.getByRole('dialog', { name: 'New here?' });
+    await expect(offer).toBeVisible({ timeout: 8_000 });
+    await offer.getByRole('button', { name: 'Show me' }).click();
+    const card = page.getByRole('dialog').filter({ hasText: /Step \d of 5/ });
+    const titles = ['About.exe', 'Projects.exe', 'Car.exe', 'Lab.exe + Breadboard.exe', 'Hiring?'];
+    for (let i = 0; i < titles.length; i++) {
+      const title = titles[i];
+      await expect(card).toContainText(`Step ${i + 1} of 5`);
+      await expect(card.getByRole('heading', { name: title })).toBeVisible();
+      await noSideScroll(page);
+      await card.getByRole('button', { name: i === 4 ? 'Done' : 'Next' }).click();
+    }
+    await expect(card).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('adam_os_tour_v1'))).toBe('done');
+    await page.reload();
+    await expect(page.locator('[data-icon-id="about"]')).toBeVisible();
+    await page.waitForTimeout(3_500);
+    await expect(page.getByRole('dialog', { name: 'New here?' })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('Esc skips it, and a shared link never shows it', async ({ page }) => {
+    await prepare(page, { tour: true });
+    await page.goto('/?open=car');
+    await expect(page.getByRole('dialog', { name: 'Car.exe' })).toBeVisible();
+    await page.waitForTimeout(3_500);
+    await expect(page.getByRole('dialog', { name: 'New here?' })).toHaveCount(0);
+
+    await page.goto('/');
+    const offer = page.getByRole('dialog', { name: 'New here?' });
+    await offer.getByRole('button', { name: 'Show me' }).click({ timeout: 8_000 });
+    await expect(page.getByText('Step 1 of 5')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('Step 1 of 5')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('adam_os_tour_v1'))).toBe('done');
+  });
+
+  test('in Arabic', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page, { lang: 'ar', tour: true });
+    await page.goto('/');
+    const offer = page.getByRole('dialog', { name: 'جديد هنا؟' });
+    await offer.getByRole('button', { name: 'أرني' }).click({ timeout: 8_000 });
+    await expect(page.getByText('الخطوة 1 من 5')).toBeVisible();
+    await page.getByRole('button', { name: 'التالي' }).click();
+    await expect(page.getByRole('heading', { name: 'المشاريع.exe' })).toBeVisible();
+    await noSideScroll(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('restart from Ctrl+K', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'keyboard shortcut');
+    await prepare(page);
+    await page.goto('/');
+    await expect(page.locator('[data-icon-id="about"]')).toBeVisible();
+    await page.keyboard.press('Control+k');
+    const palette = page.getByRole('dialog', { name: 'Search apps and actions' });
+    await expect(palette).toBeVisible();
+    await page.keyboard.type('tour');
+    await palette.getByRole('option', { name: /Take the tour/ }).click();
+    await expect(page.getByText('Step 1 of 5')).toBeVisible();
   });
 });

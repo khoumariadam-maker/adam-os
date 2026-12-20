@@ -14,6 +14,7 @@ import { PROFILE } from '@/lib/profile';
 import { asset } from '@/lib/asset';
 import { PROJECTS } from '@/lib/content/projects';
 import { selectItem } from '@/lib/deep-link';
+import { startTour } from '@/lib/tour';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -50,7 +51,7 @@ const UI = {
     pet: 'Pet Pixel Spider', trick: 'Make Pixel Spider do a trick', web: 'Pixel Spider: shoot a web', dance: 'Make Pixel Spider dance',
     hideSpider: 'Hide Pixel Spider', showSpider: 'Show Pixel Spider', desktop: 'Show desktop (minimize all)',
     wallpaper: 'Wallpaper', reboot: 'Restart Adam OS (replay boot)', shutdown: 'Shut down',
-    title: 'Run…', dialog: 'Search apps and actions', project: 'Project',
+    title: 'Run…', dialog: 'Search apps and actions', project: 'Project', tour: 'Take the tour',
     hint: { portfolio: 'portfolio', tools: 'tools', games: 'games', language: 'language', audio: 'audio', theme: 'theme', mascot: 'mascot', windows: 'windows', wallpaper: 'wallpaper', system: 'system' },
   },
   ar: {
@@ -61,7 +62,7 @@ const UI = {
     pet: 'داعب العنكبوت', trick: 'اطلب من العنكبوت حركة', web: 'العنكبوت: أطلق شبكة', dance: 'اجعل العنكبوت يرقص',
     hideSpider: 'إخفاء العنكبوت', showSpider: 'إظهار العنكبوت', desktop: 'إظهار سطح المكتب (تصغير الكل)',
     wallpaper: 'الخلفية', reboot: 'إعادة تشغيل نظام آدم (إعادة الإقلاع)', shutdown: 'إيقاف التشغيل',
-    title: 'تشغيل…', dialog: 'البحث في التطبيقات والأوامر', project: 'مشروع',
+    title: 'تشغيل…', dialog: 'البحث في التطبيقات والأوامر', project: 'مشروع', tour: 'جولة تعريفية',
     hint: { portfolio: 'أعمال', tools: 'أدوات', games: 'ألعاب', language: 'اللغة', audio: 'الصوت', theme: 'المظهر', mascot: 'العنكبوت', windows: 'النوافذ', wallpaper: 'الخلفية', system: 'النظام' },
   },
 } as const;
@@ -156,6 +157,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
         keywords: 'theme classic dark light win98 grey gray silver appearance مظهر',
         run: () => updateSettings({ theme: settings.theme === 'classic' ? 'dark' : 'classic' }),
       },
+      { id: 'tour', label: ui.tour, hint: ui.hint.system, glyph: 'spider' as IconName, keywords: `tour guide help intro walkthrough new ${UI.ar.tour}`, run: startTour },
       { id: 'spider-pet', label: ui.pet, hint: ui.hint.mascot, glyph: 'star' as IconName, keywords: `pet spider mascot love ${UI.ar.pet}`, run: () => sendCommand('pet') },
       { id: 'spider-trick', label: ui.trick, hint: ui.hint.mascot, glyph: 'trophy' as IconName, keywords: `spider mascot trick kick sneeze stretch ${UI.ar.trick}`, run: () => sendCommand('trick') },
       { id: 'spider-web', label: ui.web, hint: ui.hint.mascot, glyph: 'send' as IconName, keywords: `spider mascot web shoot thwip ${UI.ar.web}`, run: () => sendCommand('web') },

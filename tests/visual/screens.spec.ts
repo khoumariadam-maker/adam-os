@@ -6,6 +6,7 @@ const prepare = async (page: Page, settings: Record<string, unknown> = {}) => {
   await page.addInitScript((s) => {
     localStorage.setItem('adam_os_booted', '1');
     localStorage.setItem('adam_os_muted', 'true');
+    localStorage.setItem('adam_os_tour_v1', 'done');
     localStorage.setItem(
       'adam_os_settings',
       JSON.stringify({ theme: 'dark', liveWallpaper: false, screensaver: false, customCursor: false, ...s })
@@ -43,6 +44,8 @@ test('projects window', async ({ page, isMobile }) => {
   if (isMobile) await icon.tap();
   else await icon.dblclick();
   await expect(page.getByRole('dialog', { name: 'Projects.exe' })).toBeVisible();
+  // Off the icon, so its hover tooltip isn't in the picture.
+  if (!isMobile) await page.mouse.move(720, 12);
   await settle(page);
   await expect(page).toHaveScreenshot('projects.png');
 });

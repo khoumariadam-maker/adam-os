@@ -44,6 +44,7 @@ export const SoundToast: React.FC = () => {
           transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
           className="pointer-events-auto w-full md:w-80 win9x-box-raised bg-panel2 !border-spidey p-4 flex flex-col items-center gap-3 shadow-2xl"
           role="dialog"
+          data-sound-toast
           aria-label={s.dialog}
           aria-modal="false"
         >

@@ -40,10 +40,15 @@ export function parseDeepLink(search: string): DeepLink | null {
   return ITEM_RE.test(item) ? { app, item } : { app };
 }
 
+let fromLink = false;
+/** True if this visit started from a shared link (the first-visit tour then stays out of the way). */
+export const openedFromLink = (): boolean => fromLink;
+
 /** Removes `open` and `item` from the address bar, so a reload doesn't reopen what the visitor has closed. */
 export function stripDeepLinkParams(): void {
   const url = new URL(window.location.href);
   if (!url.searchParams.has('open') && !url.searchParams.has('item')) return;
+  fromLink = true;
   url.searchParams.delete('open');
   url.searchParams.delete('item');
   window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);

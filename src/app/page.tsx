@@ -17,6 +17,10 @@ import { SoundToast } from '@/components/SoundToast';
 import { Screensaver } from '@/components/Screensaver';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { StaticShell } from '@/components/StaticShell';
+import dynamic from 'next/dynamic';
+
+// The first-visit tour is its own chunk: most visits never show it.
+const Tour = dynamic(() => import('@/components/Tour').then((m) => m.Tour), { ssr: false });
 
 const BOOTED_KEY = 'adam_os_booted';
 
@@ -35,6 +39,7 @@ const Shell: React.FC<{ initialBoot: boolean }> = ({ initialBoot }) => {
       <Desktop onReboot={() => setIsBooting(true)} />
       {isBooting && <BootSequence onComplete={finishBoot} />}
       {!isBooting && <SoundToast />}
+      {!isBooting && <Tour />}
       <Screensaver enabled={settings.screensaver && !isBooting} />
     </main>
   );
