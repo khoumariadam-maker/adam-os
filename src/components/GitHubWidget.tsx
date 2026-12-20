@@ -116,7 +116,7 @@ export const GitHubHeatmap: React.FC<{
 };
 
 export const GitHubSkeleton: React.FC<{ rows?: number }> = ({ rows = 3 }) => (
-  <div className="flex flex-col gap-2" aria-busy="true" aria-label={GH_UI[useLanguage().lang].loading}>
+  <div role="status" className="flex flex-col gap-2" aria-busy="true" aria-label={GH_UI[useLanguage().lang].loading}>
     <div className="flex items-center gap-2">
       <span className="w-10 h-10 bg-slate/25 motion-safe:animate-pulse" />
       <span className="flex-1 flex flex-col gap-1.5">
