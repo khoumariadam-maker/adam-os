@@ -1,4 +1,5 @@
 // Web Audio API Synthesizer for Adam OS (Zero external audio assets)
+import { readStorage, writeStorage } from '@/lib/storage';
 
 class SoundSynth {
   private ctx: AudioContext | null = null;
@@ -6,10 +7,9 @@ class SoundSynth {
 
   constructor() {
     // Lazy initialization on user gesture
-    if (typeof window !== 'undefined') {
-      const storedMute = localStorage.getItem('adam_os_muted');
-      this.isMuted = storedMute !== null ? storedMute === 'true' : true;
-    }
+    // readStorage never throws, even where storage is blocked (this runs at module load).
+    const storedMute = readStorage('adam_os_muted');
+    this.isMuted = storedMute !== null ? storedMute === 'true' : true;
   }
 
   private initCtx() {
@@ -26,9 +26,7 @@ class SoundSynth {
 
   public setMuted(muted: boolean) {
     this.isMuted = muted;
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('adam_os_muted', String(muted));
-    }
+    writeStorage('adam_os_muted', String(muted));
   }
 
   public getMuted(): boolean {

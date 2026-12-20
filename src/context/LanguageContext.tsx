@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import en from '@/lib/i18n/en.json';
 import ar from '@/lib/i18n/ar.json';
+import { readStorage, writeStorage } from '@/lib/storage';
 
 type Language = 'en' | 'ar';
 type Dictionary = typeof en;
@@ -25,7 +26,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [lang, setLang] = useState<Language>('en');
 
   useEffect(() => {
-    const saved = localStorage.getItem('adam_os_lang') as Language | null;
+    const saved = readStorage('adam_os_lang');
     if (saved === 'en' || saved === 'ar') {
       setLang(saved);
     } else {
@@ -37,7 +38,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const toggleLanguage = () => {
     const nextLang = lang === 'en' ? 'ar' : 'en';
     setLang(nextLang);
-    localStorage.setItem('adam_os_lang', nextLang);
+    writeStorage('adam_os_lang', nextLang);
   };
 
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
