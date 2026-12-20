@@ -84,6 +84,32 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isActive, isVisible, id, closeWindow, playWindowClose]);
 
+  // Remember what opened the window; when it closes or minimizes, give focus back to it
+  // (or to the window now on top) instead of dropping keyboard users on <body>.
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasVisible = useRef(isVisible);
+  useEffect(() => {
+    if (isVisible) {
+      const active = document.activeElement as HTMLElement | null;
+      if (active && active !== document.body && !containerRef.current?.contains(active)) openerRef.current = active;
+    } else if (wasVisible.current) {
+      const active = document.activeElement;
+      const focusLost = !active || active === document.body || containerRef.current?.contains(active);
+      if (focusLost) {
+        const opener = openerRef.current;
+        const fallback =
+          document.querySelector<HTMLElement>(`[data-window-id="${activeWindowId}"]`) ??
+          document.querySelector<HTMLElement>(`[data-icon-id="${id}"]`);
+        const next = opener?.isConnected ? opener : fallback;
+        next?.focus({ preventScroll: true });
+      }
+      openerRef.current = null;
+    }
+    wasVisible.current = isVisible;
+    // activeWindowId is read at the moment the window hides.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isVisible]);
+
   // Move keyboard focus into a window when it opens so keyboard users land in it.
   useEffect(() => {
     if (isVisible && isActive && containerRef.current && !containerRef.current.contains(document.activeElement)) {
@@ -190,6 +216,7 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
             ref={containerRef}
             tabIndex={-1}
             role="dialog"
+            data-window-id={id}
             aria-labelledby={titleId}
             initial={shouldReduceMotion ? { opacity: 0 } : { y: '100%' }}
             animate={shouldReduceMotion ? { opacity: 1 } : { y: 0 }}
@@ -271,6 +298,7 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
             ref={containerRef}
             tabIndex={-1}
             role="dialog"
+            data-window-id={id}
             aria-labelledby={titleId}
             initial="hidden"
             animate="shown"
