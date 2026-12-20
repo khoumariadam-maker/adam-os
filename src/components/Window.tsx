@@ -152,6 +152,8 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
       : { ...winState.position };
     let moved = false;
     let snap: Snap = null;
+    // Capture keeps the drag alive when the finger leaves the title bar; cancel cleans up after a lost gesture.
+    e.currentTarget.setPointerCapture?.(e.pointerId);
 
     const onMove = (mv: PointerEvent) => {
       const dx = mv.clientX - startX;
@@ -163,12 +165,13 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
       snap = mv.clientY <= SNAP_EDGE ? 'max' : mv.clientX <= SNAP_EDGE ? 'left' : mv.clientX >= window.innerWidth - SNAP_EDGE ? 'right' : null;
       setSnapPreview(snap);
     };
-    const onUp = () => {
+    const onUp = (ev: PointerEvent) => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       setIsDragging(false);
       setSnapPreview(null);
-      if (!moved) return;
+      if (!moved || ev.type === 'pointercancel') return;
       const h = window.innerHeight - TASKBAR_HEIGHT;
       const half = Math.round(window.innerWidth / 2);
       if (snap === 'max') toggleMaximizeWindow(id);
@@ -177,6 +180,7 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
   const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -186,6 +190,7 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
     const startY = e.clientY;
     const { width: startW, height: startH } = winState.size;
     const pos = winState.position;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     const onMove = (mv: PointerEvent) => {
       const maxW = window.innerWidth - pos.x - 4;
       const maxH = window.innerHeight - TASKBAR_HEIGHT - pos.y - 4;
@@ -197,9 +202,11 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
   const iconImg = (
