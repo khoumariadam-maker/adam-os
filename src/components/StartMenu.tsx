@@ -68,7 +68,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({ isOpen, onClose, onShutdow
       role="menu"
       aria-label="Start menu"
       onPointerDown={(e) => e.stopPropagation()}
-      className="fixed bottom-10 left-1 z-[900] w-72 win9x-box-raised window-active-shadow flex"
+      className="fixed bottom-10 start-1 z-[900] w-72 win9x-box-raised window-active-shadow flex"
     >
       <div className="w-8 bg-gradient-to-t from-spidey to-spidey/40 flex items-end justify-center pb-3">
         <span className="font-pixel text-sm text-onAccent tracking-widest [writing-mode:vertical-rl] rotate-180 whitespace-nowrap">
