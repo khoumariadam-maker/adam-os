@@ -180,7 +180,7 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
         className={
           isMobile
             ? 'grid grid-cols-4 gap-y-2 justify-items-center px-2 pt-2 pb-28'
-            : 'absolute top-3 left-3 bottom-12 z-[10] grid grid-flow-col auto-cols-max gap-x-1 gap-y-1 content-start [grid-template-rows:repeat(auto-fill,92px)]'
+            : 'absolute top-3 start-3 bottom-12 z-[10] grid grid-flow-col auto-cols-max gap-x-1 gap-y-1 content-start [grid-template-rows:repeat(auto-fill,92px)]'
         }
       >
         {desktopApps.map((app) => (
@@ -199,7 +199,7 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
       </div>
 
       {!isMobile && (
-        <div className="absolute top-3 right-3 z-[10] hidden lg:flex flex-col gap-3 w-60" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="absolute top-3 end-3 z-[10] hidden lg:flex flex-col gap-3 w-60" onPointerDown={(e) => e.stopPropagation()}>
           <HireCard variant="desktop" />
           <GitHubWidget />
         </div>

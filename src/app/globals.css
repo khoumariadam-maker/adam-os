@@ -82,11 +82,14 @@ body {
 body {
   --stack-pixel: var(--font-pixel), monospace;
   --stack-body: var(--font-body), 'Inter', sans-serif;
+  --stack-mono: var(--font-mono), monospace;
 }
 
 html[lang='ar'] body {
   --stack-pixel: var(--font-arabic-display), var(--font-pixel), monospace;
   --stack-body: var(--font-arabic), var(--font-body), sans-serif;
+  /* Latin code stays monospaced; Arabic letters inside mono text use the Arabic body face. */
+  --stack-mono: var(--font-mono), var(--font-arabic), monospace;
 }
 
 /* Pixel art rendering enforcement */

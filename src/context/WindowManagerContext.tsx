@@ -8,7 +8,7 @@ import { isPhoneViewport } from '@/lib/hooks/useIsMobile';
 export type { WindowId } from '@/lib/apps';
 
 export const TASKBAR_HEIGHT = 40;
-// Leaves room for the desktop icon columns on the left.
+// Leaves room for the desktop icon columns (left in English, right in Arabic).
 const DESKTOP_ICON_GUTTER = 230;
 const LAYOUT_STORAGE_KEY = 'adam_os_window_layout_v2';
 
@@ -85,9 +85,12 @@ export const clampPosition = (pos: Point, size: Size): Point => {
 
 const cascadePosition = (size: Size, openCount: number): Point => {
   const { w, h } = viewport();
-  const left = Math.min(DESKTOP_ICON_GUTTER, Math.max(12, w - size.width - 12));
-  const freeW = w - left;
-  const x = left + Math.max(0, (freeW - size.width) / 2) + openCount * 28;
+  const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  const gutter = Math.min(DESKTOP_ICON_GUTTER, Math.max(12, w - size.width - 12));
+  const freeW = w - gutter;
+  const offset = Math.max(0, (freeW - size.width) / 2);
+  // Cascade away from the icon column: rightwards in LTR, leftwards in RTL.
+  const x = rtl ? freeW - size.width - offset - openCount * 28 : gutter + offset + openCount * 28;
   const y = Math.max(16, (h - size.height) / 2 - 20) + openCount * 28;
   return clampPosition({ x, y }, size);
 };

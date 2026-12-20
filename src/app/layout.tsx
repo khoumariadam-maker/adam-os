@@ -85,7 +85,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Sets lang/dir before first paint so Arabic visitors don't see an English, left-to-right flash.
+            Mirrors LanguageContext: saved choice first, then the browser language. /resume stays English. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(!/\/resume\/?$/.test(location.pathname)){var l=localStorage.getItem('adam_os_lang');if(l!=='en'&&l!=='ar')l=(navigator.language||'').indexOf('ar')===0?'ar':'en';if(l==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl'}}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className={`${inter.variable} ${mono.variable} ${pixel.variable} ${arabicDisplay.variable} ${arabicBody.variable} antialiased bg-base text-text`}>
         {children}
       </body>

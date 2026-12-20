@@ -30,7 +30,7 @@ module.exports = {
         // Stacks switch to Arabic faces when <html lang="ar"> (see globals.css).
         pixel: ['var(--stack-pixel)'],
         body:  ['var(--stack-body)'],
-        mono:  ['var(--font-mono)', 'monospace'],
+        mono:  ['var(--stack-mono)'],
       },
       spacing: {
         px: '2px',   // hairline borders
