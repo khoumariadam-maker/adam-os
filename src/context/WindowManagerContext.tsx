@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react';
 import { APPS, WindowId } from '@/lib/apps';
 import { readJSON, writeStorage } from '@/lib/storage';
+import { parseDeepLink, selectItem, stripDeepLinkParams } from '@/lib/deep-link';
 import { isPhoneViewport } from '@/lib/hooks/useIsMobile';
 
 export type { WindowId } from '@/lib/apps';
@@ -213,6 +214,12 @@ const createInitialState = (): State => {
   if (typeof window !== 'undefined' && !isPhoneViewport()) {
     state = reducer(state, { type: 'open', id: 'about' });
   }
+  // A shared link (/?open=projects&item=…) opens its window on top; the item waits for that window to mount.
+  const link = typeof window === 'undefined' ? null : parseDeepLink(window.location.search);
+  if (link) {
+    state = reducer(state, { type: 'open', id: link.app });
+    if (link.item) selectItem(link.app, link.item);
+  }
   return state;
 };
 
@@ -233,6 +240,9 @@ export const WindowManagerProvider: React.FC<{ children: React.ReactNode }> = ({
     }, 400);
     return () => clearTimeout(timeout);
   }, [state.windows]);
+
+  // The link has done its job once the windows are open: clean it out of the address bar.
+  useEffect(() => stripDeepLinkParams(), []);
 
   useEffect(() => {
     const onResize = () => dispatch({ type: 'clampAll' });

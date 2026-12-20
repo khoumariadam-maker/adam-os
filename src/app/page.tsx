@@ -46,7 +46,8 @@ export default function Home() {
   // Returning visitors skip straight to the desktop; `?boot` replays the sequence.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setInitialBoot(params.has('boot') || (!params.has('skipboot') && readStorage(BOOTED_KEY) === null));
+    // A shared deep link (?open=…) goes straight to its window, like ?skipboot.
+    setInitialBoot(params.has('boot') || (!params.has('skipboot') && !params.has('open') && readStorage(BOOTED_KEY) === null));
   }, []);
 
   if (initialBoot === null) return <StaticShell />;

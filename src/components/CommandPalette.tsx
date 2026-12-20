@@ -12,6 +12,8 @@ import { APPS, appTitle } from '@/lib/apps';
 import type { IconName } from '@/lib/pixel-icons';
 import { PROFILE } from '@/lib/profile';
 import { asset } from '@/lib/asset';
+import { PROJECTS } from '@/lib/content/projects';
+import { selectItem } from '@/lib/deep-link';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -28,6 +30,8 @@ interface Command {
   section: 'apps' | 'actions';
   keywords: string;
   run: () => void;
+  // Only listed once the visitor types something (keeps the default list short).
+  searchOnly?: boolean;
 }
 
 const navigate = (href: string, newTab = false) => {
@@ -46,7 +50,7 @@ const UI = {
     pet: 'Pet Pixel Spider', trick: 'Make Pixel Spider do a trick', web: 'Pixel Spider: shoot a web', dance: 'Make Pixel Spider dance',
     hideSpider: 'Hide Pixel Spider', showSpider: 'Show Pixel Spider', desktop: 'Show desktop (minimize all)',
     wallpaper: 'Wallpaper', reboot: 'Restart Adam OS (replay boot)', shutdown: 'Shut down',
-    title: 'Run…', dialog: 'Search apps and actions',
+    title: 'Run…', dialog: 'Search apps and actions', project: 'Project',
     hint: { portfolio: 'portfolio', tools: 'tools', games: 'games', language: 'language', audio: 'audio', theme: 'theme', mascot: 'mascot', windows: 'windows', wallpaper: 'wallpaper', system: 'system' },
   },
   ar: {
@@ -57,7 +61,7 @@ const UI = {
     pet: 'داعب العنكبوت', trick: 'اطلب من العنكبوت حركة', web: 'العنكبوت: أطلق شبكة', dance: 'اجعل العنكبوت يرقص',
     hideSpider: 'إخفاء العنكبوت', showSpider: 'إظهار العنكبوت', desktop: 'إظهار سطح المكتب (تصغير الكل)',
     wallpaper: 'الخلفية', reboot: 'إعادة تشغيل نظام آدم (إعادة الإقلاع)', shutdown: 'إيقاف التشغيل',
-    title: 'تشغيل…', dialog: 'البحث في التطبيقات والأوامر',
+    title: 'تشغيل…', dialog: 'البحث في التطبيقات والأوامر', project: 'مشروع',
     hint: { portfolio: 'أعمال', tools: 'أدوات', games: 'ألعاب', language: 'اللغة', audio: 'الصوت', theme: 'المظهر', mascot: 'العنكبوت', windows: 'النوافذ', wallpaper: 'الخلفية', system: 'النظام' },
   },
 } as const;
@@ -119,6 +123,21 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
         openWindow(app.id);
       },
     }));
+    // Every case study, so typing "race" or "irrigation" jumps straight to it (same path as a deep link).
+    const projects: Command[] = PROJECTS.map((p) => ({
+      id: `project-${p.id}`,
+      label: `${ui.project}: ${p.title[lang]}`,
+      hint: ui.hint.portfolio,
+      glyph: p.icon,
+      section: 'apps',
+      searchOnly: true,
+      keywords: `${p.id} ${p.title.en} ${p.title.ar} ${p.kind.en} ${p.kind.ar} ${p.stack.join(' ')} project case study مشروع`,
+      run: () => {
+        playWindowOpen();
+        openWindow('projects');
+        selectItem('projects', p.id);
+      },
+    }));
     const actions: Command[] = [
       { id: 'cv-en', label: ui.cvEn, hint: 'PDF', glyph: 'download' as IconName, keywords: `cv resume pdf english download ${UI.en.cvEn} ${UI.ar.cvEn}`, run: () => navigate(asset(PROFILE.resumes.en.path), true) },
       { id: 'cv-ar', label: ui.cvAr, hint: 'PDF', glyph: 'download' as IconName, keywords: `cv resume pdf arabic download عربي ${UI.en.cvAr} ${UI.ar.cvAr}`, run: () => navigate(asset(PROFILE.resumes.ar.path), true) },
@@ -161,12 +180,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
       { id: 'reboot', label: ui.reboot, hint: ui.hint.system, glyph: 'restart' as IconName, keywords: `reboot restart boot ${UI.ar.reboot}`, run: () => onReboot?.() },
       { id: 'shutdown', label: ui.shutdown, hint: ui.hint.system, glyph: 'power' as IconName, keywords: `shutdown power off ${UI.ar.shutdown}`, run: onShutdown },
     ].map((c) => ({ ...c, section: 'actions' as const }));
-    return [...apps, ...actions];
+    return [...apps, ...projects, ...actions];
   }, [ui, openWindow, minimizeAll, toggleLanguage, toggleSound, isMuted, lang, changeWallpaper, onReboot, onShutdown, playWindowOpen, settings.theme, settings.mascot, updateSettings, sendCommand]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return commands;
+    if (!q) return commands.filter((c) => !c.searchOnly);
     const terms = q.split(/\s+/);
     return commands
       .map((c) => {
