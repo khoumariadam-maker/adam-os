@@ -415,3 +415,29 @@ html:has(.os-shell) body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Desktop icon tooltip: appears after a 600 ms hover (mouse only) or at once on keyboard focus. */
+.icon-tip {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 100ms ease, visibility 0s linear 100ms;
+}
+@media (hover: hover) {
+  .group:hover > .icon-tip {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 120ms ease 600ms, visibility 0s linear 600ms;
+  }
+}
+.group:focus-visible > .icon-tip {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-tip,
+  .group:hover > .icon-tip {
+    transition: visibility 0s linear 600ms;
+  }
+}
+

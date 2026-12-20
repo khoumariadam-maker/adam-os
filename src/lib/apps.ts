@@ -54,6 +54,25 @@ export const APPS: AppDef[] = [
   { id: 'minesweeper', title: 'Minesweeper.exe', titleAr: 'كاسحة الألغام.exe', icon: '/icons/app-minesweeper.png', glyph: 'minesweeper', group: 'games', size: { width: 380, height: 470 }, keywords: 'game mines play', onDesktop: true },
 ];
 
+/** One-line description for desktop-icon tooltips, in both languages. Facts only. */
+export const APP_BLURB: Record<WindowId, { en: string; ar: string }> = {
+  about: { en: 'Who I am, what I study and what I build', ar: 'من أنا، ماذا أدرس وماذا أبني' },
+  projects: { en: 'Case studies of the things I built', ar: 'دراسات حالة لما بنيته' },
+  skills: { en: 'The tools and tech I work with', ar: 'الأدوات والتقنيات التي أعمل بها' },
+  lab: { en: 'A simulated ESP32 irrigation dashboard', ar: 'لوحة ري بـ ESP32 (محاكاة)' },
+  breadboard: { en: 'Wire LEDs, buttons and resistors on a 3D breadboard', ar: 'وصّل المصابيح والأزرار والمقاومات على لوحة تجارب ثلاثية الأبعاد' },
+  downloads: { en: 'Résumé PDFs in English and Arabic', ar: 'السيرة الذاتية PDF بالعربية والإنجليزية' },
+  contact: { en: 'Email me or write a message', ar: 'راسلني أو اكتب رسالة' },
+  github: { en: 'My public GitHub activity', ar: 'نشاطي العام على GitHub' },
+  terminal: { en: 'A command line. Type help to start', ar: 'سطر أوامر. اكتب help للبدء' },
+  explorer: { en: 'Browse the files of Adam OS', ar: 'تصفّح ملفات Adam OS' },
+  jukebox: { en: 'Chiptune music player', ar: 'مشغّل موسيقى إلكترونية' },
+  paint: { en: 'Draw pixel art', ar: 'ارسم بالبكسل' },
+  controlpanel: { en: 'Theme, wallpaper, sound and effects', ar: 'المظهر والخلفية والصوت والمؤثرات' },
+  snake: { en: 'Snake, with the spider', ar: 'لعبة الثعبان مع العنكبوت' },
+  minesweeper: { en: 'Classic Minesweeper', ar: 'كاسحة الألغام الكلاسيكية' },
+};
+
 export const APP_BY_ID = Object.fromEntries(APPS.map((a) => [a.id, a])) as Record<WindowId, AppDef>;
 
 /** The app's name in the visitor's language. */

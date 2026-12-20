@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef } from 'react';
-import { WindowId } from '@/lib/apps';
+import { APP_BLURB, WindowId } from '@/lib/apps';
 import { asset } from '@/lib/asset';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -19,13 +19,14 @@ interface DesktopIconProps {
 export const DesktopIcon: React.FC<DesktopIconProps> = ({ id, label, iconSrc, isSelected, onSelect, onOpen, tapToOpen = false }) => {
   // iOS Safari reports taps as mouse clicks (WebKit bug 282988), so remember the pointer from pointerdown.
   const lastPointer = useRef<string>('mouse');
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const tipId = `icon-tip-${id}`;
   return (
     <button
       type="button"
       data-icon-id={id}
       aria-label={t.a11y.openApp.replace('{app}', label)}
-      title={label}
+      aria-describedby={tapToOpen ? undefined : tipId}
       onPointerDown={(e) => {
         e.stopPropagation();
         lastPointer.current = e.pointerType;
@@ -45,7 +46,7 @@ export const DesktopIcon: React.FC<DesktopIconProps> = ({ id, label, iconSrc, is
           onOpen(id);
         }
       }}
-      className="group flex flex-col items-center justify-start gap-1 p-1.5 w-[88px] md:w-[96px] h-[88px] md:h-[92px] outline-none focus-visible:outline-dotted focus-visible:outline-2 focus-visible:outline-lavender"
+      className="group relative flex flex-col items-center justify-start gap-1 p-1.5 w-[88px] md:w-[96px] h-[88px] md:h-[92px] outline-none focus-visible:outline-dotted focus-visible:outline-2 focus-visible:outline-lavender"
     >
       <span className="relative w-12 h-12 md:w-11 md:h-11 flex items-center justify-center">
         <img
@@ -81,6 +82,16 @@ export const DesktopIcon: React.FC<DesktopIconProps> = ({ id, label, iconSrc, is
       >
         {label}
       </span>
+      {/* Win9x-style tooltip: after a short hover, or straight away on keyboard focus (see .icon-tip). */}
+      {!tapToOpen && (
+        <span
+          id={tipId}
+          role="tooltip"
+          className="icon-tip absolute top-2 start-full ms-1 z-10 w-max max-w-[200px] px-2 py-1 bg-base text-text border border-text text-[11px] leading-snug text-start pointer-events-none shadow-[2px_2px_0_rgba(0,0,0,0.6)]"
+        >
+          {APP_BLURB[id][lang]}
+        </span>
+      )}
     </button>
   );
 };
