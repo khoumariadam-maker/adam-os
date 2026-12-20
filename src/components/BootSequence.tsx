@@ -5,13 +5,14 @@ import { m as motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSound } from '@/context/SoundContext';
 import { asset } from '@/lib/asset';
+import { isPhoneViewport } from '@/lib/hooks/useIsMobile';
 
 interface BootSequenceProps {
   onComplete: () => void;
 }
 
-const LINE_MS = 150;
-const SPLASH_MS = 1700;
+// About 3.1 s on desktop; phones get a 2.2 s cut (spec: 2.5 s max). Any key, click or tap skips.
+const TIMING = { desktop: { line: 150, splash: 1700 }, phone: { line: 110, splash: 1100 } };
 
 // Two acts, like a real 90s PC: a BIOS text screen, then the "Adam OS 98" splash.
 export const BootSequence: React.FC<BootSequenceProps> = ({ onComplete }) => {
@@ -21,6 +22,9 @@ export const BootSequence: React.FC<BootSequenceProps> = ({ onComplete }) => {
   const [lineIndex, setLineIndex] = useState<number>(0);
   const [phase, setPhase] = useState<'bios' | 'splash'>('bios');
   const done = useRef(false);
+  const [phone] = useState(isPhoneViewport);
+  const { line: LINE_MS, splash: SPLASH_MS } = TIMING[phone ? 'phone' : 'desktop'];
+  const skipLabel = phone ? t.boot.skip : t.boot.skipClick;
 
   const finish = useCallback(() => {
     if (done.current) return;
@@ -94,7 +98,7 @@ export const BootSequence: React.FC<BootSequenceProps> = ({ onComplete }) => {
                 }}
                 className="win9x-button text-yellow px-3 py-1 font-pixel text-[10px]"
               >
-                {t.boot.skip} [ESC]
+                {skipLabel}
               </button>
             </div>
             <div className="flex-1 my-4 text-xs md:text-sm leading-relaxed space-y-1">
@@ -164,7 +168,7 @@ export const BootSequence: React.FC<BootSequenceProps> = ({ onComplete }) => {
                 transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
               />
             </div>
-            <p className="absolute bottom-6 font-pixel text-[10px] text-white/50">{t.boot.skip}</p>
+            <p className="absolute bottom-6 font-pixel text-[10px] text-white/70">{skipLabel}</p>
           </motion.div>
         )}
       </AnimatePresence>

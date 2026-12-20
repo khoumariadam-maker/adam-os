@@ -238,9 +238,12 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
       </div>
 
       {!isMobile && (
-        <div className="absolute top-3 end-3 z-[10] hidden lg:flex flex-col gap-3 w-60" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="absolute top-3 end-3 z-[10] hidden md:flex flex-col gap-3 w-60" onPointerDown={(e) => e.stopPropagation()}>
           <HireCard variant="desktop" />
-          <GitHubWidget />
+          {/* The activity widget needs the room of a wide screen; the Hire card shows from tablets up. */}
+          <div className="hidden lg:block">
+            <GitHubWidget />
+          </div>
         </div>
       )}
 
