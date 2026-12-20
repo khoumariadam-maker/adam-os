@@ -48,6 +48,21 @@ const pixel = localFont({
   display: 'swap',
 });
 
+// schema.org Person, so search engines can show a profile card. Only facts already on the site.
+const PERSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: PROFILE.name,
+  alternateName: PROFILE.nameAr,
+  jobTitle: 'Embedded Systems Engineer',
+  url: `${PROFILE.siteUrl.replace(/\/+$/, '')}/`,
+  email: `mailto:${PROFILE.email}`,
+  address: { '@type': 'PostalAddress', addressLocality: 'Bouira', addressCountry: 'DZ' },
+  knowsAbout: ['Embedded systems', 'ESP32', 'Robotics', 'Raspberry Pi', 'IoT'],
+  sameAs: [PROFILE.github, PROFILE.linkedin].filter(Boolean),
+};
+const personJson = JSON.stringify(PERSON_LD).replace(/</g, '\\u003c');
+
 const description =
   'Portfolio of Khoumari Adam — embedded systems engineer (ESP32, robotics, Raspberry Pi AI home lab) — built as a playable Windows 98-style desktop. English & Arabic.';
 
@@ -58,6 +73,7 @@ export const metadata: Metadata = {
     template: '%s | Khoumari Adam',
   },
   description,
+  alternates: { canonical: './' },
   authors: [{ name: PROFILE.name }],
   keywords: ['Khoumari Adam', 'embedded systems', 'ESP32', 'robotics', 'portfolio', 'Bouira', 'Algeria', 'Raspberry Pi'],
   openGraph: {
@@ -99,6 +115,7 @@ export default function RootLayout({
             __html: `try{if(location.pathname.indexOf('/resume')<0){var l=localStorage.getItem('adam_os_lang');if(l!=='en'&&l!=='ar')l=(navigator.language||'').indexOf('ar')===0?'ar':'en';if(l==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl'}}}catch(e){}`,
           }}
         />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: personJson }} />
       </head>
       <body className={`${inter.variable} ${mono.variable} ${pixel.variable} ${arabicDisplay.variable} ${arabicBody.variable} antialiased bg-base text-text`}>
         {children}

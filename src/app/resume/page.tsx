@@ -4,10 +4,24 @@ import { PROFILE } from '@/lib/profile';
 import { asset } from '@/lib/asset';
 import { RESUME } from '@/lib/content/resume';
 
+const RESUME_TITLE = `Résumé — ${PROFILE.name}, Embedded Systems Engineer`;
+const RESUME_DESCRIPTION = `One-page résumé of ${PROFILE.name}, ${PROFILE.role} based in ${PROFILE.location}. Embedded systems (ESP32, Arduino, Raspberry Pi), robotics teaching and agentic AI workflows.`;
+
 export const metadata: Metadata = {
-  title: `Résumé — ${PROFILE.name} · ${PROFILE.role}`,
-  description: `One-page résumé of ${PROFILE.name}, ${PROFILE.role} based in ${PROFILE.location}. Embedded systems (ESP32, Arduino, Raspberry Pi), robotics teaching and agentic AI workflows.`,
+  // Absolute: the layout template would repeat the name ("… | Khoumari Adam").
+  title: { absolute: RESUME_TITLE },
+  description: RESUME_DESCRIPTION,
   alternates: { canonical: '/resume/' },
+  openGraph: {
+    type: 'profile',
+    url: '/resume/',
+    siteName: 'Adam OS',
+    title: RESUME_TITLE,
+    description: RESUME_DESCRIPTION,
+    locale: 'en_US',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Adam OS — Khoumari Adam portfolio' }],
+  },
+  twitter: { card: 'summary_large_image', title: RESUME_TITLE, description: RESUME_DESCRIPTION, images: ['/og-image.png'] },
 };
 
 // Global CSS disables text selection and page scrolling for the OS desktop;
