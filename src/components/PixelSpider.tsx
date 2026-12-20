@@ -100,8 +100,10 @@ export const PixelSpider: React.FC = () => {
   const keyframes = useMemo(() => spriteKeyframes(Object.values(anims), size), [anims, size]);
 
   // ---------------------------------------------------------------- state
-  const mx = useMotionValue(-999);
-  const my = useMotionValue(-999);
+  // Start at home, not off-screen: with LazyMotion the animation features arrive a moment after
+  // mount, and a .set() made before then never reaches the DOM (he stayed at -999 until his first move).
+  const mx = useMotionValue(typeof window === 'undefined' ? -999 : metrics().homeX);
+  const my = useMotionValue(typeof window === 'undefined' ? -999 : metrics().floorY);
   const rotTarget = useMotionValue(0);
   const rot = useSpring(rotTarget, { stiffness: 180, damping: 14 });
   const threadLeft = useTransform(mx, (v) => v + geo.current.cx - 1);
@@ -1059,6 +1061,7 @@ export const PixelSpider: React.FC = () => {
 
         <motion.button
           type="button"
+          data-mascot="spider"
           aria-label="Pixel Spider. Click for a tip, drag to throw, right-click for more."
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
