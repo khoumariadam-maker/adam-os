@@ -91,7 +91,7 @@ export default function RootLayout({
             Mirrors LanguageContext: saved choice first, then the browser language. /resume stays English. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(!/\/resume\/?$/.test(location.pathname)){var l=localStorage.getItem('adam_os_lang');if(l!=='en'&&l!=='ar')l=(navigator.language||'').indexOf('ar')===0?'ar':'en';if(l==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl'}}}catch(e){}`,
+            __html: `try{if(location.pathname.indexOf('/resume')<0){var l=localStorage.getItem('adam_os_lang');if(l!=='en'&&l!=='ar')l=(navigator.language||'').indexOf('ar')===0?'ar':'en';if(l==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl'}}}catch(e){}`,
           }}
         />
       </head>
