@@ -18,6 +18,8 @@ const ALIASES: Record<string, WindowId> = {
   files: 'explorer',
   circuit: 'breadboard',
   irrigation: 'lab',
+  obd: 'car',
+  drive: 'car',
 };
 
 const ITEM_RE = /^[a-z0-9-]{1,64}$/;

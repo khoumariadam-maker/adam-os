@@ -18,7 +18,7 @@ export const StaticShell: React.FC = () => (
         {PROFILE.role} · {PROFILE.location}
       </p>
       <p className="text-lavender">
-        A playable Windows 98-style desktop with project case studies, a simulated ESP32 irrigation dashboard, a 3D breadboard and the résumé.
+        A playable Windows 98-style desktop with project case studies, a simulated ESP32 irrigation dashboard, a simulated in-car OBD-II dashboard, a 3D breadboard and the résumé.
       </p>
       <noscript>
         <p className="text-yellow">Adam OS needs JavaScript. The plain résumé below works without it.</p>

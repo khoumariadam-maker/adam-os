@@ -8,6 +8,7 @@ export type WindowId =
   | 'projects'
   | 'skills'
   | 'lab'
+  | 'car'
   | 'terminal'
   | 'downloads'
   | 'contact'
@@ -41,6 +42,7 @@ export const APPS: AppDef[] = [
   { id: 'projects', title: 'Projects.exe', titleAr: 'المشاريع.exe', icon: '/icons/app-projects.png', glyph: 'projects', group: 'portfolio', size: { width: 760, height: 520 }, keywords: 'work builds portfolio case study', onDesktop: true },
   { id: 'skills', title: 'Skills.exe', titleAr: 'مهارات.exe', icon: '/icons/app-skills.png', glyph: 'skills', group: 'portfolio', size: { width: 600, height: 480 }, keywords: 'stack tools tech languages', onDesktop: true },
   { id: 'lab', title: 'Lab.exe', titleAr: 'المختبر.exe', icon: '/icons/app-lab.png', glyph: 'lab', group: 'portfolio', size: { width: 700, height: 580 }, keywords: 'esp32 telemetry irrigation sensor live demo hardware', onDesktop: true },
+  { id: 'car', title: 'Car.exe', titleAr: 'السيارة.exe', icon: '/icons/app-car.png', glyph: 'car', group: 'portfolio', size: { width: 800, height: 640 }, keywords: 'car obd obd-ii elm327 esp32-s3 driver assistant gps imu final year project dashboard gauges fault codes dtc', onDesktop: true },
   { id: 'breadboard', title: 'Breadboard.exe', titleAr: 'لوحة التجارب.exe', icon: '/icons/app-breadboard.png', glyph: 'breadboard', group: 'portfolio', size: { width: 900, height: 640 }, keywords: 'circuit simulator 3d breadboard led resistor buzzer battery button electronics arduino', onDesktop: true },
   { id: 'downloads', title: 'Resume.exe', titleAr: 'السيرة.exe', icon: '/icons/app-resume.png', glyph: 'resume', group: 'portfolio', size: { width: 540, height: 420 }, keywords: 'cv resume pdf download', onDesktop: true },
   { id: 'contact', title: 'Contact.exe', titleAr: 'الاتصال.exe', icon: '/icons/app-contact.png', glyph: 'contact', group: 'portfolio', size: { width: 500, height: 460 }, keywords: 'email github hire message reach', onDesktop: true },
@@ -60,6 +62,7 @@ export const APP_BLURB: Record<WindowId, { en: string; ar: string }> = {
   projects: { en: 'Case studies of the things I built', ar: 'دراسات حالة لما بنيته' },
   skills: { en: 'The tools and tech I work with', ar: 'الأدوات والتقنيات التي أعمل بها' },
   lab: { en: 'A simulated ESP32 irrigation dashboard', ar: 'لوحة ري بـ ESP32 (محاكاة)' },
+  car: { en: 'My final-year project: a simulated in-car driver assistant (OBD-II)', ar: 'مشروع تخرجي: مساعد قيادة داخل السيارة (OBD-II، محاكاة)' },
   breadboard: { en: 'Wire LEDs, buttons and resistors on a 3D breadboard', ar: 'وصّل المصابيح والأزرار والمقاومات على لوحة تجارب ثلاثية الأبعاد' },
   downloads: { en: 'Résumé PDFs in English and Arabic', ar: 'السيرة الذاتية PDF بالعربية والإنجليزية' },
   contact: { en: 'Email me or write a message', ar: 'راسلني أو اكتب رسالة' },

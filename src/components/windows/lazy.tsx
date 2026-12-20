@@ -15,6 +15,7 @@ const LOAD = {
   projects: () => import('./ProjectsWindow').then((m) => m.ProjectsWindow),
   skills: () => import('./SkillsWindow').then((m) => m.SkillsWindow),
   lab: () => import('./LabWindow').then((m) => m.LabWindow),
+  car: () => import('./CarWindow').then((m) => m.CarWindow),
   terminal: () => import('./TerminalWindow').then((m) => m.TerminalWindow),
   jukebox: () => import('./JukeboxWindow').then((m) => m.JukeboxWindow),
   snake: () => import('./SpiderSnakeWindow').then((m) => m.SpiderSnakeWindow),
@@ -51,6 +52,7 @@ const lazyWindow = <P extends object>(id: LazyId, load: () => Promise<React.Comp
 export const ProjectsWindow = lazyWindow('projects', LOAD.projects);
 export const SkillsWindow = lazyWindow('skills', LOAD.skills);
 export const LabWindow = lazyWindow('lab', LOAD.lab);
+export const CarWindow = lazyWindow('car', LOAD.car);
 export const TerminalWindow = lazyWindow('terminal', LOAD.terminal);
 export const JukeboxWindow = lazyWindow('jukebox', LOAD.jukebox);
 export const SpiderSnakeWindow = lazyWindow('snake', LOAD.snake);

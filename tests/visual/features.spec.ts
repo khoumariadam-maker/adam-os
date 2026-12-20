@@ -90,3 +90,61 @@ test.describe('deep links', () => {
     await expect(page.locator('[data-project-id="race-challenge"]')).toHaveAttribute('aria-current', 'true');
   });
 });
+
+test.describe('Car.exe', () => {
+  test('connects, decodes live PIDs and raises a harsh-braking alert', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page);
+    await page.goto('/?open=car');
+    const win = page.getByRole('dialog', { name: 'Car.exe' });
+    await expect(win).toBeVisible();
+    await expect(win.getByText('SIMULATION', { exact: false })).toBeVisible();
+    await expect(win.getByRole('status').filter({ hasText: 'connected' })).toHaveText('connected');
+    // Each tile shows the value decoded from the raw reply next to it.
+    const rpm = win.getByRole('region', { name: /^RPM:/ });
+    await expect(rpm.getByText(/< 41 0C [0-9A-F]{2} [0-9A-F]{2}$/)).toBeVisible();
+    // Pause first so the reply and the shown value come from the same moment.
+    await win.getByRole('button', { name: 'Pause' }).click();
+    const reply = (await rpm.getByText(/< 41 0C/).textContent())!.split('<')[1].trim().split(' ');
+    const decoded = (256 * parseInt(reply[2], 16) + parseInt(reply[3], 16)) / 4;
+    await expect(rpm).toHaveAccessibleName(`RPM: ${decoded.toFixed(0)} rpm`);
+    await win.getByRole('button', { name: 'Resume' }).click();
+
+    await win.getByRole('button', { name: 'Brake hard' }).click();
+    await expect(win.getByRole('list').filter({ hasText: 'Harsh braking' })).toBeVisible({ timeout: 20_000 });
+    await noSideScroll(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('reads and clears fault codes, and survives a lost link', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/?open=obd&item=codes');
+    const win = page.getByRole('dialog', { name: 'Car.exe' });
+    await win.getByRole('button', { name: /Read codes/ }).click();
+    await expect(win.getByText('43 01 33 01 71 03 00')).toBeVisible();
+    await expect(win.getByRole('cell', { name: 'P0420' })).toBeVisible();
+    await expect(win.getByRole('cell', { name: 'U0100' })).toBeVisible();
+    await win.getByRole('button', { name: /Clear codes/ }).click();
+    await expect(win.getByText(/Codes cleared/)).toBeVisible();
+
+    // Error state: drop the BLE link, then reconnect.
+    await win.getByRole('button', { name: 'Dashboard' }).click();
+    await win.getByRole('button', { name: 'Disconnect' }).click();
+    await expect(win.getByRole('alert')).toContainText('not connected');
+    await win.getByRole('button', { name: 'Reconnect' }).first().click();
+    await expect(win.getByRole('status').filter({ hasText: 'connected' })).toHaveText('connected');
+  });
+
+  test('works in Arabic at phone size without sideways scroll', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page, { lang: 'ar' });
+    await page.goto('/?open=car&item=how');
+    const win = page.getByRole('dialog', { name: 'السيارة.exe' });
+    await expect(win).toBeVisible();
+    await expect(win.getByRole('img', { name: /مخطط كتلي/ })).toBeVisible();
+    await win.getByRole('button', { name: 'لوحة القيادة' }).click();
+    await expect(win.getByRole('region', { name: /^دورات المحرك:/ })).toBeVisible();
+    await noSideScroll(page);
+    expect(errors).toEqual([]);
+  });
+});

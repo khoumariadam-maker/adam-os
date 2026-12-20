@@ -18,6 +18,7 @@ import {
   GitHubWindow,
   JukeboxWindow,
   LabWindow,
+  CarWindow,
   MinesweeperWindow,
   PaintWindow,
   ProjectsWindow,
@@ -259,6 +260,7 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
       <WhenOpened id="projects"><ProjectsWindow /></WhenOpened>
       <WhenOpened id="skills"><SkillsWindow /></WhenOpened>
       <WhenOpened id="lab"><LabWindow /></WhenOpened>
+      <WhenOpened id="car"><CarWindow /></WhenOpened>
       <WhenOpened id="terminal"><TerminalWindow onTriggerTheater={handleTriggerTheater} onReboot={onReboot} /></WhenOpened>
       <WhenOpened id="jukebox"><JukeboxWindow /></WhenOpened>
       <WhenOpened id="snake"><SpiderSnakeWindow /></WhenOpened>
