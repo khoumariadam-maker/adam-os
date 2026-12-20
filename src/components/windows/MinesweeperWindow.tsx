@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Window } from '../Window';
 import { useSound } from '@/context/SoundContext';
 import { useMascot } from '@/context/MascotContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 type Difficulty = 'beginner' | 'intermediate';
 type Status = 'ready' | 'playing' | 'won' | 'lost';
@@ -16,10 +17,39 @@ interface Cell {
   exploded?: boolean;
 }
 
-const CONFIGS: Record<Difficulty, { w: number; h: number; mines: number; label: string }> = {
-  beginner: { w: 9, h: 9, mines: 10, label: 'Beginner' },
-  intermediate: { w: 16, h: 16, mines: 40, label: 'Intermediate' },
+const CONFIGS: Record<Difficulty, { w: number; h: number; mines: number }> = {
+  beginner: { w: 9, h: 9, mines: 10 },
+  intermediate: { w: 16, h: 16, mines: 40 },
 };
+
+const UI = {
+  en: {
+    levels: { beginner: 'Beginner', intermediate: 'Intermediate' } as Record<Difficulty, string>,
+    best: 'Best', minesLeft: 'Mines left', seconds: 'Seconds', newGame: 'New game',
+    board: (level: string) => `Minesweeper ${level} board`,
+    pos: (r: number, c: number) => `Row ${r}, column ${c}`,
+    mine: 'mine', empty: 'empty', flagged: 'flagged', hidden: 'hidden',
+    lost: 'Caught in the web! Click the face to try again.',
+    record: (level: string, t: number) => `New ${level} record: ${t}s! Spider-sense tingling!`,
+    cleared: (t: number) => `Cleared in ${t}s! Every mine webbed up.`,
+    won: (t: number) => `Swept in ${t}s.`, boom: 'Boom. Click the face to restart.',
+    helpTouch: 'Tap to reveal · long-press to flag · tap a number to chord.',
+    helpMouse: 'Click reveal · right-click flag · click number to chord · arrows + Enter / F.',
+  },
+  ar: {
+    levels: { beginner: 'مبتدئ', intermediate: 'متوسط' } as Record<Difficulty, string>,
+    best: 'الأفضل', minesLeft: 'الألغام المتبقية', seconds: 'الثواني', newGame: 'لعبة جديدة',
+    board: (level: string) => `لوحة كاسحة الألغام — ${level}`,
+    pos: (r: number, c: number) => `الصف ${r}، العمود ${c}`,
+    mine: 'لغم', empty: 'فارغة', flagged: 'عليها علم', hidden: 'مخفية',
+    lost: 'علقتَ في الشبكة! انقر الوجه لتحاول من جديد.',
+    record: (level: string, t: number) => `رقم قياسي جديد (${level}): ${t} ث!`,
+    cleared: (t: number) => `تم التنظيف في ${t} ث! كل الألغام في الشبكة.`,
+    won: (t: number) => `أنهيتها في ${t} ث.`, boom: 'بوم! انقر الوجه لإعادة اللعب.',
+    helpTouch: 'المس للكشف · ضغطة طويلة لوضع علم · المس رقماً لكشف ما حوله.',
+    helpMouse: 'انقر للكشف · زر أيمن لوضع علم · انقر رقماً لكشف ما حوله · الأسهم + Enter / F.',
+  },
+} as const;
 
 const BEST_KEY = 'adam_os_minesweeper_best';
 const LONG_PRESS_MS = 450;
@@ -133,6 +163,8 @@ const Led: React.FC<{ value: number; label: string }> = ({ value, label }) => {
 export const MinesweeperWindow: React.FC = () => {
   const { playClick, playError, playDownloadFanfare } = useSound();
   const { setFrame, setSpeechText } = useMascot();
+  const { lang } = useLanguage();
+  const ui = UI[lang];
 
   const [difficulty, setDifficulty] = useState<Difficulty>('beginner');
   const cfg = CONFIGS[difficulty];
@@ -213,7 +245,7 @@ export const MinesweeperWindow: React.FC = () => {
       setBoard(next);
       setStatus('lost');
       playError();
-      mascotSay('dizzy', 'Caught in the web! Click the face to try again.');
+      mascotSay('dizzy', ui.lost);
       return;
     }
     const safeLeft = next.some((c) => !c.mine && !c.revealed);
@@ -239,7 +271,7 @@ export const MinesweeperWindow: React.FC = () => {
       }
       mascotSay(
         'celebrating',
-        isRecord ? `New ${cfg.label} record: ${time}s! Spider-sense tingling!` : `Cleared in ${time}s! Every mine webbed up.`
+        isRecord ? ui.record(ui.levels[difficulty], time) : ui.cleared(time)
       );
       return;
     }
@@ -373,13 +405,13 @@ export const MinesweeperWindow: React.FC = () => {
   const cellSize = coarse ? 30 : 24;
 
   const cellLabel = (c: Cell, i: number): string => {
-    const pos = `Row ${Math.floor(i / cfg.w) + 1}, column ${(i % cfg.w) + 1}`;
+    const pos = ui.pos(Math.floor(i / cfg.w) + 1, (i % cfg.w) + 1);
     if (c.revealed) {
-      if (c.mine) return `${pos}: mine`;
-      return c.adj ? `${pos}: ${c.adj}` : `${pos}: empty`;
+      if (c.mine) return `${pos}: ${ui.mine}`;
+      return c.adj ? `${pos}: ${c.adj}` : `${pos}: ${ui.empty}`;
     }
-    if (c.flagged) return `${pos}: flagged`;
-    return `${pos}: hidden`;
+    if (c.flagged) return `${pos}: ${ui.flagged}`;
+    return `${pos}: ${ui.hidden}`;
   };
 
   return (
@@ -392,13 +424,13 @@ export const MinesweeperWindow: React.FC = () => {
               key={d}
               onClick={() => changeDifficulty(d)}
               aria-pressed={difficulty === d}
-              className={`win9x-button px-2 py-1 ${difficulty === d ? 'win9x-button-spidey' : ''}`}
+              className={`win9x-button px-2 min-h-9 ${difficulty === d ? 'win9x-button-spidey' : ''}`}
             >
-              {CONFIGS[d].label}
+              {ui.levels[d]}
             </button>
           ))}
-          <span className="ml-auto font-mono text-[10px] text-lavender">
-            BEST: {best[difficulty] !== undefined ? `${best[difficulty]}s` : '---'}
+          <span className="ms-auto font-mono text-[10px] text-lavender uppercase">
+            {ui.best}: {best[difficulty] !== undefined ? `${best[difficulty]}s` : '---'}
           </span>
         </div>
 
@@ -406,14 +438,14 @@ export const MinesweeperWindow: React.FC = () => {
         <div className="win9x-box-raised p-2 flex flex-col gap-2 max-w-full">
           {/* Header: counter / face / timer */}
           <div className="win9x-box-recessed flex items-center justify-between px-2 py-1.5">
-            <Led value={cfg.mines - flagsUsed} label="Mines left" />
+            <Led value={cfg.mines - flagsUsed} label={ui.minesLeft} />
             <button
               onClick={() => {
                 playClick();
                 reset();
               }}
-              aria-label="New game"
-              title="New game"
+              aria-label={ui.newGame}
+              title={ui.newGame}
               className="win9x-button relative w-10 h-10 flex items-center justify-center text-xl leading-none"
             >
               <span aria-hidden>{face}</span>
@@ -422,14 +454,15 @@ export const MinesweeperWindow: React.FC = () => {
                 🕷
               </span>
             </button>
-            <Led value={elapsed} label="Seconds" />
+            <Led value={elapsed} label={ui.seconds} />
           </div>
 
           {/* Board (scrolls horizontally if the window is narrow) */}
-          <div className="overflow-x-auto overflow-y-hidden max-w-full">
+          {/* The board keeps its LTR layout in Arabic so the arrow keys match what you see. */}
+          <div className="overflow-x-auto overflow-y-hidden max-w-full" dir="ltr">
             <div
               role="grid"
-              aria-label={`Minesweeper ${cfg.label} board`}
+              aria-label={ui.board(ui.levels[difficulty])}
               onKeyDown={onBoardKeyDown}
               className="win9x-box-recessed inline-grid p-[3px] mx-auto"
               style={{ gridTemplateColumns: `repeat(${cfg.w}, ${cellSize}px)`, touchAction: 'manipulation' }}
@@ -487,12 +520,12 @@ export const MinesweeperWindow: React.FC = () => {
 
         <p className="font-mono text-[10px] text-lavender leading-relaxed">
           {status === 'won'
-            ? `Swept in ${elapsed}s.`
+            ? ui.won(elapsed)
             : status === 'lost'
-            ? 'Boom. Click the face to restart.'
+            ? ui.boom
             : coarse
-            ? 'Tap to reveal · long-press to flag · tap a number to chord.'
-            : 'Click reveal · right-click flag · click number to chord · arrows + Enter / F.'}
+            ? ui.helpTouch
+            : ui.helpMouse}
         </p>
       </div>
     </Window>
