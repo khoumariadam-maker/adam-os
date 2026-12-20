@@ -53,7 +53,7 @@ export const DEFAULT_ANIMS: Record<AnimName, AnimMeta> = {
   blink: { frames: 1, fps: 1, loop: false },
   'look-left': { frames: 1, fps: 1, loop: false },
   'look-right': { frames: 1, fps: 1, loop: false },
-  walk: { frames: 8, fps: 10, loop: true },
+  walk: { frames: 8, fps: 12, loop: true },
   hop: { frames: 6, fps: 14, loop: false },
   dance: { frames: 8, fps: 8, loop: true },
   wave: { frames: 6, fps: 8, loop: true },

@@ -499,30 +499,31 @@ def anim_look_right() -> Frames:
 
 
 def anim_walk() -> Frames:
-    # (lifted leg, lift px, body bob (+down), weight shift dx, rock)
+    # v4: a readable stride (v2 lifted the foot 4-8px, which looked like sliding at 128px).
+    # The hands stay clasped (his signature pose); the lifted foot rises clearly over
+    # the whole shin and steps forward, the body dips on each contact frame and
+    # rises on the passing frames, and the shoulders rock with the weight shift.
+    # (lifted leg, lift px, bob (+down), weight shift dx, rock)
     seq = [
-        (None, 0, 3, 0, 0),
-        ("L", 5, 1, 1, 1),
-        ("L", 8, -1, 2, 2),
-        ("L", 4, 1, 1, 1),
-        (None, 0, 3, 0, 0),
-        ("R", 5, 1, -1, -1),
-        ("R", 8, -1, -2, -2),
-        ("R", 4, 1, -1, -1),
+        (None, 0, 4, 0, 0),
+        ("L", 7, 1, 2, 2),
+        ("L", 12, -2, 3, 3),
+        ("L", 6, 1, 2, 2),
+        (None, 0, 4, 0, 0),
+        ("R", 7, 1, -2, -2),
+        ("R", 12, -2, -3, -3),
+        ("R", 6, 1, -2, -2),
     ]
     out = []
     for leg, h, bob, shift, rk in seq:
-        f = BASE
-        if bob > 0:
-            f = squash(f, pick_rows(156, 204, bob))
-        elif bob < 0:
-            f = stretch(f, pick_rows(156, 204, -bob))
+        f = bounce_f(BASE, bob)
         if rk:
             f = rock(f, rk)
-        f = shear(f, lambda y: shift if y < 206 else 0, 0, 206)
+        f = shear(f, lambda y, d=shift: d if y < 206 else 0, 0, 206)
         f = lean(f, 6, pivot=206)
         if leg:
-            f = lift_leg(f, leg, h, fwd=3 if h >= 8 else 1)
+            f = lift_leg2(f, leg, h)
+            f = lift_leg(f, leg, 0, fwd=4 if h >= 10 else 2)
         out.append(f)
     return out
 
@@ -1415,7 +1416,7 @@ ANIMS: Dict[str, Tuple[Callable[[], Frames], int, bool]] = {
     "blink": (anim_blink, 1, False),
     "look-left": (anim_look_left, 1, False),
     "look-right": (anim_look_right, 1, False),
-    "walk": (anim_walk, 10, True),
+    "walk": (anim_walk, 12, True),
     "hop": (anim_hop, 14, False),
     "dance": (anim_dance, 8, True),
     "wave": (anim_wave, 8, True),
