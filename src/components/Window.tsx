@@ -240,7 +240,7 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
             <header className="title-bar-active px-3 py-2 flex items-center justify-between border-b-2 border-slate min-h-[52px] gap-2">
               <button
                 onClick={handleMinimize}
-                className="win9x-button h-10 px-3 flex items-center gap-1 font-pixel text-[11px]"
+                className="win9x-button h-11 px-3 flex items-center gap-1 font-pixel text-[11px]"
                 aria-label={a11y.homeScreen}
               >
                 <span aria-hidden="true">{lang === 'ar' ? '›' : '‹'}</span> <span>{a11y.home}</span>
@@ -251,7 +251,7 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
               </div>
               <button
                 onClick={handleClose}
-                className="win9x-button bg-red text-text w-10 h-10 flex items-center justify-center text-base"
+                className="win9x-button bg-red text-text w-11 h-11 flex items-center justify-center text-base"
                 aria-label={a11y.close}
               >
                 <PixelIcon name="close" />

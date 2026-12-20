@@ -251,7 +251,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                 return (
                   <React.Fragment key={cmd.id}>
                     {header && (
-                      <li role="presentation" className="px-2 pt-2 pb-1 font-pixel text-[9px] uppercase tracking-widest text-lavender">
+                      <li role="presentation" className="px-2 pt-2 pb-1 font-pixel text-[10px] uppercase tracking-widest text-lavender">
                         {cmd.section === 'apps' ? t.palette.apps : t.palette.actions}
                       </li>
                     )}

@@ -697,7 +697,7 @@ const Stat: React.FC<{ label: string; value: number; tone: string; icon?: IconNa
   <div className="flex items-center gap-1 min-w-0">
     {icon && <PixelIcon name={icon} size={16} />}
     <div className="flex flex-col gap-0.5 leading-none min-w-0">
-      <span className="text-[8px] text-textDim">{label}</span>
+      <span className="text-[10px] text-textDim">{label}</span>
       <span className={`text-xs tabular-nums ${tone}`}>{value}</span>
     </div>
   </div>
@@ -1258,7 +1258,7 @@ export const SpiderSnakeWindow: React.FC = () => {
       aria-label={status === 'playing' ? ui.pauseGame : status === 'paused' ? ui.resumeGame : ui.startGame}
       title={status === 'playing' ? ui.pauseTip : ui.playTip}
       className={`win9x-button flex items-center justify-center disabled:opacity-50 ${
-        big ? 'w-14 h-12 flex-col gap-1 text-[7px]' : 'w-8 h-8'
+        big ? 'w-14 h-12 flex-col gap-1 text-[10px]' : 'w-8 h-8'
       }`}
     >
       <Glyph name={status === 'playing' ? 'pause' : 'play'} />
@@ -1448,7 +1448,7 @@ export const SpiderSnakeWindow: React.FC = () => {
                 onClick={() => updateSettings({ swipeOnly: true })}
                 aria-label={ui.swipeOnly}
                 aria-pressed={false}
-                className="win9x-button w-14 h-12 flex flex-col items-center justify-center gap-1 text-[7px] leading-none"
+                className="win9x-button w-14 h-12 flex flex-col items-center justify-center gap-1 text-[10px] leading-none"
               >
                 <Glyph name="dpad" />
                 <span>{ui.swipe}</span>
@@ -1464,7 +1464,7 @@ export const SpiderSnakeWindow: React.FC = () => {
                 onClick={() => updateSettings({ swipeOnly: false })}
                 aria-label={ui.swipeOnlyOn}
                 aria-pressed={true}
-                className="win9x-button w-14 h-12 flex flex-col items-center justify-center gap-1 text-[7px] leading-none"
+                className="win9x-button w-14 h-12 flex flex-col items-center justify-center gap-1 text-[10px] leading-none"
               >
                 <Glyph name="dpad" />
                 <span>{ui.dpad}</span>

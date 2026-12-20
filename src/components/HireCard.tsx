@@ -22,18 +22,18 @@ export const HireCard: React.FC<{ variant: 'desktop' | 'mobile' }> = ({ variant 
 
   const actions = (
     <div className={`grid gap-1.5 ${variant === 'mobile' ? 'grid-cols-3' : 'grid-cols-1'}`}>
-      <button onClick={openCv} className="win9x-button win9x-button-spidey px-2 py-1.5 font-pixel text-[10px] flex items-center justify-center gap-1.5">
+      <button onClick={openCv} className="tap win9x-button win9x-button-spidey px-2 py-1.5 font-pixel text-[10px] flex items-center justify-center gap-1.5">
         <PixelIcon name="resume" /> {t.hire.cv}
       </button>
       <a
         href={asset('/resume/')}
-        className="win9x-button px-2 py-1.5 font-pixel text-[10px] flex items-center justify-center gap-1.5 text-text"
+        className="tap win9x-button px-2 py-1.5 font-pixel text-[10px] flex items-center justify-center gap-1.5 text-text"
       >
         <PixelIcon name="web" /> {t.hire.web}
       </a>
       <a
         href={`mailto:${PROFILE.email}`}
-        className="win9x-button px-2 py-1.5 font-pixel text-[10px] flex items-center justify-center gap-1.5 text-text"
+        className="tap win9x-button px-2 py-1.5 font-pixel text-[10px] flex items-center justify-center gap-1.5 text-text"
       >
         <PixelIcon name="mail" /> {t.hire.email}
       </a>

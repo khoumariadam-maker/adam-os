@@ -1253,7 +1253,7 @@ export const PaintWindow: React.FC = () => {
       />
       <span
         aria-hidden
-        className="absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center bg-panel2 border border-slate font-pixel text-[8px] leading-none text-text"
+        className="absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center bg-panel2 border border-slate font-pixel text-[10px] leading-none text-text"
       >
         +
       </span>
@@ -1324,7 +1324,7 @@ export const PaintWindow: React.FC = () => {
       <div ref={rootRef} className="w-full min-w-0 flex flex-col items-center gap-2 font-pixel text-text select-none">
         {/* Header: grid size + export + spider */}
         <div className={`w-full win9x-box-recessed flex items-center min-w-0 py-1 ${isMobile ? 'gap-1 px-1' : 'gap-1.5 px-1.5'}`}>
-          {!isMobile && <span className="text-[9px] text-lavender me-0.5">{ui.grid}</span>}
+          {!isMobile && <span className="text-[10px] text-lavender me-0.5">{ui.grid}</span>}
           <div role="group" aria-label={ui.gridGroup} className="flex gap-1 shrink-0">
             {([16, 32] as const).map((n) => (
               <button
@@ -1490,7 +1490,7 @@ export const PaintWindow: React.FC = () => {
             {paletteGrid}
             <Sep />
             <div className="flex flex-col items-center gap-0.5 shrink-0">
-              <span className="text-[7px] text-lavender leading-none">{ui.recent}</span>
+              <span className="text-[10px] text-lavender leading-none">{ui.recent}</span>
               {recentRow}
             </div>
           </div>

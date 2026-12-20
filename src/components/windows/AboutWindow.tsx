@@ -9,6 +9,7 @@ import { useWindowManager } from '@/context/WindowManagerContext';
 import { PROFILE } from '@/lib/profile';
 import { asset } from '@/lib/asset';
 import { WindowId } from '@/lib/apps';
+import { useTabKeys } from '@/lib/hooks/useTabKeys';
 
 type Tab = 'story' | 'experience';
 type L10n = { en: string; ar: string };
@@ -60,7 +61,7 @@ const FACTS: Array<{ k: L10n; v: L10n }> = [
 ];
 
 export const AboutWindow: React.FC = () => {
-  const { t, lang } = useLanguage();
+  const { t, lang, dir } = useLanguage();
   const { playClick } = useSound();
   const { openWindow } = useWindowManager();
   const [activeTab, setActiveTab] = useState<Tab>('story');
@@ -69,6 +70,18 @@ export const AboutWindow: React.FC = () => {
     { id: 'story', label: lang === 'ar' ? 'من أنا' : 'Story' },
     { id: 'experience', label: lang === 'ar' ? 'المسار' : 'Experience' },
   ];
+
+  const selectTab = (id: Tab) => {
+    playClick();
+    setActiveTab(id);
+  };
+  const onTabKeyDown = useTabKeys(
+    tabs.map((x) => x.id),
+    activeTab,
+    selectTab,
+    'about',
+    dir
+  );
 
   const go = (id: WindowId) => {
     playClick();
@@ -87,13 +100,13 @@ export const AboutWindow: React.FC = () => {
             <h1 className="font-pixel text-base md:text-lg text-text">{t.about.name}</h1>
             <p className="text-[13px] text-lavender">{t.about.role}</p>
             <div className="flex flex-wrap gap-1.5 pt-1">
-              <button onClick={() => go('projects')} className="win9x-button win9x-button-spidey px-2.5 py-1 font-pixel text-[10px]">
+              <button onClick={() => go('projects')} className="tap win9x-button win9x-button-spidey px-2.5 py-1 font-pixel text-[10px]">
                 <PixelIcon name="projects" /> {lang === 'ar' ? 'المشاريع' : 'Projects'}
               </button>
-              <button onClick={() => go('downloads')} className="win9x-button px-2.5 py-1 font-pixel text-[10px]">
+              <button onClick={() => go('downloads')} className="tap win9x-button px-2.5 py-1 font-pixel text-[10px]">
                 <PixelIcon name="resume" /> {lang === 'ar' ? 'السيرة' : 'Résumé'}
               </button>
-              <button onClick={() => go('contact')} className="win9x-button px-2.5 py-1 font-pixel text-[10px]">
+              <button onClick={() => go('contact')} className="tap win9x-button px-2.5 py-1 font-pixel text-[10px]">
                 <PixelIcon name="contact" /> {lang === 'ar' ? 'تواصل' : 'Contact'}
               </button>
             </div>
@@ -101,17 +114,17 @@ export const AboutWindow: React.FC = () => {
         </div>
 
         {/* Tabs */}
-        <div role="tablist" className="flex items-end gap-1 border-b-2 border-slate font-pixel text-[11px]">
+        <div role="tablist" onKeyDown={onTabKeyDown} className="flex items-end gap-1 border-b-2 border-slate font-pixel text-[11px]">
           {tabs.map((tab) => (
             <button
               key={tab.id}
+              id={`about-tab-${tab.id}`}
               role="tab"
               aria-selected={activeTab === tab.id}
-              onClick={() => {
-                playClick();
-                setActiveTab(tab.id);
-              }}
-              className={`px-3 border-t-2 border-x-2 border-slate -mb-[2px] ${
+              aria-controls={`about-panel-${tab.id}`}
+              tabIndex={activeTab === tab.id ? 0 : -1}
+              onClick={() => selectTab(tab.id)}
+              className={`tap px-3 border-t-2 border-x-2 border-slate -mb-[2px] ${
                 activeTab === tab.id ? 'bg-panel text-text py-1.5 border-b-2 border-b-panel' : 'bg-panel2 text-lavender py-1 hover:text-text'
               }`}
             >
@@ -121,7 +134,7 @@ export const AboutWindow: React.FC = () => {
         </div>
 
         {activeTab === 'story' && (
-          <div role="tabpanel" className="grid md:grid-cols-[1fr_190px] gap-4 select-text">
+          <div role="tabpanel" id="about-panel-story" aria-labelledby="about-tab-story" className="grid md:grid-cols-[1fr_190px] gap-4 select-text">
             <div className="space-y-3 text-[13px] leading-relaxed">
               <p>{t.about.p1}</p>
               <p>{t.about.p2}</p>
@@ -130,12 +143,12 @@ export const AboutWindow: React.FC = () => {
             <dl className="win9x-box-recessed p-3 space-y-2 text-[12px] self-start">
               {FACTS.map((f) => (
                 <div key={f.k.en}>
-                  <dt className="font-pixel text-[9px] uppercase tracking-wider text-lavender">{f.k[lang]}</dt>
+                  <dt className="font-pixel text-[10px] uppercase tracking-wider text-lavender">{f.k[lang]}</dt>
                   <dd className="text-text">{f.v[lang]}</dd>
                 </div>
               ))}
               <div>
-                <dt className="font-pixel text-[9px] uppercase tracking-wider text-lavender">{lang === 'ar' ? 'البريد' : 'Email'}</dt>
+                <dt className="font-pixel text-[10px] uppercase tracking-wider text-lavender">{lang === 'ar' ? 'البريد' : 'Email'}</dt>
                 <dd>
                   <a href={`mailto:${PROFILE.email}`} dir="ltr" className="text-green underline underline-offset-2 break-all">
                     {PROFILE.email}
@@ -147,7 +160,7 @@ export const AboutWindow: React.FC = () => {
         )}
 
         {activeTab === 'experience' && (
-          <ol role="tabpanel" className="relative border-s-2 border-spidey/60 ms-2 space-y-4 select-text">
+          <ol role="tabpanel" id="about-panel-experience" aria-labelledby="about-tab-experience" className="relative border-s-2 border-spidey/60 ms-2 space-y-4 select-text">
             {TIMELINE.map((item) => (
               <li key={item.period + item.title.en} className="ps-4 relative">
                 <span className="absolute -start-[7px] top-1 w-3 h-3 bg-spidey border-2 border-lavender" aria-hidden="true" />

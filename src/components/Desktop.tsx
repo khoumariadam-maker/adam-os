@@ -68,6 +68,39 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
     [openWindow, playClick, playWindowOpen, mascot]
   );
 
+  // Arrow keys move focus to the nearest icon in that direction (works for any grid shape and in RTL).
+  const onIconKeyDown = (e: React.KeyboardEvent) => {
+    const step: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    const d = step[e.key];
+    const from = (e.target as HTMLElement).closest<HTMLElement>('[data-icon-id]');
+    if (!d || !from || !iconsRef.current) return;
+    const centre = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    };
+    const [fx, fy] = centre(from);
+    let best: HTMLElement | null = null;
+    let bestScore = Infinity;
+    iconsRef.current.querySelectorAll<HTMLElement>('[data-icon-id]').forEach((el) => {
+      if (el === from) return;
+      const [x, y] = centre(el);
+      const along = (x - fx) * d[0] + (y - fy) * d[1];
+      if (along <= 4) return;
+      const across = Math.abs((x - fx) * d[1]) + Math.abs((y - fy) * d[0]);
+      const score = along + across * 2;
+      if (score < bestScore) {
+        bestScore = score;
+        best = el;
+      }
+    });
+    e.preventDefault();
+    const target = best as HTMLElement | null;
+    if (!target) return;
+    target.focus();
+    const id = target.dataset.iconId as WindowId | undefined;
+    if (id) setSelected(new Set([id]));
+  };
+
   const handleSelect = (id: WindowId, additive: boolean) => {
     playClick();
     setSelected((prev) => {
@@ -177,6 +210,7 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
       <div
         ref={iconsRef}
         onPointerDown={handleDesktopPointerDown}
+        onKeyDown={onIconKeyDown}
         className={
           isMobile
             ? 'grid grid-cols-4 gap-y-2 justify-items-center px-2 pt-2 pb-28'

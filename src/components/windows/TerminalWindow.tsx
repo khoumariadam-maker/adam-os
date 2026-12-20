@@ -1010,7 +1010,7 @@ export const TerminalWindow: React.FC<TerminalWindowProps> = ({ onTriggerTheater
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
-            className="flex-1 min-w-0 bg-transparent text-green outline-none font-mono text-xs caret-green select-text"
+            className="flex-1 min-w-0 bg-transparent text-green outline-none focus-visible:outline-none font-mono text-xs caret-green select-text"
           />
         </form>
       </div>

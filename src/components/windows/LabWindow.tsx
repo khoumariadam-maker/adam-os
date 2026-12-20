@@ -345,7 +345,7 @@ const Sparkline: React.FC<{
           </div>
         )}
       </div>
-      <div className="flex justify-between font-mono text-[9px] text-lavender" dir="ltr" aria-hidden>
+      <div className="flex justify-between font-mono text-[10px] text-lavender" dir="ltr" aria-hidden>
         <span>-{Math.max(0, n - 1)}s</span>
         <span>
           lo {format(lo)} · hi {format(hi)}
@@ -769,7 +769,7 @@ export const LabWindow: React.FC = () => {
             Wi-Fi: <span className="text-green">{sim.rssi} dBm</span>
           </span>
           <span
-            className={`ms-auto bg-yellow/15 text-text px-2 py-1 border-2 border-yellow ${px} text-[9px] leading-tight`}
+            className={`ms-auto bg-yellow/15 text-text px-2 py-1 border-2 border-yellow ${px} text-[10px] leading-tight`}
             role="note"
           >
             <span className="text-yellow" aria-hidden>⚠</span> {s.badge}
@@ -808,7 +808,7 @@ export const LabWindow: React.FC = () => {
                         {t.value}
                       </span>
                       {'status' in t && t.status && (
-                        <span className={`${px} text-[9px] px-1.5 py-0.5 border ${t.status.cls}`} role="status">
+                        <span className={`${px} text-[10px] px-1.5 py-0.5 border ${t.status.cls}`} role="status">
                           {t.status.text}
                         </span>
                       )}
@@ -869,8 +869,8 @@ export const LabWindow: React.FC = () => {
             {/* Serial monitor */}
             <div className="win9x-box-recessed bg-panel border border-slate/40">
               <div className="flex items-center justify-between px-2 py-1 border-b border-slate/30">
-                <span className={`${px} text-[9px] text-lavender`}>{s.serial}</span>
-                {!running && <span className={`${px} text-[9px] text-yellow`}>{s.paused}</span>}
+                <span className={`${px} text-[10px] text-lavender`}>{s.serial}</span>
+                {!running && <span className={`${px} text-[10px] text-yellow`}>{s.paused}</span>}
               </div>
               <div
                 ref={logBoxRef}

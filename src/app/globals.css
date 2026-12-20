@@ -223,21 +223,33 @@ html[lang='ar'] body {
 
 /* 9x Focus outline — spidey accent, 2px offset per spec, with a halo band on both sides of it
    (halo | spidey | halo) so the ring reaches 3:1 on dark panels and on blue buttons (WCAG 1.4.11).
-   Bevelled elements repeat their inset bevel, since box-shadow replaces it. */
+   Bevelled elements repeat their inset bevel, since box-shadow replaces it.
+   Elements with their own focus-visible:outline-* style (menu rows, desktop icons) skip the halo. */
 :focus-visible:not([tabindex="-1"]) {
   outline: 2px solid rgb(var(--c-spidey));
   outline-offset: 2px;
+}
+
+:focus-visible:not([tabindex="-1"]):not([class*='focus-visible:outline']) {
   box-shadow: 0 0 0 6px rgb(var(--c-focus-halo));
 }
 
-.win9x-button:focus-visible:not([tabindex="-1"]),
-.win9x-button-spidey:focus-visible:not([tabindex="-1"]),
-.win9x-box-raised:focus-visible:not([tabindex="-1"]) {
+.win9x-button:focus-visible:not([tabindex="-1"]):not([class*='focus-visible:outline']),
+.win9x-button-spidey:focus-visible:not([tabindex="-1"]):not([class*='focus-visible:outline']),
+.win9x-box-raised:focus-visible:not([tabindex="-1"]):not([class*='focus-visible:outline']) {
   box-shadow: inset 1px 1px 0 rgb(var(--c-hilite)), inset -1px -1px 0 rgb(var(--c-shade)), 0 0 0 6px rgb(var(--c-focus-halo));
 }
 
-.win9x-box-recessed:focus-visible:not([tabindex="-1"]) {
+.win9x-box-recessed:focus-visible:not([tabindex="-1"]):not([class*='focus-visible:outline']) {
   box-shadow: inset -1px -1px 0 rgb(var(--c-hilite)), inset 1px 1px 0 rgb(var(--c-shade)), 0 0 0 6px rgb(var(--c-focus-halo));
+}
+
+/* Touch targets: 44px minimum on phones and touch screens (spec: no exceptions). */
+@media (max-width: 767px), (pointer: coarse) {
+  .tap {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 /* Windows 9x Scrollbar */

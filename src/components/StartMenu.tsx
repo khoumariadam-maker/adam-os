@@ -87,7 +87,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({ isOpen, onClose, onShutdow
 
         {groups.map((group) => (
           <div key={group.key} className="mb-1">
-            <p className="px-2.5 pt-1 pb-0.5 text-[9px] uppercase tracking-widest text-lavender">{group.label}</p>
+            <p className="px-2.5 pt-1 pb-0.5 text-[10px] uppercase tracking-widest text-lavender">{group.label}</p>
             {APPS.filter((a) => a.group === group.key).map((app) => (
               <button key={app.id} role="menuitem" onClick={() => handleOpen(app.id)} className={itemClass}>
                 <PixelIcon name={app.glyph} />

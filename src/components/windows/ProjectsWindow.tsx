@@ -31,7 +31,7 @@ const Cover: React.FC<{ project: Project; title: string }> = ({ project, title }
       <p className="font-mono text-[11px] leading-relaxed min-w-0 text-lavender">
         {project.stack.join(' · ')}
       </p>
-      <span className="absolute bottom-1.5 end-2 font-mono text-[9px] text-lavender">{project.id}.exe</span>
+      <span className="absolute bottom-1.5 end-2 font-mono text-[10px] text-lavender">{project.id}.exe</span>
     </div>
   );
 
@@ -56,7 +56,7 @@ export const ProjectsWindow: React.FC = () => {
           aria-label={ui.list}
           className="md:w-56 shrink-0 bg-panel2 border-b-2 md:border-b-0 md:border-e-2 border-slate/50 p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto"
         >
-          <p className="hidden md:block px-1 pb-1 font-pixel text-[9px] uppercase tracking-widest text-lavender">
+          <p className="hidden md:block px-1 pb-1 font-pixel text-[10px] uppercase tracking-widest text-lavender">
             {PROJECTS.length} {ui.count}
           </p>
           {PROJECTS.map((p) => {
@@ -66,7 +66,7 @@ export const ProjectsWindow: React.FC = () => {
                 key={p.id}
                 onClick={() => select(p.id)}
                 aria-current={active ? 'true' : undefined}
-                className={`shrink-0 md:w-full flex items-center gap-2 px-2 py-2 text-start border ${
+                className={`tap shrink-0 md:w-full flex items-center gap-2 px-2 py-2 text-start border ${
                   active ? 'bg-spidey border-lavender/60 text-onAccent' : 'border-transparent hover:bg-panel text-textDim'
                 }`}
               >
@@ -135,7 +135,7 @@ export const ProjectsWindow: React.FC = () => {
                   playClick();
                   openWindow(project.relatedApp!);
                 }}
-                className="win9x-button win9x-button-spidey px-3 py-1.5 font-pixel text-[10px]"
+                className="tap inline-flex items-center gap-1 win9x-button win9x-button-spidey px-3 py-1.5 font-pixel text-[10px]"
               >
                 <PixelIcon name="lab" /> {ui.openLab}
               </button>
@@ -146,7 +146,7 @@ export const ProjectsWindow: React.FC = () => {
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="win9x-button px-3 py-1.5 font-pixel text-[10px] text-text"
+                className="tap inline-flex items-center gap-1 win9x-button px-3 py-1.5 font-pixel text-[10px] text-text"
               >
                 <PixelIcon name="link" /> {link.label}
               </a>
@@ -156,7 +156,7 @@ export const ProjectsWindow: React.FC = () => {
                 href={PROFILE.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="win9x-button px-3 py-1.5 font-pixel text-[10px] text-text"
+                className="tap inline-flex items-center gap-1 win9x-button px-3 py-1.5 font-pixel text-[10px] text-text"
               >
                 <PixelIcon name="github" /> {ui.github}
               </a>

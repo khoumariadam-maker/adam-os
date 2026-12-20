@@ -45,7 +45,7 @@ export const DesktopIcon: React.FC<DesktopIconProps> = ({ id, label, iconSrc, is
           onOpen(id);
         }
       }}
-      className="group flex flex-col items-center justify-start gap-1 p-1.5 w-[88px] md:w-[96px] h-[88px] md:h-[92px] outline-none focus-visible:outline-dotted focus-visible:outline-1 focus-visible:outline-lavender"
+      className="group flex flex-col items-center justify-start gap-1 p-1.5 w-[88px] md:w-[96px] h-[88px] md:h-[92px] outline-none focus-visible:outline-dotted focus-visible:outline-2 focus-visible:outline-lavender"
     >
       <span className="relative w-12 h-12 md:w-11 md:h-11 flex items-center justify-center">
         <img
