@@ -17,8 +17,8 @@ interface SoundContextType {
   playBoing: () => void;
   playThud: () => void;
   playPop: () => void;
-  playSpidermanTheme: () => void;
-  stopSpidermanTheme: () => void;
+  playSpiderTheme: () => void;
+  stopSpiderTheme: () => void;
 }
 
 const SoundContext = createContext<SoundContextType | undefined>(undefined);
@@ -35,7 +35,7 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsMuted(nextMute);
     soundSynth.setMuted(nextMute);
     if (nextMute) {
-      soundSynth.stopSpidermanTheme();
+      soundSynth.stopSpiderTheme();
     } else {
       soundSynth.playBootChime();
     }
@@ -57,8 +57,8 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         playBoing: () => soundSynth.playBoing(),
         playThud: () => soundSynth.playThud(),
         playPop: () => soundSynth.playPop(),
-        playSpidermanTheme: () => soundSynth.playSpidermanTheme(),
-        stopSpidermanTheme: () => soundSynth.stopSpidermanTheme(),
+        playSpiderTheme: () => soundSynth.playSpiderTheme(),
+        stopSpiderTheme: () => soundSynth.stopSpiderTheme(),
       }}
     >
       {children}

@@ -45,7 +45,7 @@ const isTypingTarget = (t: EventTarget | null) =>
 
 export const PixelSpider: React.FC = () => {
   const mascot = useMascot();
-  const { playBoing, playThud, playPop, playSwing, playSpidermanTheme } = useSound();
+  const { playBoing, playThud, playPop, playSwing, playSpiderTheme } = useSound();
   const { settings, updateSettings } = useSettings();
   const { windows, activeWindowId } = useWindowManager();
   const reduceMotion = !!useReducedMotion();
@@ -650,7 +650,7 @@ export const PixelSpider: React.FC = () => {
         e.konami = [];
         setMood('dance', 9000);
         say('Konami code accepted. Dance break!');
-        playSpidermanTheme();
+        playSpiderTheme();
         return;
       }
       if (isTypingTarget(ev.target) && e.mode === 'stand') setMoodRef.current('typing', 1100);
@@ -669,7 +669,7 @@ export const PixelSpider: React.FC = () => {
       window.removeEventListener('pointerdown', onAny);
       window.removeEventListener('wheel', onAny);
     };
-  }, [mx, my, pet, playSpidermanTheme, say, setMood, wake]);
+  }, [mx, my, pet, playSpiderTheme, say, setMood, wake]);
 
   // Typing shouldn't override a bigger mood that's already playing.
   const moodRef = useRef(mood);

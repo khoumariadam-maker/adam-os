@@ -344,7 +344,7 @@ const Prompt: React.FC<{ cwd: string }> = ({ cwd }) => (
 
 export const TerminalWindow: React.FC<TerminalWindowProps> = ({ onTriggerTheater, onReboot }) => {
   const { t } = useLanguage();
-  const { playClick, playError, playSpidermanTheme } = useSound();
+  const { playClick, playError, playSpiderTheme } = useSound();
   const mascot = useMascot();
   const { openWindow } = useWindowManager();
 
@@ -731,7 +731,7 @@ export const TerminalWindow: React.FC<TerminalWindowProps> = ({ onTriggerTheater
 
       case 'spidey':
       case 'theme':
-        playSpidermanTheme();
+        playSpiderTheme();
         mascotMoment('celebrating', '♫ Pixel Spider theme activated! Original 8-bit composition by Adam OS. ♫', 3000);
         return (
           <div className="text-yellow font-pixel space-y-1">

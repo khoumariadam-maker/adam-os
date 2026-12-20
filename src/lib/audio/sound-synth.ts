@@ -243,16 +243,16 @@ class SoundSynth {
     });
   }
 
-  public playSpidermanTheme() {
+  public playSpiderTheme() {
     if (this.isMuted) return;
-    this.playSpidermanSynth();
+    this.playSpiderSynth();
   }
 
-  public stopSpidermanTheme() {
+  public stopSpiderTheme() {
     // Oscillator notes stop automatically — no-op
   }
 
-  private playSpidermanSynth() {
+  private playSpiderSynth() {
     this.initCtx();
     if (!this.ctx) return;
 

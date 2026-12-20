@@ -6,16 +6,16 @@ import { useSound } from '@/context/SoundContext';
 import { useMascot } from '@/context/MascotContext';
 
 export const JukeboxWindow: React.FC = () => {
-  const { playSpidermanTheme, playBootChime, playDownloadFanfare, playSwing, isMuted, toggleSound } = useSound();
+  const { playSpiderTheme, playBootChime, playDownloadFanfare, playSwing, isMuted, toggleSound } = useSound();
   const mascot = useMascot();
   const [activeTrack, setActiveTrack] = useState<string | null>(null);
 
   const tracks = [
     {
       id: 'spidey94',
-      title: 'Spider-Man 1994 Animated Series Theme (8-Bit)',
+      title: 'Pixel Spider Theme (8-bit original)',
       duration: '0:03',
-      action: () => playSpidermanTheme(),
+      action: () => playSpiderTheme(),
     },
     {
       id: 'fanfare',
@@ -31,7 +31,7 @@ export const JukeboxWindow: React.FC = () => {
     },
     {
       id: 'web',
-      title: 'Web Slinger Thwip Sound Effect',
+      title: 'Web Shot (sound effect)',
       duration: '0:01',
       action: () => playSwing(),
     },
