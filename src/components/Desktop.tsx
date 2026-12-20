@@ -148,6 +148,8 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
     <div
       onPointerDown={handleDesktopPointerDown}
       onContextMenu={(e) => {
+        // Inside a window, keep the browser menu (copy text, open links). Only the wallpaper gets ours.
+        if ((e.target as Element).closest('[role="dialog"]')) return;
         e.preventDefault();
         setContextMenuPos({ x: e.clientX, y: e.clientY });
       }}
