@@ -135,9 +135,9 @@ export const AboutWindow: React.FC = () => {
                 </div>
               ))}
               <div>
-                <dt className="font-pixel text-[9px] uppercase tracking-wider text-lavender/70">Email</dt>
+                <dt className="font-pixel text-[9px] uppercase tracking-wider text-lavender/70">{lang === 'ar' ? 'البريد' : 'Email'}</dt>
                 <dd>
-                  <a href={`mailto:${PROFILE.email}`} className="text-green underline underline-offset-2 break-all">
+                  <a href={`mailto:${PROFILE.email}`} dir="ltr" className="text-green underline underline-offset-2 break-all">
                     {PROFILE.email}
                   </a>
                 </dd>
