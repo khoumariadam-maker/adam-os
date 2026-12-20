@@ -2,6 +2,8 @@
 //
 // To add a photo: put it in public/projects/<id>.jpg (≈1200x675) and set `image: '/projects/<id>.jpg'`.
 // To add links: fill `links` with { label, href } (GitHub repo, demo video, live site...).
+// Photos: `gallery` (files in public/projects/), a clip: `video`, lessons: `learned`.
+// Every optional slot stays hidden in Projects.exe until it has content.
 
 import type { IconName } from '@/lib/pixel-icons';
 
@@ -15,14 +17,18 @@ export interface Project {
   title: L10n;
   tagline: L10n;
   kind: L10n;
-  context: L10n;
+  // The "Why" section; left out where Adam hasn't written it yet.
+  context?: L10n;
   built: { en: string[]; ar: string[] };
   outcome: L10n;
   stack: string[];
   image?: string;
+  gallery?: Array<{ src: string; alt: L10n }>;
+  video?: { src: string; poster?: string; caption?: L10n };
+  learned?: { en: string[]; ar: string[] };
   links: Array<{ label: string; href: string }>;
   // Opens a related app window (e.g. the irrigation simulator in Lab.exe).
-  relatedApp?: 'lab';
+  relatedApp?: 'lab' | 'car';
 }
 
 export const PROJECTS: Project[] = [
@@ -61,6 +67,38 @@ export const PROJECTS: Project[] = [
     stack: ['ESP32', 'DHT22', 'Soil sensor', 'Firebase', 'Web app', 'ML'],
     links: [],
     relatedApp: 'lab',
+  },
+  {
+    // Facts from Adam: final-year project; ESP32-S3, ELM327 BLE OBD-II adapter, GPS, IMU, screen and voice.
+    // TODO(Adam): the "Why", what is built so far, photos, a clip, what you learned, repo link.
+    id: 'car-assist',
+    icon: 'car',
+    accent: '#5E66FF',
+    title: { en: 'In-car Driver Assistant', ar: 'مساعد القيادة داخل السيارة' },
+    tagline: {
+      en: 'My final-year project: an ESP32-S3 that reads the car over OBD-II.',
+      ar: 'مشروع تخرجي: ESP32-S3 يقرأ السيارة عبر OBD-II.',
+    },
+    kind: { en: 'Final-year project · in progress', ar: 'مشروع التخرج · قيد الإنجاز' },
+    built: {
+      en: [
+        'ESP32-S3 talking to an ELM327 OBD-II adapter over Bluetooth Low Energy.',
+        'GPS and an IMU for position and motion, including harsh braking and sharp turns.',
+        'A screen and voice for the driver.',
+      ],
+      ar: [
+        'ESP32-S3 يتصل بمحوّل ELM327 لـ OBD-II عبر البلوتوث منخفض الطاقة.',
+        'وحدتا GPS وIMU للموقع والحركة، ومنها الفرملة القوية والانعطاف الحاد.',
+        'شاشة وصوت للسائق.',
+      ],
+    },
+    outcome: {
+      en: 'In progress; I graduate in summer 2027. Car.exe simulates the dashboard with real OBD-II request and reply formats.',
+      ar: 'قيد الإنجاز؛ أتخرج صيف 2027. تحاكي السيارة.exe لوحة القيادة بصيغ طلبات وردود OBD-II الحقيقية.',
+    },
+    stack: ['ESP32-S3', 'ELM327', 'OBD-II', 'BLE', 'GPS', 'IMU'],
+    links: [],
+    relatedApp: 'car',
   },
   {
     id: 'race-challenge',

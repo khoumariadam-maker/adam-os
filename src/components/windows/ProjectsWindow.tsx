@@ -12,8 +12,8 @@ import { copyText, shareUrl, useItemSelection } from '@/lib/deep-link';
 import { useMascot } from '@/context/MascotContext';
 
 const UI = {
-  en: { problem: 'Why', built: 'What I built', result: 'Result', stack: 'Stack', openLab: 'Try it in Lab.exe', copyLink: 'Copy link', copied: 'Link copied', copyFailed: 'Copy failed: the link is in the address bar', count: 'projects', list: 'Projects' },
-  ar: { problem: 'لماذا', built: 'ما الذي بنيته', result: 'النتيجة', stack: 'التقنيات', openLab: 'جرّبه في المختبر.exe', copyLink: 'نسخ الرابط', copied: 'تم نسخ الرابط', copyFailed: 'تعذّر النسخ: الرابط في شريط العنوان', count: 'مشاريع', list: 'المشاريع' },
+  en: { problem: 'Why', built: 'What I built', result: 'Result', stack: 'Stack', openLab: 'Try it in Lab.exe', openCar: 'Try it in Car.exe', learned: 'What I learned', photos: 'Photos', demo: 'Demo', copyLink: 'Copy link', copied: 'Link copied', copyFailed: 'Copy failed: the link is in the address bar', count: 'projects', list: 'Projects' },
+  ar: { problem: 'لماذا', built: 'ما الذي بنيته', result: 'النتيجة', stack: 'التقنيات', openLab: 'جرّبه في المختبر.exe', openCar: 'جرّبه في السيارة.exe', learned: 'ما تعلمته', photos: 'صور', demo: 'عرض', copyLink: 'نسخ الرابط', copied: 'تم نسخ الرابط', copyFailed: 'تعذّر النسخ: الرابط في شريط العنوان', count: 'مشاريع', list: 'المشاريع' },
 };
 
 // Generated pixel "cover" used until a real photo is added for the project.
@@ -120,10 +120,12 @@ export const ProjectsWindow: React.FC = () => {
             <p className="text-sm text-lavender">{project.tagline[lang]}</p>
           </header>
 
-          <section className="space-y-1">
-            <h4 className="font-pixel text-[10px] uppercase tracking-wider text-yellow">{ui.problem}</h4>
-            <p className="text-[13px] leading-relaxed">{project.context[lang]}</p>
-          </section>
+          {project.context && (
+            <section className="space-y-1">
+              <h4 className="font-pixel text-[10px] uppercase tracking-wider text-yellow">{ui.problem}</h4>
+              <p className="text-[13px] leading-relaxed">{project.context[lang]}</p>
+            </section>
+          )}
 
           <section className="space-y-1.5">
             <h4 className="font-pixel text-[10px] uppercase tracking-wider text-yellow">{ui.built}</h4>
@@ -137,10 +139,52 @@ export const ProjectsWindow: React.FC = () => {
             </ul>
           </section>
 
+          {project.video && (
+            <section className="space-y-1.5">
+              <h4 className="font-pixel text-[10px] uppercase tracking-wider text-yellow">{ui.demo}</h4>
+              <video
+                src={asset(project.video.src)}
+                poster={project.video.poster ? asset(project.video.poster) : undefined}
+                controls
+                preload="none"
+                playsInline
+                className="w-full max-h-[320px] bg-shade border-2 border-slate"
+              />
+              {project.video.caption && <p className="text-[11px] text-lavender">{project.video.caption[lang]}</p>}
+            </section>
+          )}
+
+          {project.gallery && project.gallery.length > 0 && (
+            <section className="space-y-1.5">
+              <h4 className="font-pixel text-[10px] uppercase tracking-wider text-yellow">{ui.photos}</h4>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {project.gallery.map((g) => (
+                  <a key={g.src} href={asset(g.src)} target="_blank" rel="noopener noreferrer" className="block border-2 border-slate hover:border-spidey">
+                    <img src={asset(g.src)} alt={g.alt[lang]} loading="lazy" decoding="async" className="w-full aspect-video object-cover bg-panel2" />
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="win9x-box-recessed p-3 space-y-1">
             <h4 className="font-pixel text-[10px] uppercase tracking-wider text-green">{ui.result}</h4>
             <p className="text-[13px] leading-relaxed text-text">{project.outcome[lang]}</p>
           </section>
+
+          {project.learned && project.learned[lang].length > 0 && (
+            <section className="space-y-1.5">
+              <h4 className="font-pixel text-[10px] uppercase tracking-wider text-yellow">{ui.learned}</h4>
+              <ul className="space-y-1.5 text-[13px] leading-relaxed">
+                {project.learned[lang].map((item) => (
+                  <li key={item} className="flex gap-2">
+                    <span className="text-green shrink-0" aria-hidden="true">✓</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="space-y-1.5">
             <h4 className="font-pixel text-[10px] uppercase tracking-wider text-yellow">{ui.stack}</h4>
@@ -162,7 +206,7 @@ export const ProjectsWindow: React.FC = () => {
                 }}
                 className="tap inline-flex items-center gap-1 win9x-button win9x-button-spidey px-3 py-1.5 font-pixel text-[10px]"
               >
-                <PixelIcon name="lab" /> {ui.openLab}
+                <PixelIcon name={project.relatedApp} /> {project.relatedApp === 'car' ? ui.openCar : ui.openLab}
               </button>
             )}
             {project.links.map((link) => (
