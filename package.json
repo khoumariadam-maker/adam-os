@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "compress-assets": "node scripts/compress-assets.mjs",
     "test:visual": "playwright test",
-    "test:circuit": "tsx scripts/circuit/check-solver.ts"
+    "test:circuit": "tsx scripts/circuit/check-solver.ts",
+    "test:car": "tsx scripts/car/check-obd.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^8.17.10",
