@@ -28,14 +28,23 @@ const centerOf = (selector: string) => {
 };
 
 // Win98-style zoom: windows grow out of their icon / taskbar button and shrink back into it.
+// Open eases out (fast start, soft landing); close eases in and is shorter, so dismissing feels snappy.
+const EASE_OUT = [0.2, 0.8, 0.2, 1] as const;
+const EASE_IN = [0.4, 0, 1, 1] as const;
 const windowVariants = {
   hidden: (z: Zoom) =>
     z.reduce
-      ? { opacity: 0 }
+      ? { opacity: 0, transition: { duration: 0 } }
       : z.zoom
-      ? { opacity: 0, scale: 0.1, x: z.dx, y: z.dy }
-      : { opacity: 0, scale: 0.94, x: 0, y: 8 },
-  shown: { opacity: 1, scale: 1, x: 0, y: 0 },
+      ? { opacity: 0, scale: 0.1, x: z.dx, y: z.dy, transition: { duration: 0.2, ease: EASE_IN } }
+      : { opacity: 0, scale: 0.96, x: 0, y: 6, transition: { duration: 0.12, ease: EASE_IN } },
+  shown: (z: Zoom) => ({
+    opacity: 1,
+    scale: 1,
+    x: 0,
+    y: 0,
+    transition: z.reduce ? { duration: 0 } : { duration: z.zoom ? 0.22 : 0.18, ease: EASE_OUT },
+  }),
 };
 const SNAP_EDGE = 6;
 const MIN_W = 300;
@@ -314,7 +323,6 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
             initial="hidden"
             animate="shown"
             exit="hidden"
-            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
             onPointerDownCapture={() => focusWindow(id)}
             style={{ ...frameStyle, zIndex: winState.zIndex, position: 'absolute' }}
             className={`win9x-box-raised flex flex-col outline-none ${
