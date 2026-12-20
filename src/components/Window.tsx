@@ -64,12 +64,19 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
   const isVisible = winState.isOpen && !winState.isMinimized;
   const titleId = `window-title-${id}`;
 
-  // Escape closes the focused window (but not while typing in a field that uses Escape itself).
+  // Escape closes the focused window (but not while typing in a field).
   useEffect(() => {
     if (!isActive || !isVisible) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (document.querySelector('[data-overlay-open="true"]')) return;
+      // First Esc in a text field only leaves the field, so a typed message is never lost.
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) {
+        e.preventDefault();
+        containerRef.current?.focus({ preventScroll: true });
+        return;
+      }
       playWindowClose();
       closeWindow(id);
     };
