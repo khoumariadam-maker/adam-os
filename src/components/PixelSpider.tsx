@@ -19,8 +19,10 @@ export type { SpiderFrame } from './mascot/anims';
 // ------------------------------------------------------------------ tuning
 const GRAVITY = 2600; // px/s²
 const MAX_THROW = 1900; // px/s
-const WALK_SPEED = 80; // px/s
-const RUN_SPEED = 230; // px/s
+// Speeds are for the 128px desktop sprite and scale with it. Walking matches the stride of
+// the walk strip (about 32px per 8-frame cycle at 12 fps), so his feet no longer skate.
+const WALK_SPEED = 48; // px/s
+const RUN_SPEED = 180; // px/s
 const CLIMB_SPEED = 120; // px/s
 const DRAG_THREAD = 34; // px of web between the cursor and the spider's head while carried
 const SLEEP_AFTER_MS = 90_000; // 45s late at night (he gets sleepy)
@@ -202,7 +204,7 @@ export const PixelSpider: React.FC = () => {
       setMode('stand');
       setRunning(false);
       rotTarget.set(0);
-      e.nextActionAt = Math.max(e.nextActionAt, Date.now() + rand(2_200, 5_000));
+      e.nextActionAt = Math.max(e.nextActionAt, Date.now() + rand(3_500, 7_000));
     },
     [setMode, rotTarget]
   );
@@ -261,7 +263,7 @@ export const PixelSpider: React.FC = () => {
           if (Math.random() < 0.5) mascotRef.current.setSpeechText('Ow. Stars everywhere.');
         }
       }, 260);
-      e.nextActionAt = Date.now() + rand(2_500, 5_000);
+      e.nextActionAt = Date.now() + rand(3_500, 7_000);
     },
     [later, playThud, rotTarget, setMode, setMood, stand, stopMotion]
   );
@@ -379,12 +381,15 @@ export const PixelSpider: React.FC = () => {
         opts.then?.();
         return;
       }
-      const run = !!opts.run;
+      // A stroll is at most ~5 s; anything longer is a run, so he doesn't crawl across the screen.
+      const scale = g.size / 128;
+      const run = !!opts.run || dist > WALK_SPEED * scale * 5;
       setFlip(x1 < x0);
       setRunning(run);
       setMode('walk');
       e.atHome = false;
-      const c = animate(mx, x1, { duration: dist / (run ? RUN_SPEED : WALK_SPEED), ease: dist > 140 ? 'easeInOut' : 'linear' });
+      const speed = (run ? RUN_SPEED : WALK_SPEED) * scale;
+      const c = animate(mx, x1, { duration: dist / speed, ease: run && dist > 140 ? 'easeInOut' : 'linear' });
       e.controls = [c];
       c.then(() => {
         const cur = E.current;
@@ -766,7 +771,9 @@ export const PixelSpider: React.FC = () => {
         }
       }
       if (now < e.nextActionAt) return;
-      e.nextActionAt = now + rand(2_000, 4_500);
+      e.nextActionAt = now + rand(4_500, 9_000);
+      // While you're clicking or typing he stays put (small fidgets only): no swinging or jumping across what you're reading.
+      const busy = now - e.lastInput < 1_500;
 
       const { vw, floorY, homeX } = metrics();
       const sx = mx.get();
@@ -778,6 +785,7 @@ export const PixelSpider: React.FC = () => {
         if (!w) return;
         if (r < 0.3) walkTo(rand(w.position.x, w.position.x + w.size.width), { run: Math.random() < 0.2 });
         else if (r < 0.48) setMood('sit', rand(4000, 7000));
+        else if (busy) fidget();
         else if (r < 0.6 && targets.length) {
           const t = pick(targets);
           jumpTo(clamp(rand(t.position.x + 10, t.position.x + t.size.width - TITLEBAR_BUTTONS_PX - g.size), 0, vw - g.size), t.position.y - g.feet);
@@ -796,7 +804,9 @@ export const PixelSpider: React.FC = () => {
         walkTo(tx, { run: Math.abs(tx - sx) > 380 && Math.random() < 0.6 });
       } else if (r < 0.4) fidget();
       else if (r < 0.5) fidget(); // (sitting is saved for window ledges, where his legs can dangle)
-      else if (r < 0.66 && targets.length) {
+      else if (busy) {
+        if (r < 0.8) fidget();
+      } else if (r < 0.66 && targets.length) {
         const t = pick(targets);
         const tx = clamp(rand(t.position.x + 10, t.position.x + t.size.width - TITLEBAR_BUTTONS_PX - g.size), 0, vw - g.size);
         if (Math.random() < 0.5 && floorY - t.position.y > 140) {
@@ -1035,8 +1045,15 @@ export const PixelSpider: React.FC = () => {
         {standing && (
           <div
             aria-hidden="true"
-            className="absolute bg-black/35 rounded-[50%] blur-[1px]"
-            style={{ left: cx - size * 0.22, width: size * 0.44, top: feet - 4, height: Math.max(4, size * 0.06) }}
+            className="absolute bg-black/40"
+            // A stepped (octagon) pixel shadow instead of a blurred ellipse: crisp like the sprite.
+            style={{
+              left: cx - Math.round(size * 0.2),
+              width: Math.round(size * 0.4),
+              top: feet - Math.round(size * 0.03),
+              height: Math.max(4, Math.round(size * 0.05)),
+              clipPath: 'polygon(14% 0, 86% 0, 100% 34%, 100% 66%, 86% 100%, 14% 100%, 0 66%, 0 34%)',
+            }}
           />
         )}
 
