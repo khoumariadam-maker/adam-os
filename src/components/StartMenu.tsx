@@ -8,6 +8,7 @@ import { useSound } from '@/context/SoundContext';
 import { APPS, AppGroup, WindowId, appTitle } from '@/lib/apps';
 import { PROFILE } from '@/lib/profile';
 import { asset } from '@/lib/asset';
+import { formatUpdated, LAST_UPDATED } from '@/lib/last-updated';
 
 interface StartMenuProps {
   isOpen: boolean;
@@ -61,6 +62,8 @@ export const StartMenu: React.FC<StartMenuProps> = ({ isOpen, onClose, onShutdow
     { key: 'tools', label: t.startmenu.tools },
     { key: 'games', label: t.startmenu.games },
   ];
+
+  const updated = formatUpdated(lang);
 
   return (
     <div
@@ -124,6 +127,11 @@ export const StartMenu: React.FC<StartMenuProps> = ({ isOpen, onClose, onShutdow
         >
           <PixelIcon name="power" /> {t.startmenu.shutdown}
         </button>
+        {updated && (
+          <p className="px-2.5 pt-1.5 pb-1 mt-1 border-t border-slate/40 font-body text-[10px] text-lavender">
+            {t.startmenu.updated}: <time dateTime={LAST_UPDATED}>{updated}</time>
+          </p>
+        )}
       </div>
     </div>
   );

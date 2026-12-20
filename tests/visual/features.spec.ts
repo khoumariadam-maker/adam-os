@@ -219,3 +219,17 @@ test.describe('first-visit tour', () => {
     await expect(page.getByText('Step 1 of 5')).toBeVisible();
   });
 });
+
+test.describe('last-updated stamp', () => {
+  test('Start menu and résumé show the date of the last update', async ({ page, isMobile }) => {
+    await prepare(page);
+    await page.goto('/resume/');
+    const stamp = page.locator('footer time');
+    await expect(stamp).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+    await expect(stamp).toHaveText(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
+    if (isMobile) return; // the Start menu is a desktop thing; phones use the tab bar
+    await page.goto('/');
+    await page.getByRole('button', { name: /Start/ }).first().click();
+    await expect(page.getByRole('menu').getByText(/^Last updated:/)).toBeVisible();
+  });
+});

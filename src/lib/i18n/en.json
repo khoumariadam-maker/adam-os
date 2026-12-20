@@ -65,7 +65,8 @@
     "games": "Games",
     "tools": "Accessories",
     "web_resume": "Plain web résumé",
-    "run": "Search… (Ctrl+K)"
+    "run": "Search… (Ctrl+K)",
+    "updated": "Last updated"
   },
   "shutdown": {
     "message": "It's now safe to turn off your computer.",

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { PROFILE } from '@/lib/profile';
 import { asset } from '@/lib/asset';
 import { RESUME } from '@/lib/content/resume';
+import { formatUpdated, LAST_UPDATED } from '@/lib/last-updated';
 
 const RESUME_TITLE = `Résumé — ${PROFILE.name}, Embedded Systems Engineer`;
 const RESUME_DESCRIPTION = `One-page résumé of ${PROFILE.name}, ${PROFILE.role} based in ${PROFILE.location}. Embedded systems (ESP32, Arduino, Raspberry Pi), robotics teaching and agentic AI workflows.`;
@@ -221,6 +222,11 @@ export default function ResumePage() {
         <footer className="no-print border-t border-slate/30 pt-4 mt-10 flex flex-wrap justify-between gap-2 font-mono text-[12px] text-slate">
           <span>
             © {PROFILE.name}
+            {formatUpdated('en') && (
+              <>
+                {' · '}Last updated <time dateTime={LAST_UPDATED}>{formatUpdated('en')}</time>
+              </>
+            )}
           </span>
           <Link href="/" prefetch={false} className={contactLink}>
             ← Back to Adam OS
