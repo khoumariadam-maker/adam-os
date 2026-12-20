@@ -10,6 +10,7 @@ import { useSound } from '@/context/SoundContext';
 import { useMascot } from '@/context/MascotContext';
 import { useWindowManager } from '@/context/WindowManagerContext';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
+import { useLanguage } from '@/context/LanguageContext';
 import { readJSON, readStorage, writeStorage } from '@/lib/storage';
 
 /* ------------------------------------------------------------------ */
@@ -703,7 +704,130 @@ const Stat: React.FC<{ label: string; value: number; tone: string; icon?: IconNa
 );
 
 const DIR_ROTATION: Record<Dir, number> = { UP: 0, RIGHT: 90, DOWN: 180, LEFT: 270 };
-const DIR_LABEL: Record<Dir, string> = { UP: 'Move up', DOWN: 'Move down', LEFT: 'Move left', RIGHT: 'Move right' };
+const UI = {
+  en: {
+    dir: { UP: 'Move up', DOWN: 'Move down', LEFT: 'Move left', RIGHT: 'Move right' } as Record<Dir, string>,
+    sayWin: 'You filled the whole web! Legendary!',
+    annWin: (n: number) => `You win! Final score ${n}.`,
+    sayRecord: (n: number) => `NEW HIGH SCORE: ${n}! Legend status!`,
+    sayWall: 'Ouch! Hit the wall. Tap Retry!',
+    saySelf: 'Caught in your own web! Game over.',
+    annOver: (n: number, record: boolean) => `Game over. Score ${n}.${record ? ' New best!' : ''}`,
+    sayBest: 'New high score! Keep going!',
+    sayLevel: (n: number) => `Level ${n}! The web spins faster.`,
+    sayGoldSpawn: 'A golden bug! +50 if you catch it in 6s!',
+    sayGold: 'Golden bug! +50!',
+    annStart: 'Game started.',
+    sayStart: 'Guide Pixel Spider! Catch the web bugs!',
+    annPause: 'Paused.',
+    annResume: 'Resumed.',
+    status: { ready: 'ready to start', playing: 'playing', paused: 'paused', won: 'you win', over: 'game over' },
+    pauseGame: 'Pause game',
+    resumeGame: 'Resume game',
+    startGame: 'Start game',
+    pauseTip: 'Pause (Space / P)',
+    playTip: 'Play (Space)',
+    pause: 'PAUSE',
+    play: 'PLAY',
+    score: 'SCORE',
+    level: 'LEVEL',
+    best: 'BEST',
+    soundOn: 'Turn sound on',
+    soundOff: 'Turn sound off',
+    soundIsOff: 'Sound off',
+    soundIsOn: 'Sound on',
+    vibration: 'Vibration',
+    vibrationOn: 'Vibration on',
+    vibrationOff: 'Vibration off',
+    board: (st: string, score: number, level: number, best: number) =>
+      `SpiderSnake board, ${st}. Score ${score}, level ${level}, best ${best}.`,
+    title: 'SPIDERSNAKE',
+    howTouch: 'Swipe or use the arrows.',
+    howKeys: 'Swipe or use the arrows / WASD.',
+    goal: 'Eat bugs, avoid walls and your own silk.',
+    start: 'START',
+    orTap: 'or tap the board',
+    orSpace: 'or press Space',
+    paused: 'PAUSED',
+    resumeTouch: 'Tap to resume',
+    resumeKeys: 'Click, Space or P to resume',
+    resume: 'RESUME',
+    won: 'WEB COMPLETE!',
+    over: 'GAME OVER',
+    newBest: 'NEW BEST!',
+    retry: 'Retry',
+    retryBtn: 'RETRY',
+    orEnter: 'or press Enter',
+    pad: 'Direction pad',
+    swipeOnly: 'Swipe only: hide the D-pad',
+    swipeOnlyOn: 'Swipe only is on: show the D-pad',
+    swipe: 'SWIPE',
+    dpad: 'D-PAD',
+    swipeHelp: 'Swipe on the board to steer · tap it to pause',
+    keysHelp: 'ARROWS / WASD move · SPACE / P pause · click board to pause',
+  },
+  ar: {
+    dir: { UP: 'إلى الأعلى', DOWN: 'إلى الأسفل', LEFT: 'إلى اليسار', RIGHT: 'إلى اليمين' } as Record<Dir, string>,
+    sayWin: 'ملأت الشبكة كلها! أسطوري!',
+    annWin: (n: number) => `فزت! النتيجة النهائية ${n}.`,
+    sayRecord: (n: number) => `رقم قياسي جديد: ${n}! أسطورة!`,
+    sayWall: 'آخ! اصطدمت بالجدار. اضغط «أعد المحاولة»!',
+    saySelf: 'علقت في شبكتك! انتهت اللعبة.',
+    annOver: (n: number, record: boolean) => `انتهت اللعبة. النتيجة ${n}.${record ? ' رقم قياسي جديد!' : ''}`,
+    sayBest: 'رقم قياسي جديد! واصل!',
+    sayLevel: (n: number) => `المستوى ${n}! الشبكة تدور أسرع.`,
+    sayGoldSpawn: 'حشرة ذهبية! +50 إن أمسكتها خلال 6 ثوانٍ!',
+    sayGold: 'حشرة ذهبية! +50!',
+    annStart: 'بدأت اللعبة.',
+    sayStart: 'وجّه العنكبوت! أمسك حشرات الشبكة!',
+    annPause: 'متوقفة مؤقتًا.',
+    annResume: 'استؤنفت.',
+    status: { ready: 'جاهزة للبدء', playing: 'جارية', paused: 'متوقفة مؤقتًا', won: 'فزت', over: 'انتهت' },
+    pauseGame: 'إيقاف اللعبة مؤقتًا',
+    resumeGame: 'استئناف اللعبة',
+    startGame: 'بدء اللعبة',
+    pauseTip: 'إيقاف مؤقت (Space / P)',
+    playTip: 'تشغيل (Space)',
+    pause: 'إيقاف',
+    play: 'تشغيل',
+    score: 'النتيجة',
+    level: 'المستوى',
+    best: 'الأفضل',
+    soundOn: 'تشغيل الصوت',
+    soundOff: 'كتم الصوت',
+    soundIsOff: 'الصوت مكتوم',
+    soundIsOn: 'الصوت مفعّل',
+    vibration: 'الاهتزاز',
+    vibrationOn: 'الاهتزاز مفعّل',
+    vibrationOff: 'الاهتزاز متوقف',
+    board: (st: string, score: number, level: number, best: number) =>
+      `لوحة ثعبان العنكبوت، ${st}. النتيجة ${score}، المستوى ${level}، الأفضل ${best}.`,
+    title: 'ثعبان العنكبوت',
+    howTouch: 'اسحب أو استخدم الأسهم.',
+    howKeys: 'اسحب أو استخدم الأسهم / WASD.',
+    goal: 'كُل الحشرات وتجنّب الجدران وخيوطك.',
+    start: 'ابدأ',
+    orTap: 'أو انقر على اللوحة',
+    orSpace: 'أو اضغط Space',
+    paused: 'إيقاف مؤقت',
+    resumeTouch: 'انقر للاستئناف',
+    resumeKeys: 'انقر أو اضغط Space أو P للاستئناف',
+    resume: 'استئناف',
+    won: 'اكتملت الشبكة!',
+    over: 'انتهت اللعبة',
+    newBest: 'رقم قياسي!',
+    retry: 'أعد المحاولة',
+    retryBtn: 'أعد المحاولة',
+    orEnter: 'أو اضغط Enter',
+    pad: 'لوحة الاتجاهات',
+    swipeOnly: 'السحب فقط: إخفاء لوحة الاتجاهات',
+    swipeOnlyOn: 'السحب فقط مفعّل: إظهار لوحة الاتجاهات',
+    swipe: 'سحب',
+    dpad: 'أسهم',
+    swipeHelp: 'اسحب على اللوحة للتوجيه · انقر عليها للإيقاف',
+    keysHelp: 'الأسهم / WASD للتحريك · SPACE / P للإيقاف · انقر اللوحة للإيقاف',
+  },
+} as const;
 
 interface Settings {
   vibrate: boolean;
@@ -717,6 +841,8 @@ interface Settings {
 export const SpiderSnakeWindow: React.FC = () => {
   const { isMuted, toggleSound, playClick, playError, playDownloadFanfare, playPop, playBoing } = useSound();
   const { react } = useMascot();
+  const { lang } = useLanguage();
+  const ui = UI[lang];
   const { windows, activeWindowId } = useWindowManager();
   const isMobile = useIsMobile();
   const reducedMotion = useReducedMotion();
@@ -781,19 +907,19 @@ export const SpiderSnakeWindow: React.FC = () => {
     setStatus(g.status);
     if (outcome === 'won') {
       playDownloadFanfare();
-      say('celebrating', 'You filled the whole web! Legendary!', 3200);
-      setAnnouncement(`You win! Final score ${g.score}.`);
+      say('celebrating', ui.sayWin, 3200);
+      setAnnouncement(ui.annWin(g.score));
       return;
     }
     if (record) {
       playDownloadFanfare();
-      say('celebrating', `NEW HIGH SCORE: ${g.score}! Legend status!`, 2800);
+      say('celebrating', ui.sayRecord(g.score), 2800);
     } else if (outcome === 'wall') {
-      say('dizzy', 'Ouch! Hit the wall. Tap Retry!', 2600);
+      say('dizzy', ui.sayWall, 2600);
     } else {
-      say('annoyed', 'Caught in your own web! Game over.', 2600);
+      say('annoyed', ui.saySelf, 2600);
     }
-    setAnnouncement(`Game over. Score ${g.score}.${record ? ' New best!' : ''}`);
+    setAnnouncement(ui.annOver(g.score, record));
   };
 
   const events: GameEvents = {
@@ -806,13 +932,13 @@ export const SpiderSnakeWindow: React.FC = () => {
       if (!g.announcedBest && g.bestAtStart > 0 && g.score > g.bestAtStart) {
         g.announcedBest = true;
         playDownloadFanfare();
-        say('celebrating', 'New high score! Keep going!', 2000);
+        say('celebrating', ui.sayBest, 2000);
       } else if (leveledUp) {
-        say('dance', `Level ${g.level}! The web spins faster.`, 1600);
+        say('dance', ui.sayLevel(g.level), 1600);
       } else if (goldenSpawned) {
-        say('surprised', 'A golden bug! +50 if you catch it in 6s!', 1800);
+        say('surprised', ui.sayGoldSpawn, 1800);
       } else if (golden) {
-        say('love', 'Golden bug! +50!', 1400);
+        say('love', ui.sayGold, 1400);
       }
     },
     die: (g, cause) => {
@@ -838,9 +964,9 @@ export const SpiderSnakeWindow: React.FC = () => {
     setScore(0);
     setLevel(1);
     setNewBest(false);
-    setAnnouncement('Game started.');
+    setAnnouncement(ui.annStart);
     playClick();
-    say('typing', 'Guide Pixel Spider! Catch the web bugs!', 2200);
+    say('typing', ui.sayStart, 2200);
   };
 
   const pause = () => {
@@ -849,7 +975,7 @@ export const SpiderSnakeWindow: React.FC = () => {
     g.status = 'paused';
     swipeRef.current = null;
     setStatus('paused');
-    setAnnouncement('Paused.');
+    setAnnouncement(ui.annPause);
   };
 
   const resume = () => {
@@ -857,7 +983,7 @@ export const SpiderSnakeWindow: React.FC = () => {
     if (!g || g.status !== 'paused') return;
     g.status = 'playing';
     setStatus('playing');
-    setAnnouncement('Resumed.');
+    setAnnouncement(ui.annResume);
   };
 
   const canRestart = (g: Game) => performance.now() - g.endedAt > RESTART_GUARD_MS;
@@ -1122,22 +1248,21 @@ export const SpiderSnakeWindow: React.FC = () => {
 
   const shownBest = Math.max(best, score);
   const over = status === 'over' || status === 'won';
-  const statusLabel =
-    status === 'ready' ? 'ready to start' : status === 'playing' ? 'playing' : status === 'paused' ? 'paused' : status === 'won' ? 'you win' : 'game over';
+  const statusLabel = ui.status[status];
   const fade = reducedMotion ? { duration: 0 } : { duration: 0.15 };
 
   const pauseButton = (big: boolean) => (
     <button
       onClick={() => primary(false)}
       disabled={over}
-      aria-label={status === 'playing' ? 'Pause game' : status === 'paused' ? 'Resume game' : 'Start game'}
-      title={status === 'playing' ? 'Pause (Space / P)' : 'Play (Space)'}
+      aria-label={status === 'playing' ? ui.pauseGame : status === 'paused' ? ui.resumeGame : ui.startGame}
+      title={status === 'playing' ? ui.pauseTip : ui.playTip}
       className={`win9x-button flex items-center justify-center disabled:opacity-50 ${
         big ? 'w-14 h-12 flex-col gap-1 text-[7px]' : 'w-8 h-8'
       }`}
     >
       <Glyph name={status === 'playing' ? 'pause' : 'play'} />
-      {big && <span>{status === 'playing' ? 'PAUSE' : 'PLAY'}</span>}
+      {big && <span>{status === 'playing' ? ui.pause : ui.play}</span>}
     </button>
   );
 
@@ -1151,16 +1276,16 @@ export const SpiderSnakeWindow: React.FC = () => {
           className="win9x-box-recessed flex items-center gap-3 px-2 py-1.5 max-w-full"
           style={{ width: boardPx + FRAME_PX }}
         >
-          <Stat label="SCORE" value={score} tone="text-green" />
-          <Stat label="LEVEL" value={level} tone="text-lavender" />
-          <Stat label="BEST" value={shownBest} tone="text-yellow" icon="trophy" />
+          <Stat label={ui.score} value={score} tone="text-green" />
+          <Stat label={ui.level} value={level} tone="text-lavender" />
+          <Stat label={ui.best} value={shownBest} tone="text-yellow" icon="trophy" />
           <div className="ml-auto flex items-center gap-1 shrink-0">
             {!showTouch && pauseButton(false)}
             <button
               onClick={toggleSound}
-              aria-label={isMuted ? 'Turn sound on' : 'Turn sound off'}
+              aria-label={isMuted ? ui.soundOn : ui.soundOff}
               aria-pressed={!isMuted}
-              title={isMuted ? 'Sound off' : 'Sound on'}
+              title={isMuted ? ui.soundIsOff : ui.soundIsOn}
               className="win9x-button w-8 h-8 flex items-center justify-center"
             >
               <PixelIcon name={isMuted ? 'sound-off' : 'sound-on'} />
@@ -1168,9 +1293,9 @@ export const SpiderSnakeWindow: React.FC = () => {
             {showTouch && canVibrate && (
               <button
                 onClick={() => updateSettings({ vibrate: !settings.vibrate })}
-                aria-label="Vibration"
+                aria-label={ui.vibration}
                 aria-pressed={settings.vibrate}
-                title={settings.vibrate ? 'Vibration on' : 'Vibration off'}
+                title={settings.vibrate ? ui.vibrationOn : ui.vibrationOff}
                 className={`win9x-button w-8 h-8 flex items-center justify-center ${settings.vibrate ? '' : 'opacity-50'}`}
               >
                 <Glyph name="vibrate" />
@@ -1199,7 +1324,7 @@ export const SpiderSnakeWindow: React.FC = () => {
             width={Math.round(boardPx * dpr)}
             height={Math.round(boardPx * dpr)}
             role="img"
-            aria-label={`SpiderSnake board, ${statusLabel}. Score ${score}, level ${level}, best ${shownBest}.`}
+            aria-label={ui.board(statusLabel, score, level, shownBest)}
             style={{ width: boardPx, height: boardPx, display: 'block', imageRendering: 'pixelated' }}
           />
 
@@ -1211,21 +1336,20 @@ export const SpiderSnakeWindow: React.FC = () => {
               className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center bg-base/70"
             >
               <PixelIcon name="spider" size={32} />
-              <h3 className="text-sm text-yellow tracking-wide">SPIDERSNAKE</h3>
+              <h3 className="text-sm text-yellow tracking-wide">{ui.title}</h3>
               <p className="font-mono text-[11px] text-lavender leading-snug max-w-[16rem]">
-                {showTouch ? 'Swipe or use the arrows.' : 'Swipe or use the arrows / WASD.'} Eat bugs, avoid walls and your
-                own silk.
+                {showTouch ? ui.howTouch : ui.howKeys} {ui.goal}
               </p>
               <p className="flex items-center gap-1 text-[10px] text-yellow">
-                <PixelIcon name="trophy" /> BEST {best}
+                <PixelIcon name="trophy" /> {ui.best} {best}
               </p>
               <button
                 onClick={start}
                 className="win9x-button win9x-button-spidey px-6 min-h-[48px] text-xs flex items-center gap-2"
               >
-                <Glyph name="play" /> START
+                <Glyph name="play" /> {ui.start}
               </button>
-              {cell >= 16 && <p className="font-mono text-[10px] text-textDim">{showTouch ? 'or tap the board' : 'or press Space'}</p>}
+              {cell >= 16 && <p className="font-mono text-[10px] text-textDim">{showTouch ? ui.orTap : ui.orSpace}</p>}
             </motion.div>
           )}
 
@@ -1236,15 +1360,15 @@ export const SpiderSnakeWindow: React.FC = () => {
               transition={fade}
               className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-3 text-center bg-base/75"
             >
-              <h3 className="text-sm text-yellow">PAUSED</h3>
+              <h3 className="text-sm text-yellow">{ui.paused}</h3>
               <p className="font-mono text-[11px] text-lavender">
-                {showTouch ? 'Tap to resume' : 'Click, Space or P to resume'}
+                {showTouch ? ui.resumeTouch : ui.resumeKeys}
               </p>
               <button
                 onClick={resume}
                 className="win9x-button win9x-button-spidey px-6 min-h-[48px] text-xs flex items-center gap-2"
               >
-                <Glyph name="play" /> RESUME
+                <Glyph name="play" /> {ui.resume}
               </button>
             </motion.div>
           )}
@@ -1257,25 +1381,25 @@ export const SpiderSnakeWindow: React.FC = () => {
               className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center bg-base/80"
             >
               <h3 className={`text-[16px] ${status === 'won' ? 'text-green' : 'text-red'}`}>
-                {status === 'won' ? 'WEB COMPLETE!' : 'GAME OVER'}
+                {status === 'won' ? ui.won : ui.over}
               </h3>
-              <p className="text-xs text-text">SCORE {score}</p>
+              <p className="text-xs text-text">{ui.score} {score}</p>
               <p className="flex items-center gap-1 text-[10px] text-yellow">
-                <PixelIcon name="trophy" /> BEST {best}
+                <PixelIcon name="trophy" /> {ui.best} {best}
               </p>
               {newBest && (
                 <span className="flex items-center gap-1 bg-yellow text-shade px-2 py-1 text-[10px]">
-                  <PixelIcon name="star" /> NEW BEST!
+                  <PixelIcon name="star" /> {ui.newBest}
                 </span>
               )}
               <button
                 onClick={retry}
-                aria-label="Retry"
+                aria-label={ui.retry}
                 className="win9x-button win9x-button-spidey px-8 min-h-[52px] text-sm flex items-center gap-2 mt-1"
               >
-                <PixelIcon name="restart" /> RETRY
+                <PixelIcon name="restart" /> {ui.retryBtn}
               </button>
-              {!showTouch && <p className="font-mono text-[10px] text-textDim">or press Enter</p>}
+              {!showTouch && <p className="font-mono text-[10px] text-textDim">{ui.orEnter}</p>}
             </motion.div>
           )}
 
@@ -1289,7 +1413,7 @@ export const SpiderSnakeWindow: React.FC = () => {
           {showDpad ? (
             <div className="flex items-end justify-center gap-3">
               {pauseButton(true)}
-              <div dir="ltr" className="grid grid-cols-3 gap-1" role="group" aria-label="Direction pad">
+              <div dir="ltr" className="grid grid-cols-3 gap-1" role="group" aria-label={ui.pad}>
                 {(['corner', 'UP', 'corner', 'LEFT', 'centre', 'RIGHT', 'corner', 'DOWN', 'corner'] as const).map((slot, i) => {
                   if (slot === 'corner') return <div key={i} className={padSize} aria-hidden />;
                   if (slot === 'centre')
@@ -1302,7 +1426,7 @@ export const SpiderSnakeWindow: React.FC = () => {
                   return (
                     <button
                       key={i}
-                      aria-label={DIR_LABEL[d]}
+                      aria-label={ui.dir[d]}
                       onPointerDown={pressDir(d)}
                       onPointerUp={release}
                       onPointerLeave={release}
@@ -1322,33 +1446,33 @@ export const SpiderSnakeWindow: React.FC = () => {
               </div>
               <button
                 onClick={() => updateSettings({ swipeOnly: true })}
-                aria-label="Swipe only: hide the D-pad"
+                aria-label={ui.swipeOnly}
                 aria-pressed={false}
                 className="win9x-button w-14 h-12 flex flex-col items-center justify-center gap-1 text-[7px] leading-none"
               >
                 <Glyph name="dpad" />
-                <span>SWIPE</span>
+                <span>{ui.swipe}</span>
               </button>
             </div>
           ) : showTouch ? (
             <div className="w-full flex items-center justify-center gap-2 flex-wrap">
               {pauseButton(true)}
               <p className="font-mono text-[10px] text-lavender text-center min-w-0 flex-1">
-                Swipe on the board to steer · tap it to pause
+                {ui.swipeHelp}
               </p>
               <button
                 onClick={() => updateSettings({ swipeOnly: false })}
-                aria-label="Swipe only is on: show the D-pad"
+                aria-label={ui.swipeOnlyOn}
                 aria-pressed={true}
                 className="win9x-button w-14 h-12 flex flex-col items-center justify-center gap-1 text-[7px] leading-none"
               >
                 <Glyph name="dpad" />
-                <span>D-PAD</span>
+                <span>{ui.dpad}</span>
               </button>
             </div>
           ) : (
             <p className="font-mono text-[10px] text-lavender text-center">
-              ARROWS / WASD move · SPACE / P pause · click board to pause
+              {ui.keysHelp}
             </p>
           )}
         </div>
