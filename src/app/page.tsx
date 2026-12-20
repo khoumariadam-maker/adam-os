@@ -16,6 +16,7 @@ import { CustomCursor } from '@/components/CustomCursor';
 import { SoundToast } from '@/components/SoundToast';
 import { Screensaver } from '@/components/Screensaver';
 import { readStorage, writeStorage } from '@/lib/storage';
+import { StaticShell } from '@/components/StaticShell';
 
 const BOOTED_KEY = 'adam_os_booted';
 
@@ -48,7 +49,7 @@ export default function Home() {
     setInitialBoot(params.has('boot') || (!params.has('skipboot') && readStorage(BOOTED_KEY) === null));
   }, []);
 
-  if (initialBoot === null) return <div className="fixed inset-0 bg-base" />;
+  if (initialBoot === null) return <StaticShell />;
 
   return (
     <LazyMotion features={loadMotionFeatures} strict>
