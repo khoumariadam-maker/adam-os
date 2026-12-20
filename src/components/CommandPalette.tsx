@@ -35,10 +35,38 @@ const navigate = (href: string, newTab = false) => {
   else window.location.href = href;
 };
 
+// Action labels in both languages. Each command's search keywords include both, so typing
+// in either language finds it.
+const UI = {
+  en: {
+    cvEn: 'Download résumé (English PDF)', cvAr: 'Download résumé (Arabic PDF)', cvWeb: 'Open plain web résumé',
+    email: 'Email', github: 'Open GitHub profile', toArabic: 'Switch to Arabic (العربية)', toEnglish: 'Switch to English',
+    soundOn: 'Turn sound on', soundOff: 'Turn sound off',
+    themeDark: 'Theme: Spider Night (dark)', themeClassic: 'Theme: Windows 98 (classic)',
+    pet: 'Pet Pixel Spider', trick: 'Make Pixel Spider do a trick', web: 'Pixel Spider: shoot a web', dance: 'Make Pixel Spider dance',
+    hideSpider: 'Hide Pixel Spider', showSpider: 'Show Pixel Spider', desktop: 'Show desktop (minimize all)',
+    wallpaper: 'Wallpaper', reboot: 'Restart Adam OS (replay boot)', shutdown: 'Shut down',
+    title: 'Run…', dialog: 'Search apps and actions',
+    hint: { portfolio: 'portfolio', tools: 'tools', games: 'games', language: 'language', audio: 'audio', theme: 'theme', mascot: 'mascot', windows: 'windows', wallpaper: 'wallpaper', system: 'system' },
+  },
+  ar: {
+    cvEn: 'تحميل السيرة الذاتية (PDF بالإنجليزية)', cvAr: 'تحميل السيرة الذاتية (PDF بالعربية)', cvWeb: 'فتح السيرة الذاتية البسيطة على الويب',
+    email: 'راسل', github: 'فتح حساب GitHub', toArabic: 'التبديل إلى العربية', toEnglish: 'التبديل إلى الإنجليزية (English)',
+    soundOn: 'تشغيل الصوت', soundOff: 'كتم الصوت',
+    themeDark: 'المظهر: ليلة العنكبوت (داكن)', themeClassic: 'المظهر: Windows 98 (كلاسيكي)',
+    pet: 'داعب العنكبوت', trick: 'اطلب من العنكبوت حركة', web: 'العنكبوت: أطلق شبكة', dance: 'اجعل العنكبوت يرقص',
+    hideSpider: 'إخفاء العنكبوت', showSpider: 'إظهار العنكبوت', desktop: 'إظهار سطح المكتب (تصغير الكل)',
+    wallpaper: 'الخلفية', reboot: 'إعادة تشغيل نظام آدم (إعادة الإقلاع)', shutdown: 'إيقاف التشغيل',
+    title: 'تشغيل…', dialog: 'البحث في التطبيقات والأوامر',
+    hint: { portfolio: 'أعمال', tools: 'أدوات', games: 'ألعاب', language: 'اللغة', audio: 'الصوت', theme: 'المظهر', mascot: 'العنكبوت', windows: 'النوافذ', wallpaper: 'الخلفية', system: 'النظام' },
+  },
+} as const;
+
 // Ctrl/⌘+K launcher: fuzzy-ish search over every app and quick action.
 export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChange, onReboot, onShutdown }) => {
   const { openWindow, minimizeAll } = useWindowManager();
   const { t, toggleLanguage, lang } = useLanguage();
+  const ui = UI[lang];
   const { toggleSound, isMuted, playClick, playWindowOpen } = useSound();
   const { changeWallpaper, sendCommand } = useMascot();
   const { settings, updateSettings } = useSettings();
@@ -70,7 +98,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
     const apps: Command[] = APPS.map((app) => ({
       id: `app-${app.id}`,
       label: appTitle(app.id, lang),
-      hint: app.group,
+      hint: ui.hint[app.group],
       glyph: app.glyph,
       section: 'apps',
       keywords: `${app.id} ${app.title} ${app.titleAr} ${app.keywords}`,
@@ -80,49 +108,49 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
       },
     }));
     const actions: Command[] = [
-      { id: 'cv-en', label: 'Download résumé (English PDF)', hint: 'PDF', glyph: 'download' as IconName, keywords: 'cv resume pdf english download', run: () => navigate(asset(PROFILE.resumes.en.path), true) },
-      { id: 'cv-ar', label: 'Download résumé (Arabic PDF)', hint: 'PDF', glyph: 'download' as IconName, keywords: 'cv resume pdf arabic download عربي', run: () => navigate(asset(PROFILE.resumes.ar.path), true) },
-      { id: 'cv-web', label: 'Open plain web résumé', hint: '/resume', glyph: 'resume' as IconName, keywords: 'cv resume plain recruiter html', run: () => navigate(asset('/resume/')) },
-      { id: 'email', label: `Email ${PROFILE.email}`, hint: 'mailto', glyph: 'mail' as IconName, keywords: 'email contact mail hire', run: () => navigate(`mailto:${PROFILE.email}`) },
+      { id: 'cv-en', label: ui.cvEn, hint: 'PDF', glyph: 'download' as IconName, keywords: `cv resume pdf english download ${UI.en.cvEn} ${UI.ar.cvEn}`, run: () => navigate(asset(PROFILE.resumes.en.path), true) },
+      { id: 'cv-ar', label: ui.cvAr, hint: 'PDF', glyph: 'download' as IconName, keywords: `cv resume pdf arabic download عربي ${UI.en.cvAr} ${UI.ar.cvAr}`, run: () => navigate(asset(PROFILE.resumes.ar.path), true) },
+      { id: 'cv-web', label: ui.cvWeb, hint: '/resume', glyph: 'resume' as IconName, keywords: `cv resume plain recruiter html ${UI.en.cvWeb} ${UI.ar.cvWeb}`, run: () => navigate(asset('/resume/')) },
+      { id: 'email', label: `${ui.email} ${PROFILE.email}`, hint: 'mailto', glyph: 'mail' as IconName, keywords: 'email contact mail hire بريد تواصل', run: () => navigate(`mailto:${PROFILE.email}`) },
       ...(PROFILE.github
-        ? [{ id: 'github', label: 'Open GitHub profile', hint: 'github.com', glyph: 'github' as IconName, keywords: 'github code repos source', run: () => navigate(PROFILE.github, true) }]
+        ? [{ id: 'github', label: ui.github, hint: 'github.com', glyph: 'github' as IconName, keywords: 'github code repos source', run: () => navigate(PROFILE.github, true) }]
         : []),
-      { id: 'lang', label: lang === 'en' ? 'Switch to Arabic (العربية)' : 'Switch to English', hint: 'language', glyph: 'language' as IconName, keywords: 'language arabic english rtl translate', run: toggleLanguage },
-      { id: 'sound', label: isMuted ? 'Turn sound on' : 'Turn sound off', hint: 'audio', glyph: (isMuted ? 'sound-on' : 'sound-off') as IconName, keywords: 'sound audio mute volume', run: toggleSound },
+      { id: 'lang', label: lang === 'en' ? ui.toArabic : ui.toEnglish, hint: ui.hint.language, glyph: 'language' as IconName, keywords: 'language arabic english rtl translate لغة عربية إنجليزية', run: toggleLanguage },
+      { id: 'sound', label: isMuted ? ui.soundOn : ui.soundOff, hint: ui.hint.audio, glyph: (isMuted ? 'sound-on' : 'sound-off') as IconName, keywords: 'sound audio mute volume صوت', run: toggleSound },
       {
         id: 'theme',
-        label: settings.theme === 'classic' ? 'Theme: Spider Night (dark)' : 'Theme: Windows 98 (classic)',
-        hint: 'theme',
+        label: settings.theme === 'classic' ? ui.themeDark : ui.themeClassic,
+        hint: ui.hint.theme,
         glyph: 'paint' as IconName,
-        keywords: 'theme classic dark light win98 grey gray silver appearance',
+        keywords: 'theme classic dark light win98 grey gray silver appearance مظهر',
         run: () => updateSettings({ theme: settings.theme === 'classic' ? 'dark' : 'classic' }),
       },
-      { id: 'spider-pet', label: 'Pet Pixel Spider', hint: 'mascot', glyph: 'star' as IconName, keywords: 'pet spider mascot love', run: () => sendCommand('pet') },
-      { id: 'spider-trick', label: 'Make Pixel Spider do a trick', hint: 'mascot', glyph: 'trophy' as IconName, keywords: 'spider mascot trick kick sneeze stretch', run: () => sendCommand('trick') },
-      { id: 'spider-web', label: 'Pixel Spider: shoot a web', hint: 'mascot', glyph: 'send' as IconName, keywords: 'spider mascot web shoot thwip', run: () => sendCommand('web') },
-      { id: 'spider-dance', label: 'Make Pixel Spider dance', hint: 'mascot', glyph: 'jukebox' as IconName, keywords: 'dance spider mascot party music', run: () => sendCommand('dance') },
+      { id: 'spider-pet', label: ui.pet, hint: ui.hint.mascot, glyph: 'star' as IconName, keywords: `pet spider mascot love ${UI.ar.pet}`, run: () => sendCommand('pet') },
+      { id: 'spider-trick', label: ui.trick, hint: ui.hint.mascot, glyph: 'trophy' as IconName, keywords: `spider mascot trick kick sneeze stretch ${UI.ar.trick}`, run: () => sendCommand('trick') },
+      { id: 'spider-web', label: ui.web, hint: ui.hint.mascot, glyph: 'send' as IconName, keywords: `spider mascot web shoot thwip ${UI.ar.web}`, run: () => sendCommand('web') },
+      { id: 'spider-dance', label: ui.dance, hint: ui.hint.mascot, glyph: 'jukebox' as IconName, keywords: `dance spider mascot party music ${UI.ar.dance}`, run: () => sendCommand('dance') },
       {
         id: 'spider-toggle',
-        label: settings.mascot ? 'Hide Pixel Spider' : 'Show Pixel Spider',
-        hint: 'mascot',
+        label: settings.mascot ? ui.hideSpider : ui.showSpider,
+        hint: ui.hint.mascot,
         glyph: 'spider' as IconName,
-        keywords: 'spider mascot hide show toggle',
+        keywords: 'spider mascot hide show toggle عنكبوت',
         run: () => updateSettings({ mascot: !settings.mascot }),
       },
-      { id: 'desktop', label: 'Show desktop (minimize all)', hint: 'windows', glyph: 'desktop' as IconName, keywords: 'show desktop minimize all clear', run: minimizeAll },
+      { id: 'desktop', label: ui.desktop, hint: ui.hint.windows, glyph: 'desktop' as IconName, keywords: `show desktop minimize all clear ${UI.ar.desktop}`, run: minimizeAll },
       ...WALLPAPERS.map((w) => ({
         id: `wp-${w}`,
-        label: `Wallpaper: ${w.replace('-', ' ')}`,
-        hint: 'wallpaper',
+        label: `${ui.wallpaper}: ${w.replace('-', ' ')}`,
+        hint: ui.hint.wallpaper,
         glyph: 'image' as IconName,
-        keywords: `wallpaper background theme ${w}`,
+        keywords: `wallpaper background theme ${w} خلفية`,
         run: () => changeWallpaper(w),
       })),
-      { id: 'reboot', label: 'Restart Adam OS (replay boot)', hint: 'system', glyph: 'restart' as IconName, keywords: 'reboot restart boot', run: () => onReboot?.() },
-      { id: 'shutdown', label: 'Shut down', hint: 'system', glyph: 'power' as IconName, keywords: 'shutdown power off', run: onShutdown },
+      { id: 'reboot', label: ui.reboot, hint: ui.hint.system, glyph: 'restart' as IconName, keywords: `reboot restart boot ${UI.ar.reboot}`, run: () => onReboot?.() },
+      { id: 'shutdown', label: ui.shutdown, hint: ui.hint.system, glyph: 'power' as IconName, keywords: `shutdown power off ${UI.ar.shutdown}`, run: onShutdown },
     ].map((c) => ({ ...c, section: 'actions' as const }));
     return [...apps, ...actions];
-  }, [openWindow, minimizeAll, toggleLanguage, toggleSound, isMuted, lang, changeWallpaper, onReboot, onShutdown, playWindowOpen, settings.theme, settings.mascot, updateSettings, sendCommand]);
+  }, [ui, openWindow, minimizeAll, toggleLanguage, toggleSound, isMuted, lang, changeWallpaper, onReboot, onShutdown, playWindowOpen, settings.theme, settings.mascot, updateSettings, sendCommand]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -193,11 +221,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
             transition={{ duration: 0.14 }}
             role="dialog"
             aria-modal="true"
-            aria-label="Search apps and actions"
+            aria-label={ui.dialog}
             className="w-full max-w-lg win9x-box-raised window-active-shadow"
           >
             <div className="title-bar-active px-2 py-1 font-pixel text-[11px] flex justify-between">
-              <span>Run…</span>
+              <span>{ui.title}</span>
               <span className="opacity-75">Esc</span>
             </div>
             <div className="p-2 border-b-2 border-slate/40 bg-panel">
