@@ -1289,7 +1289,7 @@ export const SpiderSnakeWindow: React.FC = () => {
           {showDpad ? (
             <div className="flex items-end justify-center gap-3">
               {pauseButton(true)}
-              <div className="grid grid-cols-3 gap-1" role="group" aria-label="Direction pad">
+              <div dir="ltr" className="grid grid-cols-3 gap-1" role="group" aria-label="Direction pad">
                 {(['corner', 'UP', 'corner', 'LEFT', 'centre', 'RIGHT', 'corner', 'DOWN', 'corner'] as const).map((slot, i) => {
                   if (slot === 'corner') return <div key={i} className={padSize} aria-hidden />;
                   if (slot === 'centre')
