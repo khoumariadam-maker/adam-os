@@ -9,6 +9,7 @@ import { useSound } from '@/context/SoundContext';
 import { useMascot } from '@/context/MascotContext';
 import { useWindowManager } from '@/context/WindowManagerContext';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
+import { useLanguage } from '@/context/LanguageContext';
 import { readJSON, writeStorage } from '@/lib/storage';
 
 /* ------------------------------------------------------------------ */
@@ -57,34 +58,137 @@ const HEX_RE = /^#[0-9A-F]{6}$/;
 const EMPTY_A = '#0B0B10';
 const EMPTY_B = '#13131C';
 
-const PALETTE: ReadonlyArray<{ hex: string; name: string }> = [
-  { hex: '#0B0B10', name: 'Night' },
-  { hex: '#171722', name: 'Panel' },
-  { hex: '#1F1F2E', name: 'Panel dark' },
-  { hex: '#212CF4', name: 'Spidey blue' },
-  { hex: '#5E66FF', name: 'Periwinkle' },
-  { hex: '#C3C6ED', name: 'Lavender' },
-  { hex: '#FFFFFF', name: 'White' },
-  { hex: '#E1E2E7', name: 'Mist' },
-  { hex: '#B0B3BC', name: 'Slate' },
-  { hex: '#72FFB4', name: 'Mint' },
-  { hex: '#FFE55C', name: 'Yellow' },
-  { hex: '#FF9F43', name: 'Orange' },
-  { hex: '#FF3A66', name: 'Red' },
-  { hex: '#FF8FB1', name: 'Pink' },
-  { hex: '#8B5A2B', name: 'Brown' },
-  { hex: '#000000', name: 'Black' },
+type Lang = 'en' | 'ar';
+
+const PALETTE: ReadonlyArray<{ hex: string; name: Record<Lang, string> }> = [
+  { hex: '#0B0B10', name: { en: 'Night', ar: 'ليلي' } },
+  { hex: '#171722', name: { en: 'Panel', ar: 'لوحة' } },
+  { hex: '#1F1F2E', name: { en: 'Panel dark', ar: 'لوحة داكنة' } },
+  { hex: '#212CF4', name: { en: 'Spidey blue', ar: 'أزرق العنكبوت' } },
+  { hex: '#5E66FF', name: { en: 'Periwinkle', ar: 'بنفسجي فاتح' } },
+  { hex: '#C3C6ED', name: { en: 'Lavender', ar: 'لافندر' } },
+  { hex: '#FFFFFF', name: { en: 'White', ar: 'أبيض' } },
+  { hex: '#E1E2E7', name: { en: 'Mist', ar: 'ضبابي' } },
+  { hex: '#B0B3BC', name: { en: 'Slate', ar: 'رمادي' } },
+  { hex: '#72FFB4', name: { en: 'Mint', ar: 'نعناعي' } },
+  { hex: '#FFE55C', name: { en: 'Yellow', ar: 'أصفر' } },
+  { hex: '#FF9F43', name: { en: 'Orange', ar: 'برتقالي' } },
+  { hex: '#FF3A66', name: { en: 'Red', ar: 'أحمر' } },
+  { hex: '#FF8FB1', name: { en: 'Pink', ar: 'وردي' } },
+  { hex: '#8B5A2B', name: { en: 'Brown', ar: 'بني' } },
+  { hex: '#000000', name: { en: 'Black', ar: 'أسود' } },
 ];
 const PALETTE_NAME = new Map(PALETTE.map((p) => [p.hex, p.name]));
-const colorName = (hex: string) => PALETTE_NAME.get(hex) ?? hex;
+const colorName = (hex: string, lang: Lang) => PALETTE_NAME.get(hex)?.[lang] ?? hex;
 
-const TOOL_LABEL: Record<Tool, string> = {
-  pencil: 'Pencil',
-  eraser: 'Eraser',
-  fill: 'Fill bucket',
-  picker: 'Eyedropper',
-  line: 'Line',
-};
+const UI = {
+  en: {
+    tools: { pencil: 'Pencil', eraser: 'Eraser', fill: 'Fill bucket', picker: 'Eyedropper', line: 'Line' } as Record<Tool, string>,
+    undone: 'Undone.',
+    redone: 'Redone.',
+    picked: (c: string) => `Picked ${c}.`,
+    lineStart: 'Line start set. Move and press Space again to draw.',
+    lineDrawn: 'Line drawn.',
+    cell: (x: number, y: number, c: string | null) => `Column ${x}, row ${y}: ${c ?? 'empty'}.`,
+    lineCancelled: 'Line cancelled.',
+    newCanvas: (n: number) => `New ${n} by ${n} canvas.`,
+    sayCleared: 'Canvas cleared! Fresh start!',
+    cleared: 'Canvas cleared. Undo to bring it back.',
+    sayEmptySave: 'Draw something first, then I can frame it!',
+    saySaved: (px: number) => `Saved ${px}x${px} PNG! Frame it on the fridge!`,
+    saved: 'PNG saved.',
+    sayBlank: 'A blank canvas? Bold. Very minimalist.',
+    sayShow: (count: number): ReadonlyArray<[SpiderFrame, string]> => [
+      ['celebrating', 'Woah! That pixel artwork belongs in a museum! Spidey approved!'],
+      ['love', 'I love it! Can I use it as my new profile picture?'],
+      ['celebrating', `${count} pixels of pure genius!`],
+      ['dance', 'This masterpiece makes me want to dance!'],
+    ],
+    canvas: (size: number, painted: number, tool: string, colour: string) =>
+      `Pixel art canvas, ${size} by ${size}, ${painted} ${painted === 1 ? 'pixel' : 'pixels'} painted. Tool: ${tool}, colour ${colour}. Arrow keys move the cursor, Space paints.`,
+    currentTip: 'Current colour (click for a custom colour)',
+    current: (c: string) => `Current colour ${c}. Choose a custom colour`,
+    palette: 'Palette',
+    recentGroup: 'Recent colours',
+    recentColour: (c: string) => `Recent colour ${c}`,
+    grid: 'GRID',
+    gridGroup: 'Grid size',
+    gridSize: (n: number) => `${n} by ${n} grid`,
+    savePng: 'Save PNG',
+    savePngTip: 'Save PNG (512x512)',
+    png: 'PNG',
+    savePngBtn: 'SAVE PNG',
+    showSpider: 'Show Pixel Spider',
+    spider: 'SPIDER',
+    showSpiderBtn: 'SHOW PIXEL SPIDER',
+    toolbar: 'Paint tools',
+    undo: 'Undo',
+    redo: 'Redo',
+    brush: (n: number) => `Brush size ${n}`,
+    mirror: 'Mirror drawing',
+    mirrorTip: 'Mirror',
+    gridLines: 'Grid lines',
+    clear: 'Clear canvas',
+    switchTo: (n: number) => `SWITCH TO ${n}x${n}?`,
+    switchNote: 'This starts a fresh canvas. You can undo it.',
+    switchBtn: 'SWITCH',
+    cancel: 'CANCEL',
+    recent: 'RECENT',
+  },
+  ar: {
+    tools: { pencil: 'قلم', eraser: 'ممحاة', fill: 'دلو التعبئة', picker: 'القطّارة', line: 'خط' } as Record<Tool, string>,
+    undone: 'تم التراجع.',
+    redone: 'تمت الإعادة.',
+    picked: (c: string) => `اخترت ${c}.`,
+    lineStart: 'حُددت بداية الخط. تحرّك واضغط Space مجددًا للرسم.',
+    lineDrawn: 'رُسم الخط.',
+    cell: (x: number, y: number, c: string | null) => `العمود ${x}، الصف ${y}: ${c ?? 'فارغ'}.`,
+    lineCancelled: 'أُلغي الخط.',
+    newCanvas: (n: number) => `لوحة جديدة ${n} × ${n}.`,
+    sayCleared: 'مُسحت اللوحة! بداية جديدة!',
+    cleared: 'مُسحت اللوحة. تراجع لاستعادتها.',
+    sayEmptySave: 'ارسم شيئًا أولًا، ثم أضعه في إطار!',
+    saySaved: (px: number) => `حُفظت صورة PNG بحجم ${px}×${px}! علّقها على الثلاجة!`,
+    saved: 'حُفظت صورة PNG.',
+    sayBlank: 'لوحة فارغة؟ جريء. بسيط جدًا.',
+    sayShow: (count: number): ReadonlyArray<[SpiderFrame, string]> => [
+      ['celebrating', 'واو! هذه اللوحة مكانها المتحف! العنكبوت يوافق!'],
+      ['love', 'أحببتها! هل أستعملها صورة لملفي الشخصي؟'],
+      ['celebrating', `${count} بكسل من العبقرية!`],
+      ['dance', 'هذه التحفة تجعلني أرقص!'],
+    ],
+    canvas: (size: number, painted: number, tool: string, colour: string) =>
+      `لوحة رسم بالبكسل، ${size} × ${size}، ${painted} بكسل ملوّن. الأداة: ${tool}، اللون ${colour}. الأسهم تحرّك المؤشر وSpace يلوّن.`,
+    currentTip: 'اللون الحالي (انقر لاختيار لون مخصص)',
+    current: (c: string) => `اللون الحالي ${c}. اختر لونًا مخصصًا`,
+    palette: 'لوحة الألوان',
+    recentGroup: 'الألوان الأخيرة',
+    recentColour: (c: string) => `لون حديث ${c}`,
+    grid: 'الشبكة',
+    gridGroup: 'حجم الشبكة',
+    gridSize: (n: number) => `شبكة ${n} × ${n}`,
+    savePng: 'حفظ PNG',
+    savePngTip: 'حفظ PNG (512×512)',
+    png: 'PNG',
+    savePngBtn: 'حفظ PNG',
+    showSpider: 'أرِ العنكبوت',
+    spider: 'العنكبوت',
+    showSpiderBtn: 'أرِ العنكبوت',
+    toolbar: 'أدوات الرسم',
+    undo: 'تراجع',
+    redo: 'إعادة',
+    brush: (n: number) => `حجم الفرشاة ${n}`,
+    mirror: 'رسم متناظر',
+    mirrorTip: 'تناظر',
+    gridLines: 'خطوط الشبكة',
+    clear: 'مسح اللوحة',
+    switchTo: (n: number) => `التبديل إلى ${n}×${n}؟`,
+    switchNote: 'سيبدأ هذا لوحة جديدة. يمكنك التراجع.',
+    switchBtn: 'تبديل',
+    cancel: 'إلغاء',
+    recent: 'الأخيرة',
+  },
+} as const;
 const TOOL_KEY: Record<Tool, string> = { pencil: 'P', eraser: 'E', fill: 'F', picker: 'I', line: 'L' };
 const TOOLS: Tool[] = ['pencil', 'eraser', 'fill', 'picker', 'line'];
 const KEY_TOOL: Record<string, Tool> = { KeyP: 'pencil', KeyB: 'pencil', KeyE: 'eraser', KeyF: 'fill', KeyI: 'picker', KeyL: 'line' };
@@ -353,6 +457,9 @@ export const PaintWindow: React.FC = () => {
   const { windows, activeWindowId } = useWindowManager();
   const isMobile = useIsMobile();
   const reducedMotion = useReducedMotion();
+  const { lang } = useLanguage();
+  const ui = UI[lang];
+  const nameOf = (hex: string) => colorName(hex, lang);
 
   const win = windows.paint;
   const visible = win.isOpen && !win.isMinimized;
@@ -513,7 +620,7 @@ export const PaintWindow: React.FC = () => {
     applySnapshot(s);
     syncHist();
     playClick();
-    setAnnouncement('Undone.');
+    setAnnouncement(ui.undone);
   };
 
   const redo = () => {
@@ -524,7 +631,7 @@ export const PaintWindow: React.FC = () => {
     applySnapshot(s);
     syncHist();
     playClick();
-    setAnnouncement('Redone.');
+    setAnnouncement(ui.redone);
   };
 
   // Restore the saved drawing on first mount.
@@ -651,7 +758,7 @@ export const PaintWindow: React.FC = () => {
     if (c) {
       setColor(c);
       playPop();
-      setAnnouncement(`Picked ${colorName(c)}.`);
+      setAnnouncement(ui.picked(nameOf(c)));
     }
     setTool('pencil');
   };
@@ -838,11 +945,11 @@ export const PaintWindow: React.FC = () => {
       const a = anchorRef.current;
       if (!a) {
         anchorRef.current = { ...c };
-        setAnnouncement('Line start set. Move and press Space again to draw.');
+        setAnnouncement(ui.lineStart);
       } else {
         anchorRef.current = null;
         commit(before, drawLine(pixelsRef.current, a, c, v.color, 1), v.color);
-        setAnnouncement('Line drawn.');
+        setAnnouncement(ui.lineDrawn);
       }
     } else {
       const value = v.tool === 'eraser' ? null : v.color;
@@ -869,7 +976,7 @@ export const PaintWindow: React.FC = () => {
       cursorRef.current = next;
       if (!kbdCursor) setKbdCursor(true);
       const here = pickAt(next);
-      setAnnouncement(`Column ${next.x + 1}, row ${next.y + 1}: ${here ? colorName(here) : 'empty'}.`);
+      setAnnouncement(ui.cell(next.x + 1, next.y + 1, here ? nameOf(here) : null));
       requestDraw();
       return;
     }
@@ -882,7 +989,7 @@ export const PaintWindow: React.FC = () => {
     if (e.key === 'Escape' && anchorRef.current) {
       e.preventDefault(); // keep the window open, just drop the line start
       anchorRef.current = null;
-      setAnnouncement('Line cancelled.');
+      setAnnouncement(ui.lineCancelled);
       requestDraw();
     }
   };
@@ -900,7 +1007,7 @@ export const PaintWindow: React.FC = () => {
     cursorRef.current = { x: n / 2, y: n / 2 };
     setSize(n);
     markDirty();
-    setAnnouncement(`New ${n} by ${n} canvas.`);
+    setAnnouncement(ui.newCanvas(n));
   };
 
   const requestSize = (n: GridSize) => {
@@ -919,8 +1026,8 @@ export const PaintWindow: React.FC = () => {
     anchorRef.current = null;
     markDirty();
     requestDraw();
-    react('idle', 'Canvas cleared! Fresh start!', 1600);
-    setAnnouncement('Canvas cleared. Undo to bring it back.');
+    react('idle', ui.sayCleared, 1600);
+    setAnnouncement(ui.cleared);
   };
 
   const exportPng = () => {
@@ -928,7 +1035,7 @@ export const PaintWindow: React.FC = () => {
     const px = pixelsRef.current;
     if (countPainted(px) === 0) {
       playClick();
-      react('surprised', 'Draw something first, then I can frame it!', 2000);
+      react('surprised', ui.sayEmptySave, 2000);
       return;
     }
     const scale = Math.max(1, Math.floor(EXPORT_PX / n));
@@ -962,24 +1069,19 @@ export const PaintWindow: React.FC = () => {
       }, 'image/png');
     } else download(c.toDataURL('image/png'), false);
     playDownloadFanfare();
-    react('celebrating', `Saved ${n * scale}x${n * scale} PNG! Frame it on the fridge!`, 2400);
-    setAnnouncement('PNG saved.');
+    react('celebrating', ui.saySaved(n * scale), 2400);
+    setAnnouncement(ui.saved);
   };
 
   const showSpider = () => {
     const count = countPainted(pixelsRef.current);
     if (count === 0) {
       playPop();
-      react('surprised', 'A blank canvas? Bold. Very minimalist.', 2200);
+      react('surprised', ui.sayBlank, 2200);
       return;
     }
     playDownloadFanfare();
-    const lines: Array<[SpiderFrame, string]> = [
-      ['celebrating', 'Woah! That pixel artwork belongs in a museum! Spidey approved! 🎨'],
-      ['love', 'I love it! Can I use it as my new profile picture?'],
-      ['celebrating', `${count} pixels of pure genius!`],
-      ['dance', 'This masterpiece makes me want to dance!'],
-    ];
+    const lines = ui.sayShow(count);
     const [frame, text] = lines[Math.floor(Math.random() * lines.length)];
     react(frame, text, 2600);
   };
@@ -1101,9 +1203,9 @@ export const PaintWindow: React.FC = () => {
       key={t}
       type="button"
       onClick={() => selectTool(t)}
-      aria-label={TOOL_LABEL[t]}
+      aria-label={ui.tools[t]}
       aria-pressed={tool === t}
-      title={isMobile ? TOOL_LABEL[t] : `${TOOL_LABEL[t]} (${TOOL_KEY[t]})`}
+      title={isMobile ? ui.tools[t] : `${ui.tools[t]} (${TOOL_KEY[t]})`}
       className={`${pressedCls(tool === t)} ${btn} shrink-0 flex items-center justify-center`}
     >
       <Glyph name={t} />
@@ -1134,14 +1236,12 @@ export const PaintWindow: React.FC = () => {
 
   const swatch = isMobile ? 'w-full aspect-square min-w-9' : 'w-[22px] h-[22px]';
   const recentTile = isMobile ? 'flex-1 min-w-9 h-9' : 'w-5 h-5';
-  const canvasLabel = `Pixel art canvas, ${size} by ${size}, ${painted} ${painted === 1 ? 'pixel' : 'pixels'} painted. Tool: ${
-    TOOL_LABEL[tool]
-  }, colour ${colorName(color)}. Arrow keys move the cursor, Space paints.`;
+  const canvasLabel = ui.canvas(size, painted, ui.tools[tool], nameOf(color));
 
   const currentColor = (
     <label
       className="win9x-box-recessed relative shrink-0 w-11 h-11 flex items-center justify-center cursor-pointer p-1"
-      title="Current colour (click for a custom colour)"
+      title={ui.currentTip}
     >
       <motion.span
         key={color}
@@ -1164,7 +1264,7 @@ export const PaintWindow: React.FC = () => {
           const h = normHex(e.target.value);
           if (h) chooseColor(h, false);
         }}
-        aria-label={`Current colour ${colorName(color)}. Choose a custom colour`}
+        aria-label={ui.current(nameOf(color))}
         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
       />
     </label>
@@ -1173,7 +1273,7 @@ export const PaintWindow: React.FC = () => {
   const paletteGrid = (
     <div
       role="group"
-      aria-label="Palette"
+      aria-label={ui.palette}
       className={isMobile ? 'grid grid-cols-8 w-full' : 'grid grid-cols-8 gap-0.5 shrink-0'}
     >
       {PALETTE.map((p) => {
@@ -1183,9 +1283,9 @@ export const PaintWindow: React.FC = () => {
             key={p.hex}
             type="button"
             onClick={() => chooseColor(p.hex)}
-            aria-label={p.name}
+            aria-label={p.name[lang]}
             aria-pressed={on}
-            title={`${p.name} ${p.hex}`}
+            title={`${p.name[lang]} ${p.hex}`}
             className={`${swatch} relative border border-shade/70 flex items-center justify-center ${on ? 'ring-2 ring-inset ring-yellow' : ''}`}
             style={{ backgroundColor: p.hex }}
           >
@@ -1197,7 +1297,7 @@ export const PaintWindow: React.FC = () => {
   );
 
   const recentRow = (
-    <div role="group" aria-label="Recent colours" className={isMobile ? 'flex gap-1 flex-1 min-w-0' : 'grid grid-cols-3 gap-0.5 shrink-0'}>
+    <div role="group" aria-label={ui.recentGroup} className={isMobile ? 'flex gap-1 flex-1 min-w-0' : 'grid grid-cols-3 gap-0.5 shrink-0'}>
       {Array.from({ length: MAX_RECENT }, (_, i) => {
         const hex = recent[i];
         if (!hex) return <span key={`empty-${i}`} aria-hidden className={`${recentTile} win9x-box-recessed`} />;
@@ -1206,7 +1306,7 @@ export const PaintWindow: React.FC = () => {
             key={hex}
             type="button"
             onClick={() => chooseColor(hex)}
-            aria-label={`Recent colour ${colorName(hex)}`}
+            aria-label={ui.recentColour(nameOf(hex))}
             aria-pressed={color === hex}
             title={hex}
             className={`${recentTile} relative border border-shade/70 flex items-center justify-center`}
@@ -1224,15 +1324,15 @@ export const PaintWindow: React.FC = () => {
       <div ref={rootRef} className="w-full min-w-0 flex flex-col items-center gap-2 font-pixel text-text select-none">
         {/* Header: grid size + export + spider */}
         <div className={`w-full win9x-box-recessed flex items-center min-w-0 py-1 ${isMobile ? 'gap-1 px-1' : 'gap-1.5 px-1.5'}`}>
-          {!isMobile && <span className="text-[9px] text-lavender mr-0.5">GRID</span>}
-          <div role="group" aria-label="Grid size" className="flex gap-1 shrink-0">
+          {!isMobile && <span className="text-[9px] text-lavender me-0.5">{ui.grid}</span>}
+          <div role="group" aria-label={ui.gridGroup} className="flex gap-1 shrink-0">
             {([16, 32] as const).map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => requestSize(n)}
                 aria-pressed={size === n}
-                aria-label={`${n} by ${n} grid`}
+                aria-label={ui.gridSize(n)}
                 title={`${n}x${n}`}
                 className={`${pressedCls(size === n)} ${isMobile ? 'h-11 w-11' : 'h-7 px-2'} text-[10px]`}
               >
@@ -1240,25 +1340,25 @@ export const PaintWindow: React.FC = () => {
               </button>
             ))}
           </div>
-          <div className="ml-auto flex items-center gap-1 min-w-0">
+          <div className="ms-auto flex items-center gap-1 min-w-0">
             <button
               type="button"
               onClick={exportPng}
-              aria-label="Save PNG"
-              title="Save PNG (512x512)"
+              aria-label={ui.savePng}
+              title={ui.savePngTip}
               className={`win9x-button ${isMobile ? 'h-11 px-1.5 gap-1' : 'h-7 px-2 gap-1.5'} shrink-0 flex items-center text-[10px]`}
             >
               <PixelIcon name="download" />
-              <span>{isMobile ? 'PNG' : 'SAVE PNG'}</span>
+              <span>{isMobile ? ui.png : ui.savePngBtn}</span>
             </button>
             <button
               type="button"
               onClick={showSpider}
-              aria-label="Show Pixel Spider"
+              aria-label={ui.showSpider}
               className={`win9x-button win9x-button-spidey ${isMobile ? 'h-11 px-1.5 gap-1' : 'h-7 px-2 gap-1.5'} shrink-0 flex items-center text-[10px]`}
             >
               <PixelIcon name="spider" />
-              <span>{isMobile ? 'SPIDER' : 'SHOW PIXEL SPIDER'}</span>
+              <span>{isMobile ? ui.spider : ui.showSpiderBtn}</span>
             </button>
           </div>
         </div>
@@ -1266,34 +1366,34 @@ export const PaintWindow: React.FC = () => {
         {/* Toolbar (scrolls sideways on narrow screens) */}
         <div
           role="toolbar"
-          aria-label="Paint tools"
+          aria-label={ui.toolbar}
           className="w-full min-w-0 overflow-x-auto overscroll-x-contain"
           style={{ touchAction: 'manipulation', scrollbarWidth: 'thin' }}
         >
           <div className={`flex items-stretch gap-1 w-max mx-auto ${isMobile ? 'pb-1' : ''}`}>
-            {iconButton('undo', 'Undo', undo, { disabled: hist.undo === 0, title: isMobile ? 'Undo' : `Undo (${mod}+Z)` })}
-            {iconButton('redo', 'Redo', redo, {
+            {iconButton('undo', ui.undo, undo, { disabled: hist.undo === 0, title: isMobile ? ui.undo : `${ui.undo} (${mod}+Z)` })}
+            {iconButton('redo', ui.redo, redo, {
               disabled: hist.redo === 0,
-              title: isMobile ? 'Redo' : `Redo (${mod}+Shift+Z)`,
+              title: isMobile ? ui.redo : `${ui.redo} (${mod}+Shift+Z)`,
             })}
             <Sep />
             {TOOLS.map(toolButton)}
             <Sep />
-            {iconButton('brush1', 'Brush size 1', () => pickBrush(1), {
+            {iconButton('brush1', ui.brush(1), () => pickBrush(1), {
               pressed: brush === 1,
-              title: isMobile ? 'Brush size 1' : 'Brush size 1 (1)',
+              title: isMobile ? ui.brush(1) : `${ui.brush(1)} (1)`,
               tone: tool === 'pencil' || tool === 'eraser' ? '' : 'opacity-60',
             })}
-            {iconButton('brush2', 'Brush size 2', () => pickBrush(2), {
+            {iconButton('brush2', ui.brush(2), () => pickBrush(2), {
               pressed: brush === 2,
-              title: isMobile ? 'Brush size 2' : 'Brush size 2 (2)',
+              title: isMobile ? ui.brush(2) : `${ui.brush(2)} (2)`,
               tone: tool === 'pencil' || tool === 'eraser' ? '' : 'opacity-60',
             })}
             <Sep />
-            {iconButton('mirror', 'Mirror drawing', toggleMirror, { pressed: mirror, title: isMobile ? 'Mirror' : 'Mirror (M)' })}
-            {iconButton('grid', 'Grid lines', toggleGrid, { pressed: showGrid, title: isMobile ? 'Grid lines' : 'Grid lines (G)' })}
+            {iconButton('mirror', ui.mirror, toggleMirror, { pressed: mirror, title: isMobile ? ui.mirrorTip : `${ui.mirrorTip} (M)` })}
+            {iconButton('grid', ui.gridLines, toggleGrid, { pressed: showGrid, title: isMobile ? ui.gridLines : `${ui.gridLines} (G)` })}
             <Sep />
-            {iconButton('trash', 'Clear canvas', clearCanvas, { disabled: painted === 0, title: 'Clear canvas', tone: 'text-red' })}
+            {iconButton('trash', ui.clear, clearCanvas, { disabled: painted === 0, title: ui.clear, tone: 'text-red' })}
           </div>
         </div>
 
@@ -1342,10 +1442,10 @@ export const PaintWindow: React.FC = () => {
               className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-3 text-center bg-base/85"
             >
               <p id="paint-confirm-title" className="text-[10px] leading-relaxed text-yellow">
-                SWITCH TO {confirmSize}x{confirmSize}?
+                {ui.switchTo(confirmSize)}
               </p>
               <p className="font-mono text-[11px] text-lavender leading-snug max-w-[15rem]">
-                This starts a fresh canvas. You can undo it.
+                {ui.switchNote}
               </p>
               <div className="flex gap-2">
                 <button
@@ -1354,7 +1454,7 @@ export const PaintWindow: React.FC = () => {
                   onClick={() => switchSize(confirmSize)}
                   className="win9x-button win9x-button-spidey px-4 min-h-[40px] text-[10px]"
                 >
-                  SWITCH
+                  {ui.switchBtn}
                 </button>
                 <button
                   type="button"
@@ -1364,7 +1464,7 @@ export const PaintWindow: React.FC = () => {
                   }}
                   className="win9x-button px-4 min-h-[40px] text-[10px]"
                 >
-                  CANCEL
+                  {ui.cancel}
                 </button>
               </div>
             </div>
@@ -1390,7 +1490,7 @@ export const PaintWindow: React.FC = () => {
             {paletteGrid}
             <Sep />
             <div className="flex flex-col items-center gap-0.5 shrink-0">
-              <span className="text-[7px] text-lavender leading-none">RECENT</span>
+              <span className="text-[7px] text-lavender leading-none">{ui.recent}</span>
               {recentRow}
             </div>
           </div>
