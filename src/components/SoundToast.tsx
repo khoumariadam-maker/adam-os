@@ -50,7 +50,7 @@ export const SoundToast: React.FC = () => {
           {/* Icon + label */}
           <div className="flex items-center gap-2">
             <PixelIcon name="sound-on" size={32} />
-            <p className="font-pixel text-[10px] text-text leading-snug">{s.question}</p>
+            <p className="font-pixel text-xs md:text-[10px] text-text leading-snug">{s.question}</p>
           </div>
 
           <p className="font-body text-xs text-textDim text-center leading-relaxed">
@@ -62,14 +62,14 @@ export const SoundToast: React.FC = () => {
           <div className="flex gap-3 w-full">
             <button
               onClick={handleEnable}
-              className="win9x-button win9x-button-spidey flex-1 py-2 font-pixel text-[10px] text-text"
+              className="win9x-button win9x-button-spidey flex-1 py-2 font-pixel text-xs md:text-[10px] text-text"
               aria-label={s.yesLabel}
             >
               <PixelIcon name="sound-on" /> {s.yes}
             </button>
             <button
               onClick={handleDismiss}
-              className="win9x-button flex-1 py-2 font-pixel text-[10px] text-lavender hover:text-text"
+              className="win9x-button flex-1 py-2 font-pixel text-xs md:text-[10px] text-lavender hover:text-text"
               aria-label={s.noLabel}
             >
               <PixelIcon name="sound-off" /> {s.no}

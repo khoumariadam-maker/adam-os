@@ -75,7 +75,7 @@ export const DesktopIcon: React.FC<DesktopIconProps> = ({ id, label, iconSrc, is
       </span>
       <span
         className={`icon-label font-pixel leading-tight text-center px-1 line-clamp-2 ${
-          label.length > 9 ? 'text-[10px] tracking-tight' : 'text-[11px]'
+          label.length > 9 ? 'text-xs tracking-tight md:text-[10px]' : 'text-xs md:text-[11px]'
         } ${
           isSelected ? 'bg-spidey text-onAccent outline-dotted outline-1 outline-lavender' : 'text-white'
         }`}

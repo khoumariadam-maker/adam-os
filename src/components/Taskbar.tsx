@@ -72,7 +72,7 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
                 }
               }}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 font-pixel text-[10px] ${
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 font-pixel text-xs ${
                 isActive ? 'text-text bg-panel shadow-[inset_0_2px_0_rgb(var(--c-spidey))]' : 'text-lavender'
               }`}
             >
@@ -84,7 +84,7 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
         <button
           onClick={toggleLanguage}
           aria-label={t.a11y.switchLang}
-          className="w-14 flex flex-col items-center justify-center gap-0.5 font-pixel text-[10px] text-yellow border-s border-slate/40"
+          className="w-14 flex flex-col items-center justify-center gap-0.5 font-pixel text-xs text-yellow border-s border-slate/40"
         >
           <PixelIcon name="language" size={20} />
           {lang === 'en' ? 'AR' : 'EN'}
