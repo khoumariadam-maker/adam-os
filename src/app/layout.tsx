@@ -10,19 +10,23 @@ const inter = Inter({
   display: 'swap',
 });
 
+// Only the terminal and a few labels use mono: no preload, it swaps in when needed.
 const mono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   display: 'swap',
+  preload: false,
 });
 
 // Arabic faces load only the Arabic subset (unicode-range), so they sit first in the font stacks
 // and Latin text falls through to Inter / the pixel font. No metric fallback, so nothing shadows Latin.
+// Not preloaded: English visitors never download them (unicode-range), Arabic ones fetch them on first use.
 const arabicDisplay = Reem_Kufi({
   subsets: ['arabic'],
   weight: ['600', '700'],
   variable: '--font-arabic-display',
   display: 'swap',
+  preload: false,
   adjustFontFallback: false,
   fallback: [],
 });
@@ -32,12 +36,13 @@ const arabicBody = IBM_Plex_Sans_Arabic({
   weight: ['400', '500', '600'],
   variable: '--font-arabic',
   display: 'swap',
+  preload: false,
   adjustFontFallback: false,
   fallback: [],
 });
 
 const pixel = localFont({
-  src: '../../public/fonts/PixelAE-Bold.ttf',
+  src: '../../public/fonts/PixelAE-Bold.woff2',
   variable: '--font-pixel',
   weight: '700',
   display: 'swap',
