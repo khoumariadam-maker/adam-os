@@ -9,7 +9,10 @@
     "mascot": "Starting Pixel Spider.. OK",
     "booting": "> booting GUI_",
     "skip": "TAP TO SKIP",
-    "welcome": "Hey there! I'm Pixel Spider. Welcome to Adam's digital lab. Click around — nothing breaks here!"
+    "welcome": "Hey there! I'm Pixel Spider. Welcome to Adam's digital lab. Click around — nothing breaks here!",
+    "skipClick": "CLICK OR PRESS ESC TO SKIP",
+    "recruiter": "Recruiter in a hurry? → Plain résumé",
+    "subtitle": "Embedded Systems · Builds with AI"
   },
   "desktop": {
     "about": "About.exe",
@@ -136,5 +139,15 @@
     "hiring": "Hiring shortcut",
     "booting": "Adam OS is starting. Press Escape to skip.",
     "screensaver": "Screensaver. Move the mouse or press any key to wake."
+  },
+  "soundToast": {
+    "dialog": "Sound preference",
+    "question": "Enable OS sounds?",
+    "body1": "Web Audio synth — click, swing, boot chime.",
+    "body2": "No audio files. No autoplay.",
+    "yes": "YES",
+    "no": "NO",
+    "yesLabel": "Enable sounds",
+    "noLabel": "Keep sounds muted"
   }
 }

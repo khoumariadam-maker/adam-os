@@ -4,10 +4,12 @@ import React, { useState, useEffect } from 'react';
 import { PixelIcon } from '@/components/PixelIcon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSound } from '@/context/SoundContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { readStorage, writeStorage } from '@/lib/storage';
 
 export const SoundToast: React.FC = () => {
   const { toggleSound, isMuted } = useSound();
+  const s = useLanguage().t.soundToast;
   const [visible, setVisible] = useState<boolean>(false);
 
   useEffect(() => {
@@ -42,36 +44,35 @@ export const SoundToast: React.FC = () => {
           transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
           className="pointer-events-auto w-full md:w-80 win9x-box-raised bg-panel2 !border-spidey p-4 flex flex-col items-center gap-3 shadow-2xl"
           role="dialog"
-          aria-label="Sound preference"
+          aria-label={s.dialog}
           aria-modal="false"
         >
           {/* Icon + label */}
           <div className="flex items-center gap-2">
             <PixelIcon name="sound-on" size={32} />
-            <p className="font-pixel text-[10px] text-text leading-snug">
-              Enable OS sounds?
-            </p>
+            <p className="font-pixel text-[10px] text-text leading-snug">{s.question}</p>
           </div>
 
           <p className="font-body text-xs text-textDim text-center leading-relaxed">
-            Web Audio synth — click, swing, boot chime.<br />
-            No audio files. No autoplay.
+            {s.body1}
+            <br />
+            {s.body2}
           </p>
 
           <div className="flex gap-3 w-full">
             <button
               onClick={handleEnable}
               className="win9x-button win9x-button-spidey flex-1 py-2 font-pixel text-[10px] text-text"
-              aria-label="Enable sounds"
+              aria-label={s.yesLabel}
             >
-              <PixelIcon name="sound-on" /> YES
+              <PixelIcon name="sound-on" /> {s.yes}
             </button>
             <button
               onClick={handleDismiss}
               className="win9x-button flex-1 py-2 font-pixel text-[10px] text-lavender hover:text-text"
-              aria-label="Keep sounds muted"
+              aria-label={s.noLabel}
             >
-              <PixelIcon name="sound-off" /> NO
+              <PixelIcon name="sound-off" /> {s.no}
             </button>
           </div>
         </motion.div>

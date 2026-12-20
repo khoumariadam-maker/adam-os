@@ -110,7 +110,7 @@ export const BootSequence: React.FC<BootSequenceProps> = ({ onComplete }) => {
               onClick={(e) => e.stopPropagation()}
               className="self-start font-pixel text-[10px] md:text-xs text-yellow underline underline-offset-4 hover:text-text"
             >
-              Recruiter in a hurry? → Plain résumé
+              {t.boot.recruiter}
             </a>
           </motion.div>
         ) : (
@@ -151,7 +151,7 @@ export const BootSequence: React.FC<BootSequenceProps> = ({ onComplete }) => {
                   Adam<span className="text-[#8a90ff]">OS</span>
                   <sup className="font-pixel text-[#FFE55C] text-xl md:text-3xl ms-1 align-top">98</sup>
                 </p>
-                <p className="font-mono text-[10px] md:text-xs text-white/60 mt-2">Embedded Systems · Builds with AI</p>
+                <p className="font-mono text-[10px] md:text-xs text-white/60 mt-2">{t.boot.subtitle}</p>
               </motion.div>
             </div>
 
