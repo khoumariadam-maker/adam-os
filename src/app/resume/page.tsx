@@ -56,12 +56,12 @@ export default function ResumePage() {
   const contactLink = 'underline decoration-slate/50 underline-offset-2 hover:text-text hover:decoration-lavender';
 
   return (
-    <div className="resume-root fixed inset-0 overflow-y-auto bg-base text-textDim font-body">
+    <div className="resume-root min-h-screen bg-base text-textDim font-body">
       <style dangerouslySetInnerHTML={{ __html: PAGE_CSS }} />
 
       <main className="mx-auto max-w-3xl px-4 sm:px-6 py-8 text-[15px] sm:text-[16px] leading-relaxed">
         <nav className="no-print mb-6">
-          <Link href="/" className={`${contactLink} font-mono text-[13px] text-lavender`}>
+          <Link href="/" prefetch={false} className={`${contactLink} font-mono text-[13px] text-lavender`}>
             ← Open Adam OS
           </Link>
         </nav>
@@ -199,7 +199,7 @@ export default function ResumePage() {
           <span>
             © {PROFILE.name}
           </span>
-          <Link href="/" className={contactLink}>
+          <Link href="/" prefetch={false} className={contactLink}>
             ← Back to Adam OS
           </Link>
         </footer>
