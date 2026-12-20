@@ -12,6 +12,7 @@ import { PROFILE } from '@/lib/profile';
 import { asset } from '@/lib/asset';
 import en from '@/lib/i18n/en.json';
 import { PROJECTS, Project } from '@/lib/content/projects';
+import { SKILL_GROUPS } from '@/lib/content/skills';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -159,7 +160,7 @@ const HELP_GROUPS: HelpGroup[] = ['Portfolio', 'System', 'Fun'];
 const HELP: { group: HelpGroup; usage: string; desc: string }[] = [
   { group: 'Portfolio', usage: 'about', desc: "Khoumari Adam's story & background" },
   { group: 'Portfolio', usage: 'projects', desc: 'List engineered projects' },
-  { group: 'Portfolio', usage: 'skills', desc: 'Hardware & software skill levels' },
+  { group: 'Portfolio', usage: 'skills', desc: 'Skills and where I used them' },
   { group: 'Portfolio', usage: 'neofetch', desc: 'System info, Adam edition' },
   { group: 'Portfolio', usage: 'apps', desc: 'List every installed app' },
   { group: 'Portfolio', usage: 'open <app>', desc: 'Open an app window (alias: start)' },
@@ -440,9 +441,9 @@ export const TerminalWindow: React.FC<TerminalWindowProps> = ({ onTriggerTheater
             <p>
               <span className="text-yellow font-pixel">{PROFILE.name}</span> | {PROFILE.role}
             </p>
-            <p>• Master 1 Student in Embedded Systems at Bouira University (Graduating 2027)</p>
-            <p>• Former President of Scientific Club Afaq (2025-2026)</p>
-            <p>• Robotics & Arduino Instructor for kids at CLS Bouira</p>
+            <p>• Master 2 (final year) in Embedded Systems at Bouira University, graduating summer 2027</p>
+            <p>• President of Scientific Club Afaq since 2024 (third year)</p>
+            <p>• Former robotics & Arduino instructor for kids at CLS Bouira (2024–2025)</p>
             <p>• Builder of ESP32 smart irrigation, Rocket League robotic cars & 24/7 AI agents</p>
             <p className="text-lavender">More: cat about.txt · open about</p>
           </div>
@@ -463,19 +464,25 @@ export const TerminalWindow: React.FC<TerminalWindowProps> = ({ onTriggerTheater
 
       case 'skills':
         return (
-          <div className="space-y-0.5 whitespace-pre">
-            <p>ESP32 / Embedded C++ ... [████████████] 95%</p>
-            <p>Python / AI Agents ..... [██████████░░] 88%</p>
-            <p>React / TypeScript ..... [██████████░░] 86%</p>
-            <p>Linux / RPi VPS ........ [█████████░░░] 82%</p>
-            <p>Robotics & Sensors ..... [████████████] 92%</p>
+          <div className="space-y-2">
+            {SKILL_GROUPS.map((g) => (
+              <div key={g.title.en}>
+                <p className="text-yellow">## {g.title.en}</p>
+                {g.skills.map((s) => (
+                  <p key={s.name}>
+                    <span className="text-text">{s.name}</span> <span className="text-lavender">— {s.usedIn.en}</span>
+                  </p>
+                ))}
+              </div>
+            ))}
+            <p className="text-lavender">No self-rated percentages: each skill names where I used it. · open skills</p>
           </div>
         );
 
       case 'neofetch': {
         const info: [string, React.ReactNode][] = [
           ['OS', 'Adam OS 98'],
-          ['Host', 'Bouira University — M1 Embedded Systems'],
+          ['Host', 'Bouira University — M2 Embedded Systems'],
           ['Kernel', 'ESP32-WROOM-32'],
           ['Shell', 'adamsh'],
           ['Uptime', formatUptime(Date.now() - mountedAt.current)],
