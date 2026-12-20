@@ -33,7 +33,8 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useSound } from '@/context/SoundContext';
 import { useMascot } from '@/context/MascotContext';
 import { useSettings } from '@/context/SettingsContext';
-import { APPS, APP_BY_ID, WindowId, appTitle } from '@/lib/apps';
+import { APPS, WindowId, appTitle } from '@/lib/apps';
+import { OS_LINES } from './mascot/lines';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
 import { asset } from '@/lib/asset';
 
@@ -67,10 +68,10 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
       playClick();
       playWindowOpen();
       openWindow(id);
-      mascot.notifyWindowEvent('open', APP_BY_ID[id].title);
+      mascot.notifyWindowEvent('open', appTitle(id, lang));
       setSelected(new Set([id]));
     },
-    [openWindow, playClick, playWindowOpen, mascot]
+    [openWindow, playClick, playWindowOpen, mascot, lang]
   );
 
   // Arrow keys move focus to the nearest icon in that direction (works for any grid shape and in RTL).
@@ -151,7 +152,7 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
   };
 
   const handleTriggerTheater = (file: 'en' | 'ar') => {
-    mascot.react('loading', file === 'en' ? 'Fetching Resume_EN.pdf!' : 'Fetching Resume_AR.pdf!', 1200);
+    mascot.react('loading', OS_LINES[lang].fetching(file === 'en' ? 'Resume_EN.pdf' : 'Resume_AR.pdf'), 1200);
   };
 
   if (isShutdown) {

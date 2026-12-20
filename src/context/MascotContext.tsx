@@ -5,6 +5,8 @@ import type { SpiderFrame } from '@/components/mascot/anims';
 import { useSound } from './SoundContext';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { isPhoneViewport } from '@/lib/hooks/useIsMobile';
+import { useLanguage } from './LanguageContext';
+import { OS_LINES, SPIDER_GREETING, SPIDER_TIPS } from '@/components/mascot/lines';
 
 export const WALLPAPERS = ['night-city', 'cyber-forest', 'pixel-mountains', 'y2k-pattern'] as const;
 export type WallpaperName = (typeof WALLPAPERS)[number];
@@ -25,6 +27,8 @@ export type MascotCommand =
 interface MascotContextType {
   frame: SpiderFrame;
   speechText: string | undefined;
+  // When the current line started (ms epoch): the bubble types from here, so it never restarts when the spider moves.
+  speechAt: number;
   isSwinging: boolean;
   activeWallpaper: WallpaperName;
   setFrame: (frame: SpiderFrame) => void;
@@ -41,30 +45,31 @@ interface MascotContextType {
 
 const WALLPAPER_KEY = 'adam_os_wallpaper';
 
-const TIPS: Array<{ frame: SpiderFrame; text: string; sound: 'swing' | 'fanfare' | 'click' }> = [
-  { frame: 'swinging', text: 'Thwip! Press Ctrl+K to jump to any app.', sound: 'swing' },
-  { frame: 'celebrating', text: 'Adam is in his third year as president of the Scientific Club Afaq at Bouira University.', sound: 'fanfare' },
-  { frame: 'typing', text: 'Open Lab.exe to watch a simulated feed from the ESP32 irrigation build.', sound: 'click' },
-  { frame: 'celebrating', text: 'Breadboard.exe is a real 3D circuit simulator. Try an LED without a resistor… 💥', sound: 'fanfare' },
-  { frame: 'waving', text: 'Hiring? Resume.exe has the PDF, and /resume has a plain web version.', sound: 'click' },
-  { frame: 'typing', text: "Try 'neofetch' or 'sudo hire-adam' in Terminal.exe.", sound: 'click' },
-  { frame: 'love', text: 'Wiggle your cursor over me to pet me. I purr in 8-bit.', sound: 'click' },
-  { frame: 'dance', text: 'Grab me and throw me! I land on windows too.', sound: 'click' },
-  { frame: 'surprised', text: 'Psst: ↑ ↑ ↓ ↓ ← → ← → B A', sound: 'click' },
-  { frame: 'sleeping', text: 'Zzz… drag a window to the screen edge to snap it. Click me to wake up!', sound: 'click' },
-];
+
+// The bubble types one character every SPEECH_TYPE_MS, then stays up long enough to read.
+export const SPEECH_TYPE_MS = 22;
+const speechDuration = (text: string) => text.length * SPEECH_TYPE_MS + Math.min(12_000, 4_500 + text.length * 45);
 
 const MascotContext = createContext<MascotContextType | undefined>(undefined);
 
 export const MascotProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { playSwing, playClick, playDownloadFanfare } = useSound();
+  const { lang } = useLanguage();
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const [frame, setFrame] = useState<SpiderFrame>('idle');
   // Phones skip the greeting: the screen is small and the home card already says hello.
-  const [speechText, setSpeechText] = useState<string | undefined>(() =>
-    isPhoneViewport()
-      ? undefined
-      : "Hey! I'm Pixel Spider. Double-click an icon, or press Ctrl+K to search."
+  const [speech, setSpeech] = useState<{ text: string; at: number } | undefined>(() =>
+    isPhoneViewport() ? undefined : { text: SPIDER_GREETING[lang], at: Date.now() }
   );
+  const setSpeechText = useCallback((text: string | undefined) => setSpeech(text ? { text, at: Date.now() } : undefined), []);
+  // One lifetime per line, kept here rather than in the bubble: typing time plus a reading pause.
+  useEffect(() => {
+    if (!speech) return;
+    const left = speechDuration(speech.text) - (Date.now() - speech.at);
+    const t = setTimeout(() => setSpeech((cur) => (cur === speech ? undefined : cur)), Math.max(0, left));
+    return () => clearTimeout(t);
+  }, [speech]);
   const [isSwinging, setIsSwinging] = useState<boolean>(false);
   const [activeWallpaper, setActiveWallpaper] = useState<WallpaperName>('night-city');
   const [command, setCommand] = useState<{ type: MascotCommand; id: number } | null>(null);
@@ -94,13 +99,13 @@ export const MascotProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setActiveWallpaper(name);
       writeStorage(WALLPAPER_KEY, name);
       playClick();
-      react('celebrating', `Wallpaper changed to ${name.replace('-', ' ')}.`, 1500);
+      react('celebrating', OS_LINES[langRef.current].wallpaper(wallpaperName(name, langRef.current)), 1500);
     },
     [playClick, react]
   );
 
   const triggerRandomInteraction = useCallback(() => {
-    const tip = TIPS[tipIndex.current % TIPS.length];
+    const tip = SPIDER_TIPS[tipIndex.current % SPIDER_TIPS.length];
     tipIndex.current += 1;
     if (tip.sound === 'swing') {
       playSwing();
@@ -110,14 +115,14 @@ export const MascotProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } else {
       playClick();
     }
-    react(tip.frame, tip.text, tip.frame === 'sleeping' ? 2500 : 1800);
+    react(tip.frame, tip.text[langRef.current], tip.frame === 'sleeping' ? 2500 : 1800);
   }, [playSwing, playDownloadFanfare, playClick, react]);
 
   const sendCommand = useCallback((type: MascotCommand) => setCommand({ type, id: Date.now() + Math.random() }), []);
 
   const notifyWindowEvent = useCallback(
     (type: 'open' | 'close' | 'minimize', windowTitle?: string) => {
-      if (type === 'open') react('loading', windowTitle ? `Opening ${windowTitle}…` : undefined, 900);
+      if (type === 'open') react('loading', windowTitle ? OS_LINES[langRef.current].opening(windowTitle) : undefined, 900);
       else if (type === 'close') react('waving', undefined, 900);
     },
     [react]
@@ -127,7 +132,8 @@ export const MascotProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     <MascotContext.Provider
       value={{
         frame,
-        speechText,
+        speechText: speech?.text,
+        speechAt: speech?.at ?? 0,
         isSwinging,
         activeWallpaper,
         setFrame,

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { animate, AnimatePresence, m as motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import type { AnimationPlaybackControls } from 'framer-motion';
-import { SpeechBubble } from './SpeechBubble';
+import { SpeechBubble, type BubbleTail } from './SpeechBubble';
 import { SpiderSprite, spriteKeyframes } from './mascot/SpiderSprite';
 import { ANIM_NAMES, DEFAULT_ANIMS, DIRECTIONAL_ANIMS, isAnimMeta, MOOD_TO_ANIM, SPRITE_GEOMETRY, type AnimMeta, type AnimName } from './mascot/anims';
 import { useMascot } from '@/context/MascotContext';
@@ -13,6 +13,8 @@ import { useWindowManager, type WindowId, type WindowState } from '@/context/Win
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
 import { asset } from '@/lib/asset';
 import { PixelIcon } from './PixelIcon';
+import { useLanguage } from '@/context/LanguageContext';
+import { SPIDER_LINES, type SpiderMenuCommand } from './mascot/lines';
 
 export type { SpiderFrame } from './mascot/anims';
 
@@ -29,11 +31,6 @@ const SLEEP_AFTER_MS = 90_000; // 45s late at night (he gets sleepy)
 const TITLEBAR_BUTTONS_PX = 100; // keep clear of _ □ ✕ when perching
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
-const PET_LINES = ['Hehe, that tickles!', 'Purr… in 8-bit.', 'Best. User. Ever.', 'Okay okay, I like you too.'];
-const ANNOYED_LINES = ['Hey! Easy on the mouse.', 'I bruise easily, you know.', 'Click me one more time…'];
-const DIZZY_LINES = ['Too… many… clicks…', 'The room is spinning.', 'Who turned on the washing machine?'];
-const WAKE_LINES = ['Huh?! I was just resting my eyes.', "I'm up! I'm up!", 'Zz— oh, hi!'];
-const THROW_LINES = ['Wheee!', 'THWIP!', 'Again! Again!', 'I meant to do that.'];
 
 type Mode = 'stand' | 'walk' | 'hop' | 'travel' | 'drag' | 'fall' | 'land';
 type Surface = { kind: 'floor' } | { kind: 'window'; id: WindowId; offsetX: number };
@@ -52,6 +49,10 @@ export const PixelSpider: React.FC = () => {
   const { windows, activeWindowId } = useWindowManager();
   const reduceMotion = !!useReducedMotion();
   const isMobile = useIsMobile();
+  const { lang } = useLanguage();
+  // Lines in the visitor's language; a ref so the long-lived callbacks below always read the current one.
+  const linesRef = useRef(SPIDER_LINES[lang]);
+  linesRef.current = SPIDER_LINES[lang];
 
   // ---------------------------------------------------------------- geometry
   const size = isMobile ? 64 : 128;
@@ -66,7 +67,10 @@ export const PixelSpider: React.FC = () => {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const floorTop = vh - (g.isMobile ? 56 : 40) - 2; // top edge of the taskbar / tab bar
-    return { vw, vh, floorY: floorTop - g.feet, homeX: vw - g.size - (g.isMobile ? 8 : 20) };
+    // Home is the free bottom corner: right in English, left in Arabic (RTL puts the desktop icons on the right).
+    const margin = g.isMobile ? 8 : 20;
+    const rtl = document.documentElement.dir === 'rtl';
+    return { vw, vh, floorY: floorTop - g.feet, homeX: rtl ? margin : vw - g.size - margin };
   }, []);
 
   // ---------------------------------------------------------------- assets
@@ -260,7 +264,7 @@ export const PixelSpider: React.FC = () => {
         stand(s);
         if (impact > 1500) {
           setMood('dizzy', 1800);
-          if (Math.random() < 0.5) mascotRef.current.setSpeechText('Ow. Stars everywhere.');
+          if (Math.random() < 0.5) mascotRef.current.setSpeechText(linesRef.current.ow);
         }
       }, 260);
       e.nextActionAt = Date.now() + rand(3_500, 7_000);
@@ -484,6 +488,17 @@ export const PixelSpider: React.FC = () => {
     }
   }, [metrics, travelTo, walkTo]);
 
+  // Switching language moves the desktop icons to the other side, so he runs to his new home corner.
+  const prevLang = useRef(lang);
+  useEffect(() => {
+    if (prevLang.current === lang) return;
+    prevLang.current = lang;
+    if (!E.current.atHome) return;
+    // LanguageContext sets <html dir> in an effect; read the new direction after it has run.
+    const id = requestAnimationFrame(() => goHome());
+    return () => cancelAnimationFrame(id);
+  }, [lang, goHome]);
+
   const perchTarget = useCallback((w: WindowState) => {
     const g = geo.current;
     const x = w.position.x + w.size.width - TITLEBAR_BUTTONS_PX - g.size;
@@ -502,7 +517,7 @@ export const PixelSpider: React.FC = () => {
     e.petToggle = !e.petToggle;
     setMood(e.petToggle ? 'love' : 'laugh', 3200);
     playPop();
-    say(pick(PET_LINES));
+    say(pick([...linesRef.current.pet]));
   }, [playPop, say, setMood]);
 
   const wake = useCallback(() => {
@@ -511,7 +526,7 @@ export const PixelSpider: React.FC = () => {
     e.sleeping = false;
     setSleeping(false);
     setMood('surprised', 900);
-    if (Math.random() < 0.4) say(pick(WAKE_LINES));
+    if (Math.random() < 0.4) say(pick([...linesRef.current.wake]));
   }, [say, setMood]);
 
   const handleClick = useCallback(() => {
@@ -522,12 +537,12 @@ export const PixelSpider: React.FC = () => {
     if (e.clicks.length >= 7) {
       e.clicks = [];
       setMood('dizzy', 3200);
-      say(pick(DIZZY_LINES));
+      say(pick([...linesRef.current.dizzy]));
       return;
     }
     if (e.clicks.length >= 4) {
       setMood('annoyed', 2200);
-      say(pick(ANNOYED_LINES));
+      say(pick([...linesRef.current.annoyed]));
       return;
     }
     mascotRef.current.triggerRandomInteraction();
@@ -582,7 +597,7 @@ export const PixelSpider: React.FC = () => {
     const dt = first && lastS ? Math.max(0.016, (lastS.t - first.t) / 1000) : 1;
     const vx = first && lastS ? (lastS.x - first.x) / dt : 0;
     const vy = first && lastS ? (lastS.y - first.y) / dt : 0;
-    if (Math.hypot(vx, vy) > 900) say(pick(THROW_LINES));
+    if (Math.hypot(vx, vy) > 900) say(pick([...linesRef.current.thrown]));
     startFall(vx, vy);
   };
 
@@ -600,7 +615,7 @@ export const PixelSpider: React.FC = () => {
     e.rideFrom = { x: w.position.x, y: w.position.y };
     if (prev && Math.hypot(w.position.x - prev.x, w.position.y - prev.y) > 48) {
       // Window yanked hard: he loses his balance and tumbles off.
-      mascotRef.current.setSpeechText(pick(['Whoa! Easy!', 'Not so fast!', 'AAAH!']));
+      mascotRef.current.setSpeechText(pick([...linesRef.current.yanked]));
       startFall((w.position.x - prev.x) * 9, Math.min(-250, (w.position.y - prev.y) * 9));
       return;
     }
@@ -656,7 +671,7 @@ export const PixelSpider: React.FC = () => {
       if (e.konami.join(',') === KONAMI.join(',')) {
         e.konami = [];
         setMood('dance', 9000);
-        say('Konami code accepted. Dance break!');
+        say(linesRef.current.konami);
         playSpiderTheme();
         return;
       }
@@ -888,7 +903,7 @@ export const PixelSpider: React.FC = () => {
       case 'nap':
         E.current.sleeping = true;
         setSleeping(true);
-        say('Zzz… wake me with a click.');
+        say(linesRef.current.nap);
         break;
       case 'hop':
         wake();
@@ -964,8 +979,12 @@ export const PixelSpider: React.FC = () => {
   const sx = mx.get();
   const sy = my.get();
   const vw = typeof window === 'undefined' ? 1280 : window.innerWidth;
+  // The bubble opens toward the middle of the screen. Above his head when there's room;
+  // near the top (perched on a high window) it goes beside him, never over the window he sits on.
   const bubbleLeft = sx + cx < vw / 2;
-  const bubbleBelow = sy + head < 150;
+  const bubbleBeside = sy + head < 150;
+  const bubbleTail: BubbleTail = bubbleBeside ? (bubbleLeft ? 'left' : 'right') : bubbleLeft ? 'bottom-left' : 'bottom-right';
+  const bubbleTailOffset = bubbleLeft ? cx : size - cx;
   const standing = mode === 'stand' || mode === 'walk' || mode === 'hop' || mode === 'land';
 
   return (
@@ -1033,11 +1052,21 @@ export const PixelSpider: React.FC = () => {
 
         {mascot.speechText && standing && (
           <div
-            className={`absolute flex w-[min(16rem,calc(100vw-24px))] md:w-[240px] ${bubbleLeft ? 'left-0 justify-start' : 'right-0 justify-end'}`}
-            style={bubbleBelow ? { top: feet + 6 } : { bottom: size - head + 4 }}
+            className={`absolute flex w-[min(16rem,calc(100vw-24px))] md:w-[240px] ${bubbleLeft ? 'justify-start' : 'justify-end'}`}
+            style={
+              bubbleBeside
+                ? { top: head, ...(bubbleLeft ? { left: Math.round(size * 0.82) } : { right: Math.round(size * 0.82) }) }
+                : { bottom: size - head + 8, ...(bubbleLeft ? { left: 0 } : { right: 0 }) }
+            }
           >
             <div className="pointer-events-auto max-w-full">
-              <SpeechBubble text={mascot.speechText} onDismiss={() => mascot.setSpeechText(undefined)} />
+              <SpeechBubble
+                text={mascot.speechText}
+                startedAt={mascot.speechAt}
+                tail={bubbleTail}
+                tailOffset={bubbleTailOffset}
+                onDismiss={() => mascot.setSpeechText(undefined)}
+              />
             </div>
           </div>
         )}
@@ -1079,7 +1108,7 @@ export const PixelSpider: React.FC = () => {
         <motion.button
           type="button"
           data-mascot="spider"
-          aria-label="Pixel Spider. Click for a tip, drag to throw, right-click for more."
+          aria-label={linesRef.current.aria}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -1122,6 +1151,7 @@ export const PixelSpider: React.FC = () => {
 
       {menu && (
         <SpiderMenu
+          lines={linesRef.current}
           x={menu.x}
           y={menu.y}
           onClose={() => setMenu(null)}
@@ -1137,11 +1167,12 @@ export const PixelSpider: React.FC = () => {
 
 // Right-click menu on the spider itself.
 const SpiderMenu: React.FC<{
+  lines: (typeof SPIDER_LINES)[keyof typeof SPIDER_LINES];
   x: number;
   y: number;
   onClose: () => void;
-  onPick: (cmd: 'pet' | 'dance' | 'nap' | 'hop' | 'wave' | 'home' | 'swing' | 'hide' | 'sit' | 'web' | 'thumbs' | 'trick') => void;
-}> = ({ x, y, onClose, onPick }) => {
+  onPick: (cmd: SpiderMenuCommand) => void;
+}> = ({ lines, x, y, onClose, onPick }) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('button')?.focus();
@@ -1157,19 +1188,19 @@ const SpiderMenu: React.FC<{
     };
   }, [onClose]);
 
-  const items: Array<{ cmd: Parameters<typeof onPick>[0]; label: string; icon: React.ComponentProps<typeof PixelIcon>['name'] }> = [
-    { cmd: 'pet', label: 'Pet', icon: 'star' },
-    { cmd: 'dance', label: 'Dance', icon: 'jukebox' },
-    { cmd: 'hop', label: 'Jump', icon: 'restore' },
-    { cmd: 'wave', label: 'Wave', icon: 'spider' },
-    { cmd: 'swing', label: 'Web-swing', icon: 'link' },
-    { cmd: 'web', label: 'Shoot web', icon: 'send' },
-    { cmd: 'trick', label: 'Do a trick', icon: 'trophy' },
-    { cmd: 'thumbs', label: 'Thumbs up', icon: 'check' },
-    { cmd: 'sit', label: 'Sit down', icon: 'pin' },
-    { cmd: 'nap', label: 'Nap', icon: 'clock' },
-    { cmd: 'home', label: 'Go home', icon: 'desktop' },
-    { cmd: 'hide', label: 'Hide Pixel Spider', icon: 'close' },
+  const items: Array<{ cmd: SpiderMenuCommand; icon: React.ComponentProps<typeof PixelIcon>['name'] }> = [
+    { cmd: 'pet', icon: 'star' },
+    { cmd: 'dance', icon: 'jukebox' },
+    { cmd: 'hop', icon: 'restore' },
+    { cmd: 'wave', icon: 'spider' },
+    { cmd: 'swing', icon: 'link' },
+    { cmd: 'web', icon: 'send' },
+    { cmd: 'trick', icon: 'trophy' },
+    { cmd: 'thumbs', icon: 'check' },
+    { cmd: 'sit', icon: 'pin' },
+    { cmd: 'nap', icon: 'clock' },
+    { cmd: 'home', icon: 'desktop' },
+    { cmd: 'hide', icon: 'close' },
   ];
   const left = Math.min(x, (typeof window === 'undefined' ? 1280 : window.innerWidth) - 190);
   const top = Math.min(y, (typeof window === 'undefined' ? 800 : window.innerHeight) - 410);
@@ -1178,13 +1209,13 @@ const SpiderMenu: React.FC<{
     <div
       ref={ref}
       role="menu"
-      aria-label="Pixel Spider"
+      aria-label={lines.name}
       onPointerDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
       className="fixed z-[960] w-44 win9x-box-raised window-active-shadow p-1 font-pixel text-[11px] text-text"
       style={{ left, top }}
     >
-      <p className="title-bar-active px-2 py-0.5 mb-1 text-[10px]">Pixel Spider</p>
+      <p className="title-bar-active px-2 py-0.5 mb-1 text-[10px]">{lines.name}</p>
       {items.map((it, i) => (
         <React.Fragment key={it.cmd}>
           {i === items.length - 1 && <div className="my-1 border-t border-slate/40" />}
@@ -1193,7 +1224,7 @@ const SpiderMenu: React.FC<{
             onClick={() => onPick(it.cmd)}
             className="w-full flex items-center gap-2 px-2 py-1.5 text-start hover:bg-spidey hover:text-onAccent focus-visible:bg-spidey focus-visible:text-onAccent focus-visible:outline-none"
           >
-            <PixelIcon name={it.icon} /> {it.label}
+            <PixelIcon name={it.icon} /> {lines.menu[it.cmd]}
           </button>
         </React.Fragment>
       ))}
