@@ -6,13 +6,13 @@ the spider reacts where it fits, and Playwright tests (opens, phone size, Arabic
 
 Effort: **S** ≈ half a day, **M** ≈ 1–2 days, **L** ≈ 3+ days.
 
-| # | Feature | Effort | Build now? |
+| # | Feature | Effort | Built? |
 |---|---|---|---|
-| 1 | Shareable deep links + “Copy link” | S | **Yes** |
-| 2 | Car.exe — simulated driver-assistant dashboard | L | **Yes** |
-| 3 | Guided first-visit tour with the spider | M | **Yes** |
-| 4 | Projects.exe case-study upgrade (gallery, video, “what I learned”, links) | M | Partly: empty slots stay hidden until Adam sends content |
-| 5 | “Last updated” stamp | S | **Yes** (small) |
+| 1 | Shareable deep links + “Copy link” | S | **Built** (`f4a3e07`) |
+| 2 | Car.exe — simulated driver-assistant dashboard | L | **Built** (`a7a8e9c`, `4ac69a0`) |
+| 3 | Guided first-visit tour with the spider | M | **Built** (`4556060`, `51b1c1e`) |
+| 4 | Projects.exe case-study upgrade (gallery, video, “what I learned”, links) | M | **Slots built** (`f1a0237`); they stay hidden until Adam sends content. Also added the driver-assistant case study |
+| 5 | “Last updated” stamp | S | **Built** (`60ffc52`) |
 | 6 | Run dialog (Win+R), Recycle Bin and hidden terminal commands | S–M | Later |
 | 7 | Build logs (Markdown → Notepad.exe, searchable from Ctrl+K) | M | Later: needs posts from Adam |
 | 8 | Privacy-friendly visit counter | S | No |
@@ -74,11 +74,11 @@ sends them the slots stay hidden, and the generic “More on GitHub” profile l
 
 ## 5. “Last updated” stamp
 
-**What.** The build date (set at build time, no request at runtime) in the Start menu footer and on /resume.
+**What.** The date of the last commit (read from git at build time, no request at runtime; today's date if git isn't available) in the Start menu footer and on /resume.
 
 **Why.** Tells a recruiter the portfolio is maintained. Free and private.
 
-**Risks.** None; it shows the build date, not the date of the last content change.
+**Risks.** None; it shows the last commit, which may be a code change rather than a content change.
 
 ## 6. Run dialog, Recycle Bin, hidden commands
 

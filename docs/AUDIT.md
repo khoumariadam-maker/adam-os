@@ -1,10 +1,49 @@
 # Adam OS — audit (Step 1)
 
-Audited on 2026-12-20 against `main` @ `6254bb3`. No code has been changed yet.
+Audited on 2026-12-20 against `main` @ `6254bb3`, before any code changed. The status of each item is in the next section.
 
 Severity: **High** = breaks something for many visitors, or breaks one of the hard rules (made-up facts, spec guardrails). **Medium** = noticeably wrong for one group of visitors (phone, Arabic, keyboard, screen reader). **Low** = polish.
 
 Line numbers point at the current `main`.
+
+---
+
+## Status after the fixes (branch `claude/intelligent-tesla-3btz28`, 2026-12-20)
+
+The tables below are the original audit, unchanged. This is where each item stands now.
+
+**Fixed**
+- Bugs: B1–B15 (B10 and B11: submenus and arrow keys in the right-click menu; B15: GitHub is only called when its data is on screen)
+- Mobile: M1, M2, M3
+- Arabic/RTL: R1–R10 (every app, the palette, menus, the boot screen and the spider now speak Arabic)
+- Accessibility: A1–A8. axe-core (WCAG 2.1 AA) reports 0 violations on the shell and all 16 apps, in both themes and both languages, on desktop and phone
+- Performance: P1–P4
+- Content: C1–C4, C8–C10. C6 in part: the generic "More on GitHub" link is gone, and every case study now has photo, demo and "what I learned" slots that stay hidden until filled
+- SEO: S1–S3
+- Visual: V4; V2 in part (the speech-bubble tail follows the bubble, and the reboot button has an Arabic label); V1 in part (Resume.exe and Explorer use pixel icons)
+
+**Still open** (all Low)
+- B16: z-index still runs 100 + stack order; works, but isn't the spec map
+- M4, M5 (on-screen keyboard: needs a real phone), M6, M7
+- P5/V5: three "16×9" wallpapers are really 768×1376 portrait images
+- P6: the custom cursor still sets state on every mouse move
+- P7: no `browserslist`, so about 11 KiB of legacy polyfills ship
+- S4: no apple-touch-icon or web manifest
+- V1: emoji left in Minesweeper's face button, Lab.exe, GitHub and the terminal's ASCII art
+- V2: the shutdown screen still uses #FF9F43 on black
+- V3: desktop icons and the spider still use a dotted lavender focus outline; everything else uses the spidey ring with a halo
+- C5, C6, C7: need content from you (section 11)
+- Breadboard.exe: in this GPU-less container, WebGL runs on SwiftShader. Please check it once on a real phone and laptop
+
+**Numbers now** (same method as section 0: local production build with gzip, Lighthouse 12.8 mobile, 3 runs)
+
+| Page | Performance | Accessibility | Best Practices | SEO | Before |
+| --- | --- | --- | --- | --- | --- |
+| `/` first visit (boot plays) | 88–89 | 100 | 100 | 100 | 68–70 / 100 / 96 / 100 |
+| `/?skipboot` | 96–97 | 100 | 100 | 100 | 81–82 / 100 / 96 / 100 |
+| `/resume/` | 98–99 | 100 | 100 | 100 | 90 / 100 / 100 / 100 |
+
+First-load JS for `/`: **175 kB** (was 234 kB; budget 180 kB). `/resume`: 96.7 kB. The first-visit LCP (3.4 s) is mostly the boot screen, which is there on purpose.
 
 ---
 
@@ -192,12 +231,14 @@ High-DPI: I only checked at 1× here. The spider and icons use `image-rendering:
 
 ## 11. TODOs that need content from you
 
-- [ ] Current study year (M1 or M2?) and expected graduation date (C2)
-- [ ] Club presidency: one year (2025–2026) or two years? (C4)
-- [ ] Do you still teach at CLS Bouira? (C4)
-- [ ] Smart Irrigation: does the model predict plant type, soil class, or both? Robot cars: did you use PID control? (C4)
+- [x] Current study year: Master 2, graduating summer 2027 (C2)
+- [x] Club presidency: since 2024, ongoing, third year (C4)
+- [x] CLS Bouira: no longer teaching there (2024–2025) (C4)
+- [x] Smart Irrigation predicts the plant type; the robot cars used PID control (C4)
 - [ ] LinkedIn URL (C5)
 - [ ] Per project: GitHub repo / demo links, photos, a short video or GIF, and "what I learned" (C6). Can I link this repo (`adam-os`) from "Agentic Dev Team"?
+- [ ] Driver assistant (`car-assist`): the "Why", where it stands now, photos or a clip, lessons, a repo link, and the real harsh-braking / sharp-turn thresholds (Car.exe uses 0.4 g as a demo value)
 - [ ] Lab.exe build video (`public/lab/demo.mp4`) (C9)
+- [ ] New PDF résumés: the files still say Master 1, "2025 — 2026" for the club, "Led the club for two years" and "I teach kids". The site's text is already updated
 - [ ] Optional: your own rewrite of the two generic About lines (C7)
-- [ ] Decisions D1–D6
+- [ ] Decisions D1–D6 (left as they are until you decide)
