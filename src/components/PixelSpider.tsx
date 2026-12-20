@@ -948,6 +948,19 @@ export const PixelSpider: React.FC = () => {
         setMood(t, animMs(t) + 300);
         break;
       }
+      case 'goto': {
+        if (c.at === undefined) break;
+        wake();
+        const e = E.current;
+        const { vw, floorY } = metrics();
+        const x = clamp(c.at - geo.current.cx, 0, vw - geo.current.size);
+        e.nextActionAt = Date.now() + 12_000; // stay by it while the visitor reads
+        // Close by: walk over and wave. Far: swing there on a web so he arrives while the step is up.
+        const near = Math.abs(x - mx.get()) < 260;
+        if (near && e.surface.kind === 'floor' && (e.mode === 'stand' || e.mode === 'walk')) walkTo(x, { run: true, then: () => setMood('wave', 2200) });
+        else travelTo(x, floorY, { kind: 'floor' }, { arc: 180 });
+        break;
+      }
       case 'hide':
         updateSettings({ mascot: false });
         break;
@@ -955,7 +968,7 @@ export const PixelSpider: React.FC = () => {
         updateSettings({ mascot: true });
         break;
     }
-  }, [animMs, goHome, hop, mascot.command, metrics, mx, my, pet, say, setMood, shootWebAt, travelTo, updateSettings, wake]);
+  }, [animMs, goHome, hop, mascot.command, metrics, mx, my, pet, say, setMood, shootWebAt, travelTo, updateSettings, wake, walkTo]);
 
   // Keep the bubble side in sync with where the spider ends up.
   useEffect(() => {

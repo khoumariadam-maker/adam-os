@@ -22,7 +22,9 @@ export const wallpaperName = (w: WallpaperName, lang: 'en' | 'ar') => WALLPAPER_
 // Things other apps can ask the spider to *do* (not just look like).
 export type MascotCommand =
   | 'pet' | 'dance' | 'nap' | 'hop' | 'wave' | 'home' | 'swing' | 'hide' | 'show'
-  | 'sit' | 'web' | 'thumbs' | 'laugh' | 'trick';
+  | 'sit' | 'web' | 'thumbs' | 'laugh' | 'trick'
+  // Walk to the point under x (px from the left), e.g. next to what the tour is showing.
+  | 'goto';
 
 interface MascotContextType {
   frame: SpiderFrame;
@@ -39,8 +41,8 @@ interface MascotContextType {
   notifyWindowEvent: (type: 'open' | 'close' | 'minimize', windowTitle?: string) => void;
   changeWallpaper: (name: WallpaperName) => void;
   // Latest command for the spider; `id` changes on every send so repeats still fire.
-  command: { type: MascotCommand; id: number } | null;
-  sendCommand: (type: MascotCommand) => void;
+  command: { type: MascotCommand; id: number; at?: number } | null;
+  sendCommand: (type: MascotCommand, at?: number) => void;
 }
 
 const WALLPAPER_KEY = 'adam_os_wallpaper';
@@ -72,7 +74,7 @@ export const MascotProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [speech]);
   const [isSwinging, setIsSwinging] = useState<boolean>(false);
   const [activeWallpaper, setActiveWallpaper] = useState<WallpaperName>('night-city');
-  const [command, setCommand] = useState<{ type: MascotCommand; id: number } | null>(null);
+  const [command, setCommand] = useState<MascotContextType['command']>(null);
   const tipIndex = useRef(0);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -118,7 +120,7 @@ export const MascotProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     react(tip.frame, tip.text[langRef.current], tip.frame === 'sleeping' ? 2500 : 1800);
   }, [playSwing, playDownloadFanfare, playClick, react]);
 
-  const sendCommand = useCallback((type: MascotCommand) => setCommand({ type, id: Date.now() + Math.random() }), []);
+  const sendCommand = useCallback((type: MascotCommand, at?: number) => setCommand({ type, id: Date.now() + Math.random(), at }), []);
 
   const notifyWindowEvent = useCallback(
     (type: 'open' | 'close' | 'minimize', windowTitle?: string) => {
