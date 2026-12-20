@@ -34,9 +34,16 @@ const PAGE_CSS = `
   .resume-root { position: static !important; overflow: visible !important; height: auto !important; background: #fff !important; color: #000 !important; }
   .resume-root * { color: #000 !important; background: transparent !important; border-color: #999 !important; box-shadow: none !important; }
   .resume-root .no-print { display: none !important; }
-  .resume-root section, .resume-root article { break-inside: avoid; }
-  .resume-root main { padding: 0 !important; max-width: none !important; }
-  @page { margin: 14mm; }
+  .resume-root .print-only { display: list-item !important; }
+  /* Sections may split across pages (keeping them whole left page 1 half empty); entries and headings may not. */
+  .resume-root article, .resume-root li { break-inside: avoid; }
+  .resume-root h2 { break-after: avoid; margin-bottom: 6px !important; padding-bottom: 3px !important; font-size: 8pt !important; }
+  .resume-root main { padding: 0 !important; max-width: none !important; font-size: 9.5pt !important; line-height: 1.4 !important; }
+  .resume-root header, .resume-root section { margin-bottom: 12px !important; }
+  .resume-root h1 { font-size: 20pt !important; }
+  .resume-root ul[aria-label='Tags'] { margin-top: 3px !important; }
+  .resume-root ul[aria-label='Tags'] li { font-size: 7pt !important; padding: 0 4px !important; }
+  @page { margin: 12mm 14mm; }
 }
 `;
 
@@ -104,6 +111,8 @@ export default function ResumePage() {
                 </a>
               </li>
             )}
+            {/* On paper the links can't be clicked, so print the portfolio address too. */}
+            <li className="print-only hidden">{PROFILE.siteUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')}</li>
           </ul>
 
           <div className="no-print mt-6 flex flex-wrap gap-2">
