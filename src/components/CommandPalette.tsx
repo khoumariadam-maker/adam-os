@@ -86,12 +86,24 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onOpenChange]);
 
+  // Focus the input on open; on close, give focus back to where it was unless a command moved it.
+  const openerRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (open) {
+      openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setQuery('');
       setCursor(0);
       requestAnimationFrame(() => inputRef.current?.focus());
+      return;
     }
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (!opener) return;
+    const id = requestAnimationFrame(() => {
+      const lost = !document.activeElement || document.activeElement === document.body;
+      if (lost && opener.isConnected) opener.focus();
+    });
+    return () => cancelAnimationFrame(id);
   }, [open]);
 
   const commands = useMemo<Command[]>(() => {
@@ -194,6 +206,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
     } else if (e.key === 'Escape') {
       e.preventDefault();
       onOpenChange(false);
+    } else if (e.key === 'Tab') {
+      // The input is the dialog's only tab stop (results are picked with the arrows), so Tab stays here.
+      e.preventDefault();
     }
   };
 
