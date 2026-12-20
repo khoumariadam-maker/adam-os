@@ -1,6 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { LazyMotion } from 'framer-motion';
+
+// Animation features load in their own chunk; components use the light `m` element (imported as `motion`).
+const loadMotionFeatures = () => import('@/lib/motion-features').then((mod) => mod.default);
 import { LanguageProvider } from '@/context/LanguageContext';
 import { SoundProvider } from '@/context/SoundContext';
 import { WindowManagerProvider } from '@/context/WindowManagerContext';
@@ -47,16 +51,18 @@ export default function Home() {
   if (initialBoot === null) return <div className="fixed inset-0 bg-base" />;
 
   return (
-    <LanguageProvider>
-      <SoundProvider>
-        <SettingsProvider>
-          <WindowManagerProvider>
-            <MascotProvider>
-              <Shell initialBoot={initialBoot} />
-            </MascotProvider>
-          </WindowManagerProvider>
-        </SettingsProvider>
-      </SoundProvider>
-    </LanguageProvider>
+    <LazyMotion features={loadMotionFeatures} strict>
+      <LanguageProvider>
+        <SoundProvider>
+          <SettingsProvider>
+            <WindowManagerProvider>
+              <MascotProvider>
+                <Shell initialBoot={initialBoot} />
+              </MascotProvider>
+            </WindowManagerProvider>
+          </SettingsProvider>
+        </SoundProvider>
+      </LanguageProvider>
+    </LazyMotion>
   );
 }

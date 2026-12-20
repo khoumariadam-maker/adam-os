@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { PixelIcon } from '@/components/PixelIcon';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { m as motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useWindowManager, WindowId, TASKBAR_HEIGHT, clampPosition } from '@/context/WindowManagerContext';
 import { useSound } from '@/context/SoundContext';
 import { useMascot } from '@/context/MascotContext';

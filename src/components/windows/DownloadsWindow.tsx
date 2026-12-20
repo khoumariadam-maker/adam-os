@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { m as motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Window } from '../Window';
 import { PixelIcon } from '@/components/PixelIcon';
 import { useLanguage } from '@/context/LanguageContext';

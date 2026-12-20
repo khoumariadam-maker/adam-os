@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m as motion, useReducedMotion } from 'framer-motion';
 import { Window } from '../Window';
 import { PixelIcon } from '@/components/PixelIcon';
 import type { SpiderFrame } from '@/components/mascot/anims';

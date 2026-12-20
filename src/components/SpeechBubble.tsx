@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { PixelIcon } from '@/components/PixelIcon';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m as motion, useReducedMotion } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
 
 interface SpeechBubbleProps {

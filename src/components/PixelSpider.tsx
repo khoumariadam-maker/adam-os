@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { animate, AnimatePresence, m as motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import type { AnimationPlaybackControls } from 'framer-motion';
 import { SpeechBubble } from './SpeechBubble';
 import { SpiderSprite, spriteKeyframes } from './mascot/SpiderSprite';
