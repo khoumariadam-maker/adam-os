@@ -28,10 +28,10 @@ const Cover: React.FC<{ project: Project; title: string }> = ({ project, title }
       aria-hidden="true"
     >
       <PixelIcon name={project.icon} size={64} className="drop-shadow-[3px_3px_0_rgba(0,0,0,0.6)]" />
-      <p className="font-mono text-[11px] leading-relaxed min-w-0" style={{ color: project.accent }}>
+      <p className="font-mono text-[11px] leading-relaxed min-w-0 text-lavender">
         {project.stack.join(' · ')}
       </p>
-      <span className="absolute bottom-1.5 end-2 font-mono text-[9px] text-slate/60">{project.id}.exe</span>
+      <span className="absolute bottom-1.5 end-2 font-mono text-[9px] text-lavender">{project.id}.exe</span>
     </div>
   );
 
@@ -56,7 +56,7 @@ export const ProjectsWindow: React.FC = () => {
           aria-label={ui.list}
           className="md:w-56 shrink-0 bg-panel2 border-b-2 md:border-b-0 md:border-e-2 border-slate/50 p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto"
         >
-          <p className="hidden md:block px-1 pb-1 font-pixel text-[9px] uppercase tracking-widest text-lavender/70">
+          <p className="hidden md:block px-1 pb-1 font-pixel text-[9px] uppercase tracking-widest text-lavender">
             {PROJECTS.length} {ui.count}
           </p>
           {PROJECTS.map((p) => {
@@ -86,8 +86,8 @@ export const ProjectsWindow: React.FC = () => {
 
           <header className="space-y-1.5">
             <span
-              className="inline-block font-pixel text-[9px] uppercase tracking-wider px-1.5 py-0.5 border"
-              style={{ color: project.accent, borderColor: `${project.accent}88` }}
+              className="inline-block font-pixel text-[10px] uppercase tracking-wider px-1.5 py-0.5 border text-text"
+              style={{ borderColor: project.accent, boxShadow: `inset 3px 0 0 ${project.accent}` }}
             >
               {project.kind[lang]}
             </span>

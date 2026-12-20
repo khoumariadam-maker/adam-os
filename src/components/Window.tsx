@@ -257,7 +257,7 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
                 <PixelIcon name="close" />
               </button>
             </header>
-            <div className={`flex-1 overflow-y-auto overscroll-contain bg-panel text-textDim font-body ${flush ? '' : 'p-4'}`}>
+            <div tabIndex={0} className={`flex-1 overflow-y-auto overscroll-contain bg-panel text-textDim font-body ${flush ? '' : 'p-4'}`}>
               {children}
             </div>
           </motion.section>
@@ -367,7 +367,8 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
               </div>
             </header>
 
-            <div className={`flex-1 overflow-auto bg-panel text-textDim font-body ${flush ? '' : 'p-4'}`}>
+            {/* Focusable so keyboard users can scroll text-only windows (axe: scrollable-region-focusable). */}
+            <div tabIndex={0} className={`flex-1 overflow-auto bg-panel text-textDim font-body ${flush ? '' : 'p-4'}`}>
               {children}
             </div>
 

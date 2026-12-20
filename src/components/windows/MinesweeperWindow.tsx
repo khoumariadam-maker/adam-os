@@ -467,53 +467,59 @@ export const MinesweeperWindow: React.FC = () => {
               className="win9x-box-recessed inline-grid p-[3px] mx-auto"
               style={{ gridTemplateColumns: `repeat(${cfg.w}, ${cellSize}px)`, touchAction: 'manipulation' }}
             >
-              {board.map((c, i) => {
-                const shown = c.revealed;
-                const wrongFlag = status === 'lost' && c.flagged && !c.mine;
-                let content: React.ReactNode = null;
-                const over = status === 'won' || status === 'lost';
-                if (wrongFlag) content = <span className="text-red font-bold">✕</span>;
-                else if (c.flagged) content = <Flag size={coarse ? 18 : 15} />;
-                else if (shown && c.mine) content = <span aria-hidden>🕷</span>;
-                else if (shown && c.adj > 0)
-                  content = (
-                    <span className="font-mono font-bold" style={{ color: NUMBER_COLORS[c.adj], fontWeight: 800 }}>
-                      {c.adj}
-                    </span>
-                  );
-                return (
-                  <button
-                    key={i}
-                    ref={(el) => {
-                      cellRefs.current[i] = el;
-                    }}
-                    role="gridcell"
-                    tabIndex={i === cursor ? 0 : -1}
-                    aria-label={cellLabel(c, i)}
-                    onClick={() => onCellClick(i)}
-                    onContextMenu={(e) => onCellContextMenu(e, i)}
-                    onPointerDown={(e) => onCellPointerDown(e, i)}
-                    onPointerUp={onCellPointerEnd}
-                    onPointerLeave={onCellPointerEnd}
-                    onPointerCancel={onCellPointerEnd}
-                    onFocus={() => setCursor(i)}
-                    style={{ width: cellSize, height: cellSize, fontSize: coarse ? 15 : 13, WebkitTouchCallout: 'none' }}
-                    className={`flex items-center justify-center leading-none focus-visible:outline-offset-[-2px] ${
-                      shown
-                        ? // Opened: flat, sunken grid
-                          `border border-slate/40 ${c.exploded ? 'bg-red' : 'bg-panel'}`
-                        : // Unopened: raised 2px bevel
-                          `bg-panel2 border-2 border-t-hilite border-l-hilite border-b-shade border-r-shade ${
-                            over || c.flagged
-                              ? ''
-                              : 'active:bg-panel active:border-t-shade active:border-l-shade active:border-b-hilite active:border-r-hilite'
-                          }`
-                    }`}
-                  >
-                    {content}
-                  </button>
-                );
-              })}
+              {/* Rows use display:contents so the CSS grid still lays out the cells directly. */}
+              {Array.from({ length: cfg.h }, (_, row) => (
+                <div key={row} role="row" className="contents">
+                  {board.slice(row * cfg.w, (row + 1) * cfg.w).map((c, col) => {
+      const i = row * cfg.w + col;
+                    const shown = c.revealed;
+                    const wrongFlag = status === 'lost' && c.flagged && !c.mine;
+                    let content: React.ReactNode = null;
+                    const over = status === 'won' || status === 'lost';
+                    if (wrongFlag) content = <span className="text-red font-bold">✕</span>;
+                    else if (c.flagged) content = <Flag size={coarse ? 18 : 15} />;
+                    else if (shown && c.mine) content = <span aria-hidden>🕷</span>;
+                    else if (shown && c.adj > 0)
+                      content = (
+                        <span className="font-mono font-bold" style={{ color: NUMBER_COLORS[c.adj], fontWeight: 800 }}>
+                          {c.adj}
+                        </span>
+                      );
+                    return (
+                      <button
+                        key={i}
+                        ref={(el) => {
+                          cellRefs.current[i] = el;
+                        }}
+                        role="gridcell"
+                        tabIndex={i === cursor ? 0 : -1}
+                        aria-label={cellLabel(c, i)}
+                        onClick={() => onCellClick(i)}
+                        onContextMenu={(e) => onCellContextMenu(e, i)}
+                        onPointerDown={(e) => onCellPointerDown(e, i)}
+                        onPointerUp={onCellPointerEnd}
+                        onPointerLeave={onCellPointerEnd}
+                        onPointerCancel={onCellPointerEnd}
+                        onFocus={() => setCursor(i)}
+                        style={{ width: cellSize, height: cellSize, fontSize: coarse ? 15 : 13, WebkitTouchCallout: 'none' }}
+                        className={`flex items-center justify-center leading-none focus-visible:outline-offset-[-2px] focus-visible:!shadow-[inset_0_0_0_4px_rgb(var(--c-focus-halo))] ${
+                          shown
+                            ? // Opened: flat, sunken grid
+                              `border border-slate/40 ${c.exploded ? 'bg-red' : 'bg-panel'}`
+                            : // Unopened: raised 2px bevel
+                              `bg-panel2 border-2 border-t-hilite border-l-hilite border-b-shade border-r-shade ${
+                                over || c.flagged
+                                  ? ''
+                                  : 'active:bg-panel active:border-t-shade active:border-l-shade active:border-b-hilite active:border-r-hilite'
+                              }`
+                        }`}
+                      >
+                        {content}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           </div>
         </div>

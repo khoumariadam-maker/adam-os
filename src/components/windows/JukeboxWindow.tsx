@@ -79,7 +79,8 @@ export const JukeboxWindow: React.FC = () => {
 
         {/* Cassette deck display */}
         <div className="win9x-box-recessed p-4 bg-base text-center space-y-2 border-2 border-spidey" aria-live="polite">
-          <p className="font-pixel text-xs text-green animate-pulse">
+          <p className="font-pixel text-xs text-green flex items-center justify-center gap-2">
+            {activeTrack && <span aria-hidden className="inline-block w-2 h-2 bg-green motion-safe:animate-pulse" />}
             {activeTrack ? `▶ ${ui.playing}: ${ui.tracks[activeTrack]}` : `‖ ${ui.standby}`}
           </p>
           <p className="flex flex-wrap justify-center gap-1 font-mono text-[10px] text-lavender uppercase">
