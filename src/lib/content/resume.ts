@@ -46,7 +46,7 @@ export const RESUME: Resume = {
   summary:
     'Embedded systems engineer in his final master year, building tiny computers that do smart things. ' +
     'Started with Arduino and sensors, grew into Raspberry Pi servers, AI agents, and full software systems. ' +
-    'Teaches kids robotics, leads a scientific club, and builds agentic AI workflows that automate entire development pipelines.',
+    'Taught kids robotics, leads a scientific club, and builds agentic AI workflows that automate entire development pipelines.',
 
   education: [
     {
@@ -54,17 +54,17 @@ export const RESUME: Resume = {
       school: 'Bouira University',
       period: '2024 — 2027',
       details:
-        'Currently in Master 1; Master 2 starts 2026/2027. Focus: embedded systems, IoT, hardware–software integration, AI on edge devices.',
+        'Final year (Master 2), graduating summer 2027. Focus: embedded systems, IoT, hardware–software integration, AI on edge devices.',
     },
   ],
 
   experience: [
     {
-      period: '2025 — 2026',
+      period: '2024 — Present',
       title: 'President',
       org: 'Scientific Club Afaq — Bouira University',
       bullets: [
-        'Led the club for two years.',
+        'Third year leading the club.',
         'Organized the Race Event Challenge: a 4-day program teaching participants with zero electronics background, then guiding them to build smart robotic cars controlled by mobile apps via ESP32.',
         'Designed the curriculum, ran the workshops and debugged 30+ projects in real time.',
         'Shipped the final robotics soccer (Rocket League) challenge.',
@@ -120,7 +120,7 @@ export const RESUME: Resume = {
       name: 'Race Challenge',
       summary: '4-day workshop + build: smart robotic cars controlled by mobile apps.',
       bullets: [
-        'Line-following (optical) mode and Rocket League-style soccer mode.',
+        'Line-following (optical, PID-controlled) mode and Rocket League-style soccer mode.',
         '30+ participants taken from zero to a working bot.',
       ],
       stack: ['ESP32', 'Bluetooth', 'Motor drivers', 'Mobile app'],

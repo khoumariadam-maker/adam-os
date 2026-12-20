@@ -80,13 +80,13 @@ export const PROJECTS: Project[] = [
       en: [
         'Designed the 4-day curriculum and ran every workshop.',
         'Smart cars on ESP32 + motor drivers, controlled from a mobile app over Bluetooth.',
-        'Two modes: optical line-following and Rocket League-style robot soccer.',
+        'Two modes: optical line-following with a PID controller, and Rocket League-style robot soccer.',
         'Debugged 30+ projects live during the event.',
       ],
       ar: [
         'تصميم منهج الأيام الأربعة وتنشيط كل الورشات.',
         'سيارات ذكية بـ ESP32 ومشغّلات محركات، يُتحكم فيها بتطبيق هاتف عبر البلوتوث.',
-        'وضعان: تتبع الخط بصرياً، وكرة قدم روبوتية على طريقة Rocket League.',
+        'وضعان: تتبع الخط بصرياً بمتحكم PID، وكرة قدم روبوتية على طريقة Rocket League.',
         'تصحيح أكثر من 30 مشروعاً مباشرة أثناء الحدث.',
       ],
     },
@@ -94,7 +94,7 @@ export const PROJECTS: Project[] = [
       en: '30+ participants went from zero to a working bot and finished with a live robot-soccer tournament.',
       ar: 'أكثر من 30 مشاركاً انتقلوا من الصفر إلى روبوت يعمل، واختُتم الحدث ببطولة كرة قدم روبوتية مباشرة.',
     },
-    stack: ['ESP32', 'Bluetooth', 'Motor drivers', 'Mobile app', 'Teaching'],
+    stack: ['ESP32', 'Bluetooth', 'Motor drivers', 'PID control', 'Mobile app', 'Teaching'],
     links: [],
   },
   {

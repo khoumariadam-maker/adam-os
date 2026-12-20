@@ -19,12 +19,12 @@ const TIMELINE: Array<{ period: string; title: L10n; org: L10n; text: L10n }> = 
     title: { en: "Master's in Embedded Systems", ar: 'ماستر في الأنظمة المدمجة' },
     org: { en: 'Bouira University', ar: 'جامعة البويرة' },
     text: {
-      en: 'Master 1 now, Master 2 in 2026/27. Embedded systems, IoT, hardware–software integration, AI on edge devices.',
-      ar: 'ماستر 1 حالياً، وماستر 2 في 2026/27. أنظمة مدمجة، إنترنت الأشياء، تكامل العتاد والبرمجيات، والذكاء الاصطناعي على الأجهزة الطرفية.',
+      en: 'Final year (Master 2), graduating summer 2027. Embedded systems, IoT, hardware–software integration, AI on edge devices.',
+      ar: 'السنة الأخيرة (ماستر 2)، التخرج صيف 2027. أنظمة مدمجة، إنترنت الأشياء، تكامل العتاد والبرمجيات، والذكاء الاصطناعي على الأجهزة الطرفية.',
     },
   },
   {
-    period: '2025 — 2026',
+    period: '2024 — now',
     title: { en: 'President', ar: 'رئيس' },
     org: { en: 'Scientific Club Afaq — Bouira University', ar: 'النادي العلمي آفاق — جامعة البويرة' },
     text: {
@@ -54,8 +54,8 @@ const TIMELINE: Array<{ period: string; title: L10n; org: L10n; text: L10n }> = 
 
 const FACTS: Array<{ k: L10n; v: L10n }> = [
   { k: { en: 'Based in', ar: 'المقر' }, v: { en: 'Bouira, Algeria', ar: 'البويرة، الجزائر' } },
-  { k: { en: 'Studying', ar: 'الدراسة' }, v: { en: 'M1 Embedded Systems', ar: 'ماستر 1 أنظمة مدمجة' } },
-  { k: { en: 'Graduating', ar: 'التخرج' }, v: { en: '2027', ar: '2027' } },
+  { k: { en: 'Studying', ar: 'الدراسة' }, v: { en: 'Master 2 Embedded Systems', ar: 'ماستر 2 أنظمة مدمجة' } },
+  { k: { en: 'Graduating', ar: 'التخرج' }, v: { en: 'Summer 2027', ar: 'صيف 2027' } },
   { k: { en: 'Languages', ar: 'اللغات' }, v: { en: 'Arabic · English · French', ar: 'العربية · الإنجليزية · الفرنسية' } },
 ];
 

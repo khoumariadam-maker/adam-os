@@ -20,14 +20,14 @@ const FILE_TREE: Record<string, FileItem[]> = {
       size: '2.4 KB',
       type: 'doc',
       path: 'C:\\home\\adam\\documents\\Bio_Summary.txt',
-      content: 'Khoumari Adam — Embedded Systems Engineer · Builds with AI.\nMaster in Embedded Systems, Bouira University (graduating 2027).\nPresident of Scientific Club Afaq (2025-2026).\nArduino & Robotics Instructor at CLS Bouira (2024-2025).',
+      content: 'Khoumari Adam — Embedded Systems Engineer · Builds with AI.\nMaster in Embedded Systems, Bouira University (final year, graduating summer 2027).\nPresident of Scientific Club Afaq (since 2024).\nArduino & Robotics Instructor at CLS Bouira (2024-2025).',
     },
     {
       name: 'Resume_EN.pdf',
       size: '264 KB',
       type: 'pdf',
       path: 'C:\\home\\adam\\documents\\Resume_EN.pdf',
-      content: 'Verified PDF Payload. Embedded systems, ESP32, Machine Learning soil classification, autonomous robotics bootcamps, Raspberry Pi servers.',
+      content: 'Verified PDF Payload. Embedded systems, ESP32, ML plant-type prediction, autonomous robotics bootcamps, Raspberry Pi servers.',
     },
   ],
   'C:\\home\\adam\\projects': [
@@ -36,7 +36,7 @@ const FILE_TREE: Record<string, FileItem[]> = {
       size: '8.1 KB',
       type: 'code',
       path: 'C:\\home\\adam\\projects\\Smart_Irrigation.cpp',
-      content: '// ESP32 Smart Irrigation System\n#include <WiFi.h>\n#include <FirebaseESP32.h>\n\nvoid setup() {\n  pinMode(SOIL_SENSOR_PIN, INPUT);\n  // ML Soil Moisture Classifier\n}',
+      content: '// ESP32 Smart Irrigation System\n#include <WiFi.h>\n#include <FirebaseESP32.h>\n\nvoid setup() {\n  pinMode(SOIL_SENSOR_PIN, INPUT);\n  // ML model predicts the plant type from sensor readings\n}',
     },
     {
       name: 'RocketLeague_Robotics.cpp',

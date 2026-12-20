@@ -26,8 +26,8 @@
     "title": "About.exe — Adam OS",
     "name": "Khoumari Adam",
     "role": "Embedded Systems Engineer · Builds with AI",
-    "p1": "I build hardware that thinks and software that feels alive. I'm in my Master 1 in Embedded Systems at Bouira University (graduating 2027), and in 2025–2026 I led the Scientific Club Afaq as president, running hands-on workshops and robotics challenges.",
-    "p2": "My weekends usually involve teaching robotics and Arduino to curious kids at CLS Bouira, configuring 24/7 home-lab Raspberry Pi AI agents, or tuning ESP32 motor drivers for miniature Rocket League soccer cars. If I'm not soldering a sensor array, I'm probably rewatching Spider-Man.",
+    "p1": "I build hardware that thinks and software that feels alive. I'm in the final year of my Master's in Embedded Systems at Bouira University (graduating summer 2027), and I'm in my third year as president of the Scientific Club Afaq, running hands-on workshops and robotics challenges.",
+    "p2": "My weekends usually involve configuring 24/7 home-lab Raspberry Pi AI agents or tuning PID loops on ESP32 motor drivers for miniature Rocket League soccer cars. In 2024–2025 I taught robotics and Arduino to curious kids at CLS Bouira. If I'm not soldering a sensor array, I'm probably rewatching Spider-Man.",
     "p3": "I like clean code, tactile retro interfaces, and building real tools that solve actual problems. Have a look around — double-click anything."
   },
   "projects": {
@@ -97,7 +97,7 @@
     "cv": "Résumé",
     "web": "Web CV",
     "email": "Email",
-    "status": "M1 Embedded Systems · Bouira University · graduating 2027"
+    "status": "Master 2 Embedded Systems · Bouira University · graduating summer 2027"
   },
   "palette": {
     "placeholder": "Type an app or action…",
