@@ -109,10 +109,10 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* Sets lang/dir before first paint so Arabic visitors don't see an English, left-to-right flash.
-            Mirrors LanguageContext: saved choice first, then the browser language. /resume stays English. */}
+            Mirrors LanguageContext (saved choice, then browser language) and the saved theme. /resume stays English and dark. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(location.pathname.indexOf('/resume')<0){var l=localStorage.getItem('adam_os_lang');if(l!=='en'&&l!=='ar')l=(navigator.language||'').indexOf('ar')===0?'ar':'en';if(l==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl'}}}catch(e){}`,
+            __html: `try{if(location.pathname.indexOf('/resume')<0){var l=localStorage.getItem('adam_os_lang');if(l!=='en'&&l!=='ar')l=(navigator.language||'').indexOf('ar')===0?'ar':'en';if(l==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl'}var s=JSON.parse(localStorage.getItem('adam_os_settings')||'{}');if(s&&s.theme==='classic')document.documentElement.dataset.theme='classic'}}catch(e){}`,
           }}
         />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: personJson }} />

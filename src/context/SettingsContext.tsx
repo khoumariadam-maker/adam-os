@@ -26,11 +26,9 @@ interface SettingsContextType {
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [settings, setSettings] = useState<Settings>(DEFAULTS);
-
-  useEffect(() => {
-    setSettings({ ...DEFAULTS, ...readJSON<Partial<Settings>>(KEY, {}) });
-  }, []);
+  // Lazy init (client-only provider): saved settings apply on the first frame, so a classic-theme
+  // visitor no longer sees one dark frame before the desktop turns teal.
+  const [settings, setSettings] = useState<Settings>(() => ({ ...DEFAULTS, ...readJSON<Partial<Settings>>(KEY, {}) }));
 
   useEffect(() => {
     document.documentElement.style.setProperty('--scanline-opacity', String(settings.scanlines / 100));

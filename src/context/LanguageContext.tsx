@@ -20,20 +20,18 @@ const dictionaries: Record<Language, Dictionary> = {
   ar: ar as unknown as Dictionary,
 };
 
+function initialLanguage(): Language {
+  const saved = readStorage('adam_os_lang');
+  if (saved === 'en' || saved === 'ar') return saved;
+  return typeof navigator !== 'undefined' && navigator.language.startsWith('ar') ? 'ar' : 'en';
+}
+
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [lang, setLang] = useState<Language>('en');
-
-  useEffect(() => {
-    const saved = readStorage('adam_os_lang');
-    if (saved === 'en' || saved === 'ar') {
-      setLang(saved);
-    } else {
-      const browserLang = navigator.language.startsWith('ar') ? 'ar' : 'en';
-      setLang(browserLang);
-    }
-  }, []);
+  // Lazy init: the providers mount only on the client (page.tsx waits for its mount effect), so reading
+  // storage here is safe and the first frame is already in the right language (no English/LTR flash).
+  const [lang, setLang] = useState<Language>(initialLanguage);
 
   const toggleLanguage = () => {
     const nextLang = lang === 'en' ? 'ar' : 'en';
