@@ -42,7 +42,7 @@ export const HireCard: React.FC<{ variant: 'desktop' | 'mobile' }> = ({ variant 
 
   if (variant === 'mobile') {
     return (
-      <section className="m-3 mb-2 win9x-box-raised p-3 space-y-3" aria-label="About Khoumari Adam">
+      <section className="m-3 mb-2 win9x-box-raised p-3 space-y-3" aria-label={t.a11y.aboutAdam}>
         <div className="flex items-center gap-3">
           <img src={asset('/mascot/idle-01.png')} alt="" className="w-14 h-14 bg-panel2 border border-slate" />
           <div className="min-w-0">
@@ -61,7 +61,7 @@ export const HireCard: React.FC<{ variant: 'desktop' | 'mobile' }> = ({ variant 
       onPointerDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.stopPropagation()}
       className="w-60 win9x-box-raised"
-      aria-label="Hiring shortcut"
+      aria-label={t.a11y.hiring}
     >
       <div className="title-bar-active px-2 py-1 font-pixel text-[11px] flex items-center gap-1.5">
         <span className="w-2 h-2 bg-green rounded-full animate-pulse" /> {t.hire.title}

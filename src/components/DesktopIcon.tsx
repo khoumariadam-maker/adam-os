@@ -3,6 +3,7 @@
 import React, { useRef } from 'react';
 import { WindowId } from '@/lib/apps';
 import { asset } from '@/lib/asset';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface DesktopIconProps {
   id: WindowId;
@@ -18,11 +19,12 @@ interface DesktopIconProps {
 export const DesktopIcon: React.FC<DesktopIconProps> = ({ id, label, iconSrc, isSelected, onSelect, onOpen, tapToOpen = false }) => {
   // iOS Safari reports taps as mouse clicks (WebKit bug 282988), so remember the pointer from pointerdown.
   const lastPointer = useRef<string>('mouse');
+  const { t } = useLanguage();
   return (
     <button
       type="button"
       data-icon-id={id}
-      aria-label={`Open ${label}`}
+      aria-label={t.a11y.openApp.replace('{app}', label)}
       title={label}
       onPointerDown={(e) => {
         e.stopPropagation();

@@ -75,7 +75,7 @@ export const BootSequence: React.FC<BootSequenceProps> = ({ onComplete }) => {
       className="theme-dark fixed inset-0 z-[9999] bg-black select-none cursor-pointer"
       onClick={finish}
       role="dialog"
-      aria-label="Adam OS is starting. Press Escape to skip."
+      aria-label={t.a11y.booting}
     >
       <AnimatePresence mode="wait">
         {phase === 'bios' ? (

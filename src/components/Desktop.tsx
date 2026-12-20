@@ -126,7 +126,7 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
               setIsShutdown(false);
               onReboot?.();
             }}
-            aria-label="Reboot system"
+            aria-label={t.a11y.reboot}
             className="win9x-button win9x-button-spidey px-4 py-2 font-pixel text-xs text-text"
           >
             {t.shutdown.reboot}

@@ -54,7 +54,7 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
 
     return (
       <nav
-        aria-label="Main"
+        aria-label={t.a11y.mainNav}
         className="fixed bottom-0 inset-x-0 z-[600] h-14 bg-panel2 border-t-2 border-slate flex items-stretch pb-[env(safe-area-inset-bottom)]"
       >
         {navItems.map((item) => {
@@ -83,7 +83,7 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
         })}
         <button
           onClick={toggleLanguage}
-          aria-label="Toggle language"
+          aria-label={t.a11y.switchLang}
           className="w-14 flex flex-col items-center justify-center gap-0.5 font-pixel text-[10px] text-yellow border-s border-slate/40"
         >
           <PixelIcon name="language" size={20} />
@@ -109,7 +109,8 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
             playClick();
             setIsStartOpen((prev) => !prev);
           }}
-          aria-label="Open Start menu"
+          aria-label={t.a11y.startButton}
+          data-start-button
           aria-expanded={isStartOpen}
           className={`win9x-button flex items-center gap-2 px-2.5 h-8 font-pixel text-xs ${isStartOpen ? 'taskbar-pressed' : ''}`}
         >
@@ -119,8 +120,8 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
 
         <button
           onClick={onOpenPalette}
-          aria-label="Search apps and actions (Ctrl+K)"
-          title="Search (Ctrl+K)"
+          aria-label={t.a11y.search}
+          title={t.a11y.searchTip}
           className="win9x-box-recessed h-8 px-2.5 w-44 xl:w-56 flex items-center gap-2 bg-base text-lavender/80 hover:text-text font-mono text-[11px]"
         >
           <PixelIcon name="search" />
@@ -140,7 +141,7 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
                 key={app.id}
                 data-task-id={app.id}
                 onClick={() => handleTabClick(app.id)}
-                aria-label={`${title}${win.isMinimized ? ' (minimized)' : ''}`}
+                aria-label={win.isMinimized ? `${title} ${t.a11y.minimized}` : title}
                 aria-pressed={isActive}
                 title={title}
                 className={`win9x-button flex items-center gap-1.5 px-2 h-8 font-pixel text-[11px] w-40 min-w-[90px] shrink ${
@@ -162,16 +163,16 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
         <div className="win9x-box-recessed h-8 flex items-center gap-1 px-1.5 bg-panel2">
           <button
             onClick={toggleLanguage}
-            aria-label={`Language: ${lang.toUpperCase()}. Click to switch.`}
-            title="Language"
+            aria-label={t.a11y.switchLang}
+            title={t.a11y.language}
             className="px-1.5 h-6 font-pixel text-[10px] text-lavender hover:text-text hover:bg-panel"
           >
             {lang.toUpperCase()}
           </button>
           <button
             onClick={toggleSound}
-            aria-label={isMuted ? 'Sound off. Click to turn on.' : 'Sound on. Click to mute.'}
-            title={isMuted ? 'Sound off' : 'Sound on'}
+            aria-label={isMuted ? t.a11y.soundOff : t.a11y.soundOn}
+            title={isMuted ? t.a11y.soundOffTip : t.a11y.soundOnTip}
             className="px-1 h-6 text-sm hover:bg-panel"
           >
             <PixelIcon name={isMuted ? 'sound-off' : 'sound-on'} />
@@ -180,7 +181,7 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
             className="font-mono text-[11px] text-text px-1.5 tabular-nums"
             title={now?.toLocaleDateString(lang === 'ar' ? 'ar-DZ' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
           >
-            {now ? now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
+            {now ? now.toLocaleTimeString(lang === 'ar' ? 'ar-DZ' : [], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
           </span>
         </div>
         <button
@@ -188,8 +189,8 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
             playClick();
             minimizeAll();
           }}
-          aria-label="Show desktop"
-          title="Show desktop"
+          aria-label={t.a11y.showDesktop}
+          title={t.a11y.showDesktop}
           className="w-2 h-8 border-s border-slate/60 hover:bg-spidey/40"
         />
       </div>

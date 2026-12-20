@@ -64,7 +64,8 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
   const isActive = activeWindowId === id;
   const isVisible = winState.isOpen && !winState.isMinimized;
   const titleId = `window-title-${id}`;
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
+  const a11y = t.a11y;
   const title = appTitle(id, lang);
 
   // Escape closes the focused window (but not while typing in a field).
@@ -240,9 +241,9 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
               <button
                 onClick={handleMinimize}
                 className="win9x-button h-10 px-3 flex items-center gap-1 font-pixel text-[11px]"
-                aria-label="Back to home screen"
+                aria-label={a11y.homeScreen}
               >
-                ‹ <span>Home</span>
+                <span aria-hidden="true">{lang === 'ar' ? '›' : '‹'}</span> <span>{a11y.home}</span>
               </button>
               <div className="flex items-center gap-2 min-w-0">
                 {iconImg}
@@ -251,7 +252,7 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
               <button
                 onClick={handleClose}
                 className="win9x-button bg-red text-text w-10 h-10 flex items-center justify-center text-base"
-                aria-label="Close window"
+                aria-label={a11y.close}
               >
                 <PixelIcon name="close" />
               </button>
@@ -342,24 +343,24 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
                 <button
                   onClick={handleMinimize}
                   className="win9x-button w-6 h-5 flex items-center justify-center font-pixel text-[10px] text-text"
-                  aria-label="Minimize window"
-                  title="Minimize"
+                  aria-label={a11y.minimize}
+                  title={a11y.minimizeTip}
                 >
                   <PixelIcon name="minimize" />
                 </button>
                 <button
                   onClick={handleMaximize}
                   className="win9x-button w-6 h-5 flex items-center justify-center font-pixel text-[10px] text-text"
-                  aria-label={maximized ? 'Restore window' : 'Maximize window'}
-                  title={maximized ? 'Restore' : 'Maximize'}
+                  aria-label={maximized ? a11y.restore : a11y.maximize}
+                  title={maximized ? a11y.restoreTip : a11y.maximizeTip}
                 >
                   <PixelIcon name={maximized ? 'restore' : 'maximize'} />
                 </button>
                 <button
                   onClick={handleClose}
                   className="win9x-button w-6 h-5 flex items-center justify-center font-pixel text-[10px] text-text hover:!bg-red"
-                  aria-label="Close window"
-                  title="Close (Esc)"
+                  aria-label={a11y.close}
+                  title={a11y.closeTip}
                 >
                   <PixelIcon name="close" />
                 </button>

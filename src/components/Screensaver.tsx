@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { asset } from '@/lib/asset';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface ScreensaverProps {
   enabled: boolean;
@@ -54,6 +55,7 @@ const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const Screensaver: React.FC<ScreensaverProps> = ({ enabled, idleMs = 90000 }) => {
+  const { t } = useLanguage();
   const [active, setActive] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mascotRef = useRef<HTMLImageElement>(null);
@@ -325,7 +327,7 @@ export const Screensaver: React.FC<ScreensaverProps> = ({ enabled, idleMs = 9000
       style={{ zIndex: 9500 }}
       role="dialog"
       aria-modal="true"
-      aria-label="Screensaver. Move the mouse or press any key to wake."
+      aria-label={t.a11y.screensaver}
     >
       <canvas ref={canvasRef} className="absolute inset-0 block" aria-hidden />
       {/* eslint-disable-next-line @next/next/no-img-element */}

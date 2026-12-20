@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { PixelIcon } from '@/components/PixelIcon';
 import { motion, useReducedMotion } from 'framer-motion';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface SpeechBubbleProps {
   text: string;
@@ -12,6 +13,7 @@ interface SpeechBubbleProps {
 }
 
 export const SpeechBubble: React.FC<SpeechBubbleProps> = ({ text, onDismiss, autoHideMs = 9000 }) => {
+  const { t } = useLanguage();
   const shouldReduceMotion = useReducedMotion();
   const [visibleChars, setVisibleChars] = useState<number>(0);
 
@@ -66,7 +68,7 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({ text, onDismiss, aut
               e.stopPropagation();
               onDismiss();
             }}
-            aria-label="Dismiss message"
+            aria-label={t.a11y.dismiss}
             className="text-lavender hover:text-text font-pixel text-[10px] -mt-1 -mr-1 w-6 h-6 shrink-0"
           >
             <PixelIcon name="close" />

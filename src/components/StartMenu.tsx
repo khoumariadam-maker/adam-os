@@ -31,7 +31,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({ isOpen, onClose, onShutdow
     menuRef.current?.querySelector<HTMLElement>('button, a')?.focus();
     const onPointer = (e: PointerEvent) => {
       const target = e.target as HTMLElement;
-      if (!menuRef.current?.contains(target) && !target.closest('[aria-label="Open Start menu"]')) onClose();
+      if (!menuRef.current?.contains(target) && !target.closest('[data-start-button]')) onClose();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -66,7 +66,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({ isOpen, onClose, onShutdow
     <div
       ref={menuRef}
       role="menu"
-      aria-label="Start menu"
+      aria-label={t.a11y.startMenu}
       onPointerDown={(e) => e.stopPropagation()}
       className="fixed bottom-10 start-1 z-[900] w-72 win9x-box-raised window-active-shadow flex"
     >
