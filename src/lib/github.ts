@@ -161,13 +161,18 @@ export const loadGitHub = async (user: string = GITHUB_USER, force = false): Pro
   return inflight;
 };
 
-/** React hook: cached GitHub data with loading / error states. */
-export const useGitHub = (user: string = GITHUB_USER) => {
+/**
+ * React hook: cached GitHub data with loading / error states.
+ * Pass `enabled = false` until the data is on screen, so visitors who never look at it
+ * (phones, closed window) make no requests to api.github.com.
+ */
+export const useGitHub = (user: string = GITHUB_USER, enabled = true) => {
   const [state, setState] = useState<GitHubState>({ status: 'loading' });
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
     let alive = true;
+    if (!enabled) return;
     if (!user) {
       setState({ status: 'error', kind: 'not_found' });
       return;
@@ -193,7 +198,7 @@ export const useGitHub = (user: string = GITHUB_USER) => {
     return () => {
       alive = false;
     };
-  }, [user, nonce]);
+  }, [user, nonce, enabled]);
 
   const retry = useCallback(() => setNonce((n) => n + 1), []);
   return { state, retry };
@@ -202,8 +207,19 @@ export const useGitHub = (user: string = GITHUB_USER) => {
 // ---------------------------------------------------------------------------
 // Derivations
 // ---------------------------------------------------------------------------
-export const timeAgo = (iso: string, now: number = Date.now()): string => {
+const arRelative = typeof Intl !== 'undefined' && 'RelativeTimeFormat' in Intl ? new Intl.RelativeTimeFormat('ar', { numeric: 'auto' }) : null;
+
+export const timeAgo = (iso: string, now: number = Date.now(), lang: 'en' | 'ar' = 'en'): string => {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  if (lang === 'ar' && arRelative) {
+    const steps: Array<[number, Intl.RelativeTimeFormatUnit]> = [[60, 'second'], [60, 'minute'], [24, 'hour'], [30, 'day'], [12, 'month']];
+    let v = s;
+    for (const [size, unit] of steps) {
+      if (v < size) return unit === 'second' ? 'الآن' : arRelative.format(-v, unit);
+      v = Math.round(v / size);
+    }
+    return arRelative.format(-v, 'year');
+  }
   if (s < 60) return 'just now';
   const m = Math.round(s / 60);
   if (m < 60) return `${m}m ago`;
