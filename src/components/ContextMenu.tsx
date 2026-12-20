@@ -6,7 +6,7 @@ import { useWindowManager } from '@/context/WindowManagerContext';
 import { useMascot, WALLPAPERS } from '@/context/MascotContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSound } from '@/context/SoundContext';
-import { APPS, WindowId } from '@/lib/apps';
+import { APPS, WindowId, appTitle } from '@/lib/apps';
 
 interface ContextMenuProps {
   x: number;
@@ -69,7 +69,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, onClose, onOpenP
           <div className={subClass}>
             {APPS.map((app) => (
               <button key={app.id} role="menuitem" onClick={openApp(app.id)} className={row}>
-                {app.title}
+                {appTitle(app.id, lang)}
               </button>
             ))}
           </div>

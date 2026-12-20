@@ -5,7 +5,7 @@ import { PixelIcon } from '@/components/PixelIcon';
 import { useWindowManager } from '@/context/WindowManagerContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSound } from '@/context/SoundContext';
-import { APPS, AppGroup, WindowId } from '@/lib/apps';
+import { APPS, AppGroup, WindowId, appTitle } from '@/lib/apps';
 import { PROFILE } from '@/lib/profile';
 import { asset } from '@/lib/asset';
 
@@ -91,7 +91,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({ isOpen, onClose, onShutdow
             {APPS.filter((a) => a.group === group.key).map((app) => (
               <button key={app.id} role="menuitem" onClick={() => handleOpen(app.id)} className={itemClass}>
                 <PixelIcon name={app.glyph} />
-                {app.title}
+                {appTitle(app.id, lang)}
               </button>
             ))}
           </div>

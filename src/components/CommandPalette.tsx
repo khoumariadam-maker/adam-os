@@ -8,7 +8,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useSound } from '@/context/SoundContext';
 import { useMascot, WALLPAPERS } from '@/context/MascotContext';
 import { useSettings } from '@/context/SettingsContext';
-import { APPS } from '@/lib/apps';
+import { APPS, appTitle } from '@/lib/apps';
 import type { IconName } from '@/lib/pixel-icons';
 import { PROFILE } from '@/lib/profile';
 import { asset } from '@/lib/asset';
@@ -69,11 +69,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
   const commands = useMemo<Command[]>(() => {
     const apps: Command[] = APPS.map((app) => ({
       id: `app-${app.id}`,
-      label: app.title,
+      label: appTitle(app.id, lang),
       hint: app.group,
       glyph: app.glyph,
       section: 'apps',
-      keywords: `${app.id} ${app.keywords}`,
+      keywords: `${app.id} ${app.title} ${app.titleAr} ${app.keywords}`,
       run: () => {
         playWindowOpen();
         openWindow(app.id);

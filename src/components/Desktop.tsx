@@ -29,7 +29,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useSound } from '@/context/SoundContext';
 import { useMascot } from '@/context/MascotContext';
 import { useSettings } from '@/context/SettingsContext';
-import { APPS, APP_BY_ID, WindowId } from '@/lib/apps';
+import { APPS, APP_BY_ID, WindowId, appTitle } from '@/lib/apps';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
 import { asset } from '@/lib/asset';
 
@@ -41,7 +41,7 @@ type Rect = { x: number; y: number; w: number; h: number };
 
 export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
   const { openWindow } = useWindowManager();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { playClick, playWindowOpen } = useSound();
   const mascot = useMascot();
   const { settings } = useSettings();
@@ -54,14 +54,6 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
   const [marquee, setMarquee] = useState<Rect | null>(null);
   const iconsRef = useRef<HTMLDivElement>(null);
 
-  const labels: Partial<Record<WindowId, string>> = {
-    about: t.desktop.about,
-    projects: t.desktop.projects,
-    skills: t.desktop.skills,
-    terminal: t.desktop.terminal,
-    downloads: t.desktop.downloads,
-    contact: t.desktop.contact,
-  };
   // Phones get every app on the home screen; the desktop keeps the clutter down.
   const desktopApps = APPS.filter((a) => isMobile || a.onDesktop);
 
@@ -195,7 +187,7 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
           <DesktopIcon
             key={app.id}
             id={app.id}
-            label={(labels[app.id] ?? app.title).replace(/\.exe$/, '')}
+            label={appTitle(app.id, lang).replace(/\.exe$/, '')}
             iconSrc={app.icon}
             isSelected={selected.has(app.id)}
             onSelect={handleSelect}

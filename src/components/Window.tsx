@@ -7,7 +7,8 @@ import { useWindowManager, WindowId, TASKBAR_HEIGHT, clampPosition } from '@/con
 import { useSound } from '@/context/SoundContext';
 import { useMascot } from '@/context/MascotContext';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
-import { APP_BY_ID } from '@/lib/apps';
+import { APP_BY_ID, appTitle } from '@/lib/apps';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface WindowProps {
   id: WindowId;
@@ -63,6 +64,8 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
   const isActive = activeWindowId === id;
   const isVisible = winState.isOpen && !winState.isMinimized;
   const titleId = `window-title-${id}`;
+  const { lang } = useLanguage();
+  const title = appTitle(id, lang);
 
   // Escape closes the focused window (but not while typing in a field).
   useEffect(() => {
@@ -243,7 +246,7 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
               </button>
               <div className="flex items-center gap-2 min-w-0">
                 {iconImg}
-                <h2 id={titleId} className="font-pixel text-xs truncate">{winState.title}</h2>
+                <h2 id={titleId} className="font-pixel text-xs truncate">{title}</h2>
               </div>
               <button
                 onClick={handleClose}
@@ -331,7 +334,7 @@ export const Window: React.FC<WindowProps> = ({ id, children, flush = false }) =
               <div className="flex items-center gap-2 overflow-hidden">
                 {iconImg}
                 <h2 id={titleId} className="font-pixel text-xs truncate tracking-wide">
-                  {winState.title}
+                  {title}
                 </h2>
               </div>
 

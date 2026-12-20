@@ -6,7 +6,7 @@ import { useWindowManager } from '@/context/WindowManagerContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSound } from '@/context/SoundContext';
 import { StartMenu } from './StartMenu';
-import { APPS, WindowId } from '@/lib/apps';
+import { APPS, WindowId, appTitle } from '@/lib/apps';
 import type { IconName } from '@/lib/pixel-icons';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
 import { asset } from '@/lib/asset';
@@ -134,14 +134,15 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
           {openApps.map((app) => {
             const win = windows[app.id];
             const isActive = activeWindowId === app.id && !win.isMinimized;
+            const title = appTitle(app.id, lang);
             return (
               <button
                 key={app.id}
                 data-task-id={app.id}
                 onClick={() => handleTabClick(app.id)}
-                aria-label={`${win.title}${win.isMinimized ? ' (minimized)' : ''}`}
+                aria-label={`${title}${win.isMinimized ? ' (minimized)' : ''}`}
                 aria-pressed={isActive}
-                title={win.title}
+                title={title}
                 className={`win9x-button flex items-center gap-1.5 px-2 h-8 font-pixel text-[11px] w-40 min-w-[90px] shrink ${
                   isActive
                     ? 'taskbar-pressed text-text font-bold'
@@ -151,7 +152,7 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
                 }`}
               >
                 <PixelIcon name={app.glyph} className="shrink-0" />
-                <span className="truncate">{win.title}</span>
+                <span className="truncate">{title}</span>
               </button>
             );
           })}
