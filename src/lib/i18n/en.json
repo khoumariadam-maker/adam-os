@@ -47,7 +47,9 @@
     "message": "Message",
     "send": "Open in my email app",
     "send_hint": "No backend, no tracking — this opens your own email app with the message filled in.",
-    "note": "// reach out — i actually reply"
+    "note": "// reach out — i actually reply",
+    "default_subject": "Hello from Adam OS",
+    "mascot_send": "Opening your email app… Adam actually replies!"
   },
   "taskbar": {
     "start": "Start",

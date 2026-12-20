@@ -35,8 +35,8 @@ export const ContactWindow: React.FC = () => {
     e.preventDefault();
     playClick();
     const body = name ? `${message}\n\n— ${name}` : message;
-    const params = new URLSearchParams({ subject: subject || 'Hello from Adam OS', body });
-    mascot.react('waving', 'Opening your email app… Adam actually replies!', 2000);
+    const params = new URLSearchParams({ subject: subject || t.contact.default_subject, body });
+    mascot.react('waving', t.contact.mascot_send, 2000);
     window.location.href = `mailto:${PROFILE.email}?${params.toString().replace(/\+/g, '%20')}`;
   };
 

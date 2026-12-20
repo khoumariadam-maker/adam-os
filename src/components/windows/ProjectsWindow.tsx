@@ -11,8 +11,8 @@ import { PROFILE } from '@/lib/profile';
 import { asset } from '@/lib/asset';
 
 const UI = {
-  en: { problem: 'Why', built: 'What I built', result: 'Result', stack: 'Stack', openLab: 'Try it in Lab.exe', github: 'More on GitHub', count: 'projects' },
-  ar: { problem: 'لماذا', built: 'ما الذي بنيته', result: 'النتيجة', stack: 'التقنيات', openLab: 'جرّبه في Lab.exe', github: 'المزيد على GitHub', count: 'مشاريع' },
+  en: { problem: 'Why', built: 'What I built', result: 'Result', stack: 'Stack', openLab: 'Try it in Lab.exe', github: 'More on GitHub', count: 'projects', list: 'Projects' },
+  ar: { problem: 'لماذا', built: 'ما الذي بنيته', result: 'النتيجة', stack: 'التقنيات', openLab: 'جرّبه في Lab.exe', github: 'المزيد على GitHub', count: 'مشاريع', list: 'المشاريع' },
 };
 
 // Generated pixel "cover" used until a real photo is added for the project.
@@ -53,7 +53,7 @@ export const ProjectsWindow: React.FC = () => {
       <div className="flex flex-col md:flex-row h-full min-h-0">
         {/* Project list */}
         <nav
-          aria-label="Projects"
+          aria-label={ui.list}
           className="md:w-56 shrink-0 bg-panel2 border-b-2 md:border-b-0 md:border-e-2 border-slate/50 p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto"
         >
           <p className="hidden md:block px-1 pb-1 font-pixel text-[9px] uppercase tracking-widest text-lavender/70">

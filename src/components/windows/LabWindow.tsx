@@ -41,7 +41,10 @@ const STR = {
     wiringNote:
       'Soil probe on ADC1 (GPIO34, input-only, so it keeps working with Wi-Fi on), DHT22 on GPIO4 with a 10 kΩ pull-up to 3V3, relay module on GPIO26 powered from VIN (5V). The pump never runs from the ESP32: the relay contacts switch it on its own supply, and all grounds are shared.',
     videoMissing: 'No build video yet.',
-    videoHint: 'Drop a build video at public/lab/demo.mp4',
+    // Shown when public/lab/demo.mp4 is missing.
+    videoHint: 'Footage of the real rig is coming soon. The dashboard and wiring tabs work now.',
+    schematic:
+      "ESP32 schematic. 3V3 powers the soil sensor and the DHT22; VIN 5V powers the relay; all grounds are shared. GPIO34 reads the soil sensor's analog output, GPIO4 reads the DHT22 data line with a 10 kilo-ohm pull-up to 3V3, and GPIO26 drives the relay input. The relay's COM and NO contacts switch the pump on its own 5 to 12 volt supply.",
     videoCaption: 'Real build footage of the irrigation rig.',
     mascotPump: 'Soil is dry, pump ON! (simulated)',
     paused: 'PAUSED',
@@ -68,7 +71,9 @@ const STR = {
     wiringNote:
       'حساس التربة على ADC1 ‏(GPIO34، إدخال فقط، فيبقى يعمل مع تشغيل Wi-Fi)، وDHT22 على GPIO4 مع مقاومة سحب 10 كيلو أوم إلى 3V3، ووحدة المرحّل على GPIO26 وتتغذى من VIN ‏(5 فولت). المضخة لا تعمل من ESP32 مباشرة: أطراف المرحّل تشغّلها من مصدرها الخاص، وكل الأرضيات مشتركة.',
     videoMissing: 'لا يوجد فيديو للمشروع بعد.',
-    videoHint: 'ضع فيديو المشروع في public/lab/demo.mp4',
+    videoHint: 'لقطات النظام الحقيقي قريبًا. لوحة القياس والتوصيلات تعملان الآن.',
+    schematic:
+      'مخطط ESP32. يغذّي 3V3 حساس التربة وDHT22؛ ويغذّي VIN ‏(5 فولت) المرحّل؛ وكل الأرضيات مشتركة. يقرأ GPIO34 الخرج التماثلي لحساس التربة، ويقرأ GPIO4 خط بيانات DHT22 مع مقاومة سحب 10 كيلو أوم إلى 3V3، ويقود GPIO26 مدخل المرحّل. أطراف COM وNO في المرحّل تشغّل المضخة من مصدرها الخاص بين 5 و12 فولت.',
     videoCaption: 'لقطات حقيقية لبناء نظام الري.',
     mascotPump: 'التربة جافة، المضخة تعمل! (محاكاة)',
     paused: 'متوقف',
@@ -354,7 +359,7 @@ const Sparkline: React.FC<{
 // ---------------------------------------------------------------------------
 // Wiring diagram
 // ---------------------------------------------------------------------------
-const WiringDiagram: React.FC = () => {
+const WiringDiagram: React.FC<{ label: string }> = ({ label }) => {
   // Theme colours (CSS variables) so the diagram reads on both the dark and classic themes.
   const C = {
     v33: CV('red'),
@@ -432,7 +437,7 @@ const WiringDiagram: React.FC = () => {
       preserveAspectRatio="xMidYMid meet"
       className="w-full max-w-[640px] mx-auto h-auto max-h-[min(46vh,340px)] md:max-h-[min(50vh,360px)]"
       role="img"
-      aria-label="ESP32 schematic. 3V3 powers the soil sensor and the DHT22; VIN 5V powers the relay; all grounds are shared. GPIO34 reads the soil sensor's analog output, GPIO4 reads the DHT22 data line with a 10 kilo-ohm pull-up to 3V3, and GPIO26 drives the relay input. The relay's COM and NO contacts switch the pump on its own 5 to 12 volt supply."
+      aria-label={label}
       style={font}
     >
       {/* ESP32 board */}
@@ -891,7 +896,7 @@ export const LabWindow: React.FC = () => {
         {tab === 'wiring' && (
           <div className="flex flex-col gap-3">
             <div className="win9x-box-recessed bg-panel p-3 border border-slate/40" dir="ltr">
-              <WiringDiagram />
+              <WiringDiagram label={s.schematic} />
             </div>
             <p className="text-xs text-lavender leading-relaxed">{s.wiringNote}</p>
           </div>
