@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react';
 import { APPS, WindowId } from '@/lib/apps';
 import { readJSON, writeStorage } from '@/lib/storage';
-import { MOBILE_BREAKPOINT } from '@/lib/hooks/useIsMobile';
+import { isPhoneViewport } from '@/lib/hooks/useIsMobile';
 
 export type { WindowId } from '@/lib/apps';
 
@@ -207,7 +207,7 @@ const createInitialState = (): State => {
   });
   let state: State = { windows, order: [] };
   // Desktop visitors land on About.exe; phones land on the app launcher.
-  if (typeof window !== 'undefined' && window.innerWidth >= MOBILE_BREAKPOINT) {
+  if (typeof window !== 'undefined' && !isPhoneViewport()) {
     state = reducer(state, { type: 'open', id: 'about' });
   }
   return state;

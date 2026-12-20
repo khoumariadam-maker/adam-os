@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import type { SpiderFrame } from '@/components/mascot/anims';
 import { useSound } from './SoundContext';
 import { readStorage, writeStorage } from '@/lib/storage';
-import { MOBILE_BREAKPOINT } from '@/lib/hooks/useIsMobile';
+import { isPhoneViewport } from '@/lib/hooks/useIsMobile';
 
 export const WALLPAPERS = ['night-city', 'cyber-forest', 'pixel-mountains', 'y2k-pattern'] as const;
 export type WallpaperName = (typeof WALLPAPERS)[number];
@@ -53,7 +53,7 @@ export const MascotProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [frame, setFrame] = useState<SpiderFrame>('idle');
   // Phones skip the greeting: the screen is small and the home card already says hello.
   const [speechText, setSpeechText] = useState<string | undefined>(() =>
-    typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT
+    isPhoneViewport()
       ? undefined
       : "Hey! I'm Pixel Spider. Double-click an icon, or press Ctrl+K to search."
   );
