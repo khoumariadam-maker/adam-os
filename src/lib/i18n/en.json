@@ -9,40 +9,22 @@
     "mascot": "Starting Pixel Spider.. OK",
     "booting": "> booting GUI_",
     "skip": "TAP TO SKIP",
-    "welcome": "Hey there! I'm Pixel Spider. Welcome to Adam's digital lab. Click around — nothing breaks here!",
     "skipClick": "CLICK OR PRESS ESC TO SKIP",
     "recruiter": "Recruiter in a hurry? → Plain résumé",
     "subtitle": "Embedded Systems · Builds with AI"
   },
-  "desktop": {
-    "about": "About.exe",
-    "projects": "Projects.exe",
-    "skills": "Skills.exe",
-    "terminal": "Terminal.exe",
-    "downloads": "Resume.exe",
-    "contact": "Contact.exe",
-    "soundOn": "Sound: ON",
-    "soundOff": "Sound: OFF",
-    "langToggle": "Language [EN|AR]"
-  },
   "about": {
-    "title": "About.exe — Adam OS",
     "name": "Khoumari Adam",
     "role": "Embedded Systems Engineer · Builds with AI",
     "p1": "I build hardware that thinks and software that feels alive. I'm in the final year of my Master's in Embedded Systems at Bouira University (graduating summer 2027), and I'm in my third year as president of the Scientific Club Afaq, running hands-on workshops and robotics challenges.",
     "p2": "My weekends usually involve configuring 24/7 home-lab Raspberry Pi AI agents or tuning PID loops on ESP32 motor drivers for miniature Rocket League soccer cars. In 2024–2025 I taught robotics and Arduino to curious kids at CLS Bouira. If I'm not soldering a sensor array, I'm probably rewatching Spider-Man.",
     "p3": "I like clean code, tactile retro interfaces, and building real tools that solve actual problems. Have a look around — double-click anything."
   },
-  "projects": {
-    "title": "Projects.exe"
-  },
   "terminal": {
     "title": "Terminal.exe — Adam OS CLI v1.0",
-    "welcome": "Adam OS Command Line Interface v1.0\nType 'help' to list available commands.",
-    "prompt": "adam@os:~$"
+    "welcome": "Adam OS Command Line Interface v1.0\nType 'help' to list available commands."
   },
   "downloads": {
-    "title": "Resume.exe",
     "subtitle": "Official Documents for Khoumari Adam",
     "cv_en": "Resume_EN.pdf (English)",
     "cv_ar": "Resume_AR.pdf (Arabic)",
@@ -52,7 +34,6 @@
     "spider_speech": "Thwip! Got your file. Check your downloads folder!"
   },
   "contact": {
-    "title": "Contact.exe",
     "heading": "Get in touch",
     "intro": "Internship, project or just a question about ESP32s — email is the fastest way to reach me.",
     "email_btn": "Email me",
@@ -72,24 +53,17 @@
     "start": "Start",
     "home": "Home",
     "projects": "Projects",
-    "skills": "Skills",
     "cv": "CV",
     "contact": "Contact",
     "search": "Search"
   },
   "startmenu": {
-    "about": "About Adam OS",
-    "projects": "View Projects",
-    "terminal": "Open Terminal.exe",
-    "cv": "Download Resume",
-    "contact": "Direct Contact",
     "shutdown": "Shutdown OS...",
     "programs": "Programs",
     "games": "Games",
     "tools": "Accessories",
     "web_resume": "Plain web résumé",
-    "run": "Search… (Ctrl+K)",
-    "restart": "Restart…"
+    "run": "Search… (Ctrl+K)"
   },
   "shutdown": {
     "message": "It's now safe to turn off your computer.",
