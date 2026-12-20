@@ -9,6 +9,14 @@ import { isPhoneViewport } from '@/lib/hooks/useIsMobile';
 export const WALLPAPERS = ['night-city', 'cyber-forest', 'pixel-mountains', 'y2k-pattern'] as const;
 export type WallpaperName = (typeof WALLPAPERS)[number];
 
+const WALLPAPER_NAMES: Record<WallpaperName, { en: string; ar: string }> = {
+  'night-city': { en: 'Night city', ar: 'مدينة الليل' },
+  'cyber-forest': { en: 'Cyber forest', ar: 'غابة رقمية' },
+  'pixel-mountains': { en: 'Pixel mountains', ar: 'جبال البكسل' },
+  'y2k-pattern': { en: 'Y2K pattern', ar: 'نقوش Y2K' },
+};
+export const wallpaperName = (w: WallpaperName, lang: 'en' | 'ar') => WALLPAPER_NAMES[w][lang];
+
 // Things other apps can ask the spider to *do* (not just look like).
 export type MascotCommand =
   | 'pet' | 'dance' | 'nap' | 'hop' | 'wave' | 'home' | 'swing' | 'hide' | 'show'
