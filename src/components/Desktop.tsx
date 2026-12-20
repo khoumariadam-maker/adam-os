@@ -9,21 +9,25 @@ import { CommandPalette } from './CommandPalette';
 import { HireCard } from './HireCard';
 import { WallpaperFx } from './WallpaperFx';
 import { AboutWindow } from './windows/AboutWindow';
-import { ProjectsWindow } from './windows/ProjectsWindow';
-import { SkillsWindow } from './windows/SkillsWindow';
-import { LabWindow } from './windows/LabWindow';
-import { TerminalWindow } from './windows/TerminalWindow';
-import { JukeboxWindow } from './windows/JukeboxWindow';
-import { DownloadsWindow } from './windows/DownloadsWindow';
-import { ContactWindow } from './windows/ContactWindow';
-import { GitHubWindow } from './windows/GitHubWindow';
+import {
+  BreadboardWindow,
+  ContactWindow,
+  ControlPanelWindow,
+  DownloadsWindow,
+  ExplorerWindow,
+  GitHubWindow,
+  JukeboxWindow,
+  LabWindow,
+  MinesweeperWindow,
+  PaintWindow,
+  ProjectsWindow,
+  SkillsWindow,
+  SpiderSnakeWindow,
+  TerminalWindow,
+  WhenOpened,
+  usePrefetchWindows,
+} from './windows/lazy';
 import { GitHubWidget } from './GitHubWidget';
-import { SpiderSnakeWindow } from './windows/SpiderSnakeWindow';
-import { MinesweeperWindow } from './windows/MinesweeperWindow';
-import { ControlPanelWindow } from './windows/ControlPanelWindow';
-import { ExplorerWindow } from './windows/ExplorerWindow';
-import { PaintWindow } from './windows/PaintWindow';
-import { BreadboardWindow } from './windows/BreadboardWindow';
 import { useWindowManager } from '@/context/WindowManagerContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSound } from '@/context/SoundContext';
@@ -46,6 +50,7 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
   const mascot = useMascot();
   const { settings } = useSettings();
   const isMobile = useIsMobile();
+  usePrefetchWindows();
 
   const [selected, setSelected] = useState<Set<WindowId>>(new Set());
   const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
@@ -247,20 +252,20 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
       )}
 
       <AboutWindow />
-      <ProjectsWindow />
-      <SkillsWindow />
-      <LabWindow />
-      <TerminalWindow onTriggerTheater={handleTriggerTheater} onReboot={onReboot} />
-      <JukeboxWindow />
-      <SpiderSnakeWindow />
-      <MinesweeperWindow />
-      <ControlPanelWindow />
-      <ExplorerWindow />
-      <PaintWindow />
-      <BreadboardWindow />
-      <DownloadsWindow onTriggerTheater={handleTriggerTheater} />
-      <ContactWindow />
-      <GitHubWindow />
+      <WhenOpened id="projects"><ProjectsWindow /></WhenOpened>
+      <WhenOpened id="skills"><SkillsWindow /></WhenOpened>
+      <WhenOpened id="lab"><LabWindow /></WhenOpened>
+      <WhenOpened id="terminal"><TerminalWindow onTriggerTheater={handleTriggerTheater} onReboot={onReboot} /></WhenOpened>
+      <WhenOpened id="jukebox"><JukeboxWindow /></WhenOpened>
+      <WhenOpened id="snake"><SpiderSnakeWindow /></WhenOpened>
+      <WhenOpened id="minesweeper"><MinesweeperWindow /></WhenOpened>
+      <WhenOpened id="controlpanel"><ControlPanelWindow /></WhenOpened>
+      <WhenOpened id="explorer"><ExplorerWindow /></WhenOpened>
+      <WhenOpened id="paint"><PaintWindow /></WhenOpened>
+      <WhenOpened id="breadboard"><BreadboardWindow /></WhenOpened>
+      <WhenOpened id="downloads"><DownloadsWindow onTriggerTheater={handleTriggerTheater} /></WhenOpened>
+      <WhenOpened id="contact"><ContactWindow /></WhenOpened>
+      <WhenOpened id="github"><GitHubWindow /></WhenOpened>
 
       <PixelSpider />
 
