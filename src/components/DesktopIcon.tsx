@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { WindowId } from '@/lib/apps';
 import { asset } from '@/lib/asset';
 
@@ -11,20 +11,29 @@ interface DesktopIconProps {
   isSelected: boolean;
   onSelect: (id: WindowId, additive: boolean) => void;
   onOpen: (id: WindowId) => void;
+  /** Phone home screen: one tap opens, whatever input the browser reports. */
+  tapToOpen?: boolean;
 }
 
-export const DesktopIcon: React.FC<DesktopIconProps> = ({ id, label, iconSrc, isSelected, onSelect, onOpen }) => {
+export const DesktopIcon: React.FC<DesktopIconProps> = ({ id, label, iconSrc, isSelected, onSelect, onOpen, tapToOpen = false }) => {
+  // iOS Safari reports taps as mouse clicks (WebKit bug 282988), so remember the pointer from pointerdown.
+  const lastPointer = useRef<string>('mouse');
   return (
     <button
       type="button"
       data-icon-id={id}
       aria-label={`Open ${label}`}
       title={label}
-      onPointerDown={(e) => e.stopPropagation()}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        lastPointer.current = e.pointerType;
+      }}
       onClick={(e) => {
         e.stopPropagation();
         // Touch: one tap opens (like a phone). Mouse: click selects, double-click opens.
-        if ((e.nativeEvent as PointerEvent).pointerType === 'touch') onOpen(id);
+        const pointer = lastPointer.current;
+        lastPointer.current = 'mouse';
+        if (tapToOpen || pointer === 'touch' || pointer === 'pen') onOpen(id);
         else onSelect(id, e.ctrlKey || e.metaKey);
       }}
       onDoubleClick={() => onOpen(id)}

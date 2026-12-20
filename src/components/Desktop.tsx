@@ -198,6 +198,7 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
             isSelected={selected.has(app.id)}
             onSelect={handleSelect}
             onOpen={handleOpen}
+            tapToOpen={isMobile}
           />
         ))}
       </div>
