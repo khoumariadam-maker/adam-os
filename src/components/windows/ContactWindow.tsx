@@ -9,7 +9,7 @@ import { useMascot } from '@/context/MascotContext';
 import { PROFILE } from '@/lib/profile';
 
 const fieldClass =
-  'w-full win9x-box-recessed bg-base px-2.5 py-2 text-[13px] text-text placeholder:text-slate/60 outline-none focus:!border-spidey';
+  'w-full win9x-box-recessed bg-base px-2.5 py-2 text-[13px] text-text placeholder:text-lavender outline-none focus:!border-spidey';
 
 export const ContactWindow: React.FC = () => {
   const { t } = useLanguage();
@@ -92,14 +92,14 @@ export const ContactWindow: React.FC = () => {
             className={`${fieldClass} resize-none`}
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[11px] text-lavender/80 flex-1 min-w-[180px]">{t.contact.send_hint}</p>
+            <p className="text-[11px] text-lavender flex-1 min-w-[180px]">{t.contact.send_hint}</p>
             <button type="submit" className="win9x-button win9x-button-spidey px-3 py-1.5 font-pixel text-[10px]">
               <PixelIcon name="send" /> {t.contact.send}
             </button>
           </div>
         </form>
 
-        <p className="font-mono text-xs text-green/80 italic">{t.contact.note}</p>
+        <p className="font-mono text-xs text-green italic">{t.contact.note}</p>
       </div>
     </Window>
   );

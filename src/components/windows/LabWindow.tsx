@@ -799,7 +799,7 @@ export const LabWindow: React.FC = () => {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className={`${px} text-[10px] text-lavender`}>{t.label}</span>
-                      <span className="font-mono text-[10px] text-lavender/80" dir="ltr">
+                      <span className="font-mono text-[10px] text-lavender" dir="ltr">
                         {t.sub}
                       </span>
                     </div>

@@ -48,7 +48,7 @@ export const HireCard: React.FC<{ variant: 'desktop' | 'mobile' }> = ({ variant 
           <div className="min-w-0">
             <h1 className="font-pixel text-sm text-text">{ar ? PROFILE.nameAr : PROFILE.name}</h1>
             <p className="text-[12px] text-lavender leading-snug">{ar ? PROFILE.roleAr : PROFILE.role}</p>
-            <p className="text-[11px] text-textDim/80">{t.hire.status}</p>
+            <p className="text-[11px] text-textDim">{t.hire.status}</p>
           </div>
         </div>
         {actions}
@@ -70,7 +70,7 @@ export const HireCard: React.FC<{ variant: 'desktop' | 'mobile' }> = ({ variant 
         <div>
           <p className="font-pixel text-xs text-text">{ar ? PROFILE.nameAr : PROFILE.name}</p>
           <p className="text-[12px] text-lavender leading-snug mt-0.5">{ar ? PROFILE.roleAr : PROFILE.role}</p>
-          <p className="text-[11px] text-textDim/80 mt-1">{t.hire.status}</p>
+          <p className="text-[11px] text-textDim mt-1">{t.hire.status}</p>
         </div>
         {actions}
       </div>

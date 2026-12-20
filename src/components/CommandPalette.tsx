@@ -240,7 +240,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                 aria-activedescendant={results[cursor] ? `palette-${results[cursor].id}` : undefined}
                 autoComplete="off"
                 spellCheck={false}
-                className="w-full win9x-box-recessed bg-base px-3 py-2 font-mono text-sm text-text placeholder:text-lavender/60 outline-none focus:!border-spidey"
+                className="w-full win9x-box-recessed bg-base px-3 py-2 font-mono text-sm text-text placeholder:text-lavender outline-none focus:!border-spidey"
               />
             </div>
             <ul id="palette-results" ref={listRef} role="listbox" className="max-h-[50vh] overflow-y-auto p-1 bg-panel">
@@ -251,7 +251,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                 return (
                   <React.Fragment key={cmd.id}>
                     {header && (
-                      <li role="presentation" className="px-2 pt-2 pb-1 font-pixel text-[9px] uppercase tracking-widest text-lavender/70">
+                      <li role="presentation" className="px-2 pt-2 pb-1 font-pixel text-[9px] uppercase tracking-widest text-lavender">
                         {cmd.section === 'apps' ? t.palette.apps : t.palette.actions}
                       </li>
                     )}
@@ -270,7 +270,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                         <PixelIcon name={cmd.glyph} />
                       </span>
                       <span className="flex-1 truncate">{cmd.label}</span>
-                      <span className={`font-mono text-[10px] ${i === cursor ? 'text-onAccent/75' : 'text-slate'}`}>{cmd.hint}</span>
+                      <span className={`font-mono text-[10px] ${i === cursor ? 'text-onAccent/75' : 'text-lavender'}`}>{cmd.hint}</span>
                     </li>
                   </React.Fragment>
                 );

@@ -29,7 +29,7 @@ export const SkillsWindow: React.FC = () => {
                 {group.skills.map((skill) => (
                   <li key={skill.name} className="leading-snug">
                     <span className="font-mono text-[12px] text-green">{skill.name}</span>
-                    <span className="block text-[11px] text-textDim/80">{skill.usedIn[lang]}</span>
+                    <span className="block text-[11px] text-textDim">{skill.usedIn[lang]}</span>
                   </li>
                 ))}
               </ul>

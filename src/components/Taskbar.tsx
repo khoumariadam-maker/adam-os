@@ -122,11 +122,11 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
           onClick={onOpenPalette}
           aria-label={t.a11y.search}
           title={t.a11y.searchTip}
-          className="win9x-box-recessed h-8 px-2.5 w-44 xl:w-56 flex items-center gap-2 bg-base text-lavender/80 hover:text-text font-mono text-[11px]"
+          className="win9x-box-recessed h-8 px-2.5 w-44 xl:w-56 flex items-center gap-2 bg-base text-lavender hover:text-text font-mono text-[11px]"
         >
           <PixelIcon name="search" />
           <span className="flex-1 text-start truncate">{t.taskbar.search}…</span>
-          <kbd className="text-[10px] text-slate/80 border border-slate/40 px-1">Ctrl K</kbd>
+          <kbd className="text-[10px] text-lavender border border-slate/40 px-1">Ctrl K</kbd>
         </button>
 
         <div className="w-px h-6 bg-slate/40 mx-0.5" />
@@ -148,7 +148,7 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
                   isActive
                     ? 'taskbar-pressed text-text font-bold'
                     : win.isMinimized
-                    ? 'text-lavender/60'
+                    ? 'text-lavender'
                     : 'text-lavender hover:text-text'
                 }`}
               >

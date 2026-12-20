@@ -130,12 +130,12 @@ export const AboutWindow: React.FC = () => {
             <dl className="win9x-box-recessed p-3 space-y-2 text-[12px] self-start">
               {FACTS.map((f) => (
                 <div key={f.k.en}>
-                  <dt className="font-pixel text-[9px] uppercase tracking-wider text-lavender/70">{f.k[lang]}</dt>
+                  <dt className="font-pixel text-[9px] uppercase tracking-wider text-lavender">{f.k[lang]}</dt>
                   <dd className="text-text">{f.v[lang]}</dd>
                 </div>
               ))}
               <div>
-                <dt className="font-pixel text-[9px] uppercase tracking-wider text-lavender/70">{lang === 'ar' ? 'البريد' : 'Email'}</dt>
+                <dt className="font-pixel text-[9px] uppercase tracking-wider text-lavender">{lang === 'ar' ? 'البريد' : 'Email'}</dt>
                 <dd>
                   <a href={`mailto:${PROFILE.email}`} dir="ltr" className="text-green underline underline-offset-2 break-all">
                     {PROFILE.email}
