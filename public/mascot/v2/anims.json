@@ -153,5 +153,70 @@
     "frames": 6,
     "fps": 12,
     "loop": false
+  },
+  "backflip": {
+    "frames": 9,
+    "fps": 16,
+    "loop": false
+  },
+  "spin": {
+    "frames": 6,
+    "fps": 14,
+    "loop": true
+  },
+  "hang": {
+    "frames": 4,
+    "fps": 5,
+    "loop": true
+  },
+  "cool": {
+    "frames": 8,
+    "fps": 9,
+    "loop": false
+  },
+  "cry": {
+    "frames": 4,
+    "fps": 8,
+    "loop": true
+  },
+  "facepalm": {
+    "frames": 6,
+    "fps": 7,
+    "loop": false
+  },
+  "flex": {
+    "frames": 4,
+    "fps": 5,
+    "loop": true
+  },
+  "solder": {
+    "frames": 6,
+    "fps": 8,
+    "loop": true
+  },
+  "tea": {
+    "frames": 6,
+    "fps": 4,
+    "loop": true
+  },
+  "juggle": {
+    "frames": 9,
+    "fps": 12,
+    "loop": true
+  },
+  "robot": {
+    "frames": 8,
+    "fps": 5,
+    "loop": true
+  },
+  "meditate": {
+    "frames": 6,
+    "fps": 5,
+    "loop": true
+  },
+  "skate": {
+    "frames": 6,
+    "fps": 12,
+    "loop": true
   }
 }

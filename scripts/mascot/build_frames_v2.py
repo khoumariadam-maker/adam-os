@@ -34,7 +34,8 @@ when the player swaps animations; the feet bottom row (y=236) and the body
 centre (x=127/128) are the same in every frame unless the motion is intended
 (dangle / surprised jump / climb / sit / kick).
 
-Usage:  python3 scripts/mascot/build_frames_v2.py [--preview contact.png] [--gifs DIR]
+This module holds the drawing kit and the first 31 animations. emotes.py adds the rest,
+outfits.py the part tags and accessories, and build.py is the command that writes the files.
 Deterministic; the source PNGs are never modified.
 """
 from __future__ import annotations
@@ -85,6 +86,22 @@ LAV = C("c3c6ed")
 COBALT = C("212cf4")
 
 DARK_MASK = [INK, MASKC, NAVY, WEB, WEBD]
+
+# Part tags: the same colours one step away in one channel. Nobody can see the difference, but
+# each part of the character then owns its palette entries, so the site can recolour the mask,
+# hair, shirt or trousers of every strip at runtime by editing the PNG palette
+# (src/components/mascot/recolour.ts mirrors these values).
+T_MASK = C("131219")
+T_MASK_NAVY = C("1e1f38")
+T_SHIRT = C("13121a")
+T_PANTS = C("121218")
+T_HAIR0 = C("141218")
+T_HAIR_NAVY = C("1e1f39")
+T_HAIR = C("28282e")
+T_HAIR2 = C("3f3d46")
+T_SEAM = C("b58e79")
+T_SEAM2 = C("806e67")
+T_EYE = C("fefefe")
 
 
 # ------------------------------------------------------------------ loading ---
@@ -304,14 +321,14 @@ def bbox(m: np.ndarray) -> Tuple[int, int, int, int]:
     return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
 
 
-def paint_eyes(a: RGBA, new: np.ndarray, color: np.ndarray = WHITE, rim: bool = True, clip: bool = True) -> RGBA:
+def paint_eyes(a: RGBA, new: np.ndarray, color: np.ndarray = T_EYE, rim: bool = True, clip: bool = True) -> RGBA:
     """Erase the original eye whites (-> ink) and paint the `new` mask."""
     out = a.copy()
     out[EYES] = INK
     if clip:
         new = new & ALLOWED
     out[new] = color
-    if rim and color is WHITE:
+    if rim and color is T_EYE:
         # 1px cream rim on the lower edge like the source art
         below = mshift(new, 0, -1)
         edge = new & ~below
@@ -845,7 +862,7 @@ def hide_hands(a: RGBA, right: bool = True, left: bool = False) -> RGBA:
         box[176:199, 130:146] = True
     if left:
         box[176:199, 112:130] = True
-    skin = box & (is_color(a, SKIN) | is_color(a, SKIND))
+    skin = box & (is_color(a, SKIN) | is_color(a, SKIND) | is_color(a, T_SEAM) | is_color(a, T_SEAM2))
     out[skin] = HOOD
     out[skin & mshift(skin, 0, 2) & ~mshift(skin, 0, -2)] = HOOD2
     return out
@@ -1491,56 +1508,3 @@ def contact_sheet(strips: List[Tuple[str, Frames]], path: str) -> None:
                 t.alpha_composite(small)
                 sheet.paste(t, (i * 256 + j * 128, y + SIZE + 4))
     sheet.save(path)
-
-
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--preview", help="write a contact sheet (256px frames + 128px on dark/teal)")
-    ap.add_argument("--gifs", help="directory for 128px GIF previews of every animation")
-    ap.add_argument("--only", help="comma-separated animation names to build (debug)")
-    args = ap.parse_args()
-
-    os.makedirs(OUTDIR, exist_ok=True)
-    manifest: Dict[str, dict] = {}
-    built: List[Tuple[str, Frames]] = []
-    total = 0
-    names = list(ANIMS)
-    if args.only:
-        names = [n for n in names if n in args.only.split(",")]
-    for name in names:
-        fn, fps, loop = ANIMS[name]
-        frames = fn()
-        check(name, frames)
-        strip = np.concatenate(frames, axis=1)
-        img = to_palette(strip)
-        path = os.path.join(OUTDIR, f"{name}.png")
-        img.save(path, optimize=True, transparency=img.info["transparency"])
-        size = os.path.getsize(path)
-        total += size
-        manifest[name] = {"frames": len(frames), "fps": fps, "loop": loop}
-        built.append((name, frames))
-        print(f"{name:11s} {len(frames)} fr {fps:2d} fps  {size / 1024:5.1f} KB")
-
-    if not args.only:
-        with open(os.path.join(OUTDIR, "anims.json"), "w") as fh:
-            json.dump(manifest, fh, indent=2)
-            fh.write("\n")
-    print(f"total: {total / 1024:.1f} KB")
-
-    if args.preview:
-        contact_sheet(built, args.preview)
-    if args.gifs:
-        os.makedirs(args.gifs, exist_ok=True)
-        for name, frames in built:
-            fps = ANIMS[name][1]
-            ims = []
-            for f in frames:
-                t = Image.new("RGBA", (128, 128), (0, 128, 128, 255))
-                t.alpha_composite(Image.fromarray(f, "RGBA").resize((128, 128), Image.LANCZOS))
-                ims.append(t.convert("RGB"))
-            ims[0].save(os.path.join(args.gifs, f"{name}.gif"), save_all=True, append_images=ims[1:],
-                        duration=int(1000 / fps), loop=0)
-
-
-if __name__ == "__main__":
-    main()
