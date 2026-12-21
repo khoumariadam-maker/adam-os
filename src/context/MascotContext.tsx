@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import type { SpiderFrame } from '@/components/mascot/anims';
+import type { AnimName, SpiderFrame } from '@/components/mascot/anims';
 import { useSound } from './SoundContext';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { isPhoneViewport } from '@/lib/hooks/useIsMobile';
@@ -23,6 +23,9 @@ export const wallpaperName = (w: WallpaperName, lang: 'en' | 'ar') => WALLPAPER_
 export type MascotCommand =
   | 'pet' | 'dance' | 'nap' | 'hop' | 'wave' | 'home' | 'swing' | 'hide' | 'show'
   | 'sit' | 'web' | 'thumbs' | 'laugh' | 'trick'
+  | 'flip' | 'skate' | 'hang' | 'follow'
+  // Play one animation from the wardrobe (`anim`).
+  | 'emote'
   // Walk to the point under x (px from the left), e.g. next to what the tour is showing.
   | 'goto';
 
@@ -41,8 +44,8 @@ interface MascotContextType {
   notifyWindowEvent: (type: 'open' | 'close' | 'minimize', windowTitle?: string) => void;
   changeWallpaper: (name: WallpaperName) => void;
   // Latest command for the spider; `id` changes on every send so repeats still fire.
-  command: { type: MascotCommand; id: number; at?: number } | null;
-  sendCommand: (type: MascotCommand, at?: number) => void;
+  command: { type: MascotCommand; id: number; at?: number; anim?: AnimName } | null;
+  sendCommand: (type: MascotCommand, at?: number, anim?: AnimName) => void;
 }
 
 const WALLPAPER_KEY = 'adam_os_wallpaper';
@@ -120,7 +123,7 @@ export const MascotProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     react(tip.frame, tip.text[langRef.current], tip.frame === 'sleeping' ? 2500 : 1800);
   }, [playSwing, playDownloadFanfare, playClick, react]);
 
-  const sendCommand = useCallback((type: MascotCommand, at?: number) => setCommand({ type, id: Date.now() + Math.random(), at }), []);
+  const sendCommand = useCallback((type: MascotCommand, at?: number, anim?: AnimName) => setCommand({ type, id: Date.now() + Math.random(), at, anim }), []);
 
   const notifyWindowEvent = useCallback(
     (type: 'open' | 'close' | 'minimize', windowTitle?: string) => {

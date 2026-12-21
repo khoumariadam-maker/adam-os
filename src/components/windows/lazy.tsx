@@ -27,6 +27,10 @@ const LOAD = {
   downloads: () => import('./DownloadsWindow').then((m) => m.DownloadsWindow),
   contact: () => import('./ContactWindow').then((m) => m.ContactWindow),
   github: () => import('./GitHubWindow').then((m) => m.GitHubWindow),
+  linebot: () => import('./LineBotWindow').then((m) => m.LineBotWindow),
+  router: () => import('./RouterWindow').then((m) => m.RouterWindow),
+  threadline: () => import('./ThreadlineWindow').then((m) => m.ThreadlineWindow),
+  spider: () => import('./SpiderWindow').then((m) => m.SpiderWindow),
 };
 
 type LazyId = keyof typeof LOAD;
@@ -64,6 +68,10 @@ export const BreadboardWindow = lazyWindow('breadboard', LOAD.breadboard);
 export const DownloadsWindow = lazyWindow('downloads', LOAD.downloads);
 export const ContactWindow = lazyWindow('contact', LOAD.contact);
 export const GitHubWindow = lazyWindow('github', LOAD.github);
+export const LineBotWindow = lazyWindow('linebot', LOAD.linebot);
+export const RouterWindow = lazyWindow('router', LOAD.router);
+export const ThreadlineWindow = lazyWindow('threadline', LOAD.threadline);
+export const SpiderWindow = lazyWindow('spider', LOAD.spider);
 
 /** Renders an app only once its window has been opened, then keeps it mounted (state survives close). */
 export const WhenOpened: React.FC<{ id: WindowId; children: React.ReactNode }> = ({ id, children }) => {

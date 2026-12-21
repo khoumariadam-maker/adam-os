@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { m as motion, useReducedMotion } from 'framer-motion';
+import { award } from '@/lib/trophies';
 import { Window } from '../Window';
 import { PixelIcon } from '@/components/PixelIcon';
 import type { IconName } from '@/lib/pixel-icons';
@@ -895,6 +896,7 @@ export const SpiderSnakeWindow: React.FC = () => {
   const say = (frame: SpiderFrame, text: string, ms: number) => react(frame, text, ms);
 
   const finish = (g: Game, outcome: DeathCause | 'won') => {
+    if (g.score >= 100) award('snake');
     const record = g.score > bestRef.current;
     if (record) {
       bestRef.current = g.score;

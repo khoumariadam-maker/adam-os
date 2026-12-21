@@ -13,9 +13,11 @@ export interface Settings {
   liveWallpaper: boolean;
   customCursor: boolean;
   mascot: boolean;
+  /** Skin id from components/mascot/skins.ts. */
+  mascotSkin: string;
 }
 
-const DEFAULTS: Settings = { theme: 'dark', crtBloom: false, scanlines: 30, screensaver: true, liveWallpaper: true, customCursor: true, mascot: true };
+const DEFAULTS: Settings = { theme: 'dark', crtBloom: false, scanlines: 30, screensaver: true, liveWallpaper: true, customCursor: true, mascot: true, mascotSkin: 'classic' };
 const KEY = 'adam_os_settings';
 
 interface SettingsContextType {

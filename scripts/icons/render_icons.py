@@ -23,7 +23,7 @@ SRC = os.path.join(ROOT, 'src', 'lib', 'pixel-icons.ts')
 OUT_DIR = os.path.join(ROOT, 'public', 'icons')
 
 APP_ICONS = ['about', 'github', 'projects', 'skills', 'lab', 'car', 'breadboard', 'resume', 'contact', 'terminal', 'explorer',
-             'jukebox', 'paint', 'settings', 'snake', 'minesweeper']
+             'jukebox', 'paint', 'settings', 'snake', 'minesweeper', 'linebot', 'router', 'threadline', 'wardrobe']
 
 DARK = {
     'k': '#0B0B10', 'w': '#FFFFFF', 'a': '#212CF4', 'l': '#C3C6ED', 'g': '#72FFB4',

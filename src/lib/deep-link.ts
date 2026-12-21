@@ -20,6 +20,11 @@ const ALIASES: Record<string, WindowId> = {
   irrigation: 'lab',
   obd: 'car',
   drive: 'car',
+  pid: 'linebot',
+  pcb: 'router',
+  swing: 'threadline',
+  wardrobe: 'spider',
+  skins: 'spider',
 };
 
 const ITEM_RE = /^[a-z0-9-]{1,64}$/;

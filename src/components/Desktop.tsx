@@ -16,6 +16,10 @@ import {
   DownloadsWindow,
   ExplorerWindow,
   GitHubWindow,
+  LineBotWindow,
+  RouterWindow,
+  SpiderWindow,
+  ThreadlineWindow,
   JukeboxWindow,
   LabWindow,
   CarWindow,
@@ -28,6 +32,7 @@ import {
   WhenOpened,
   usePrefetchWindows,
 } from './windows/lazy';
+import { TrophyToast } from './TrophyToast';
 import { GitHubWidget } from './GitHubWidget';
 import { useWindowManager } from '@/context/WindowManagerContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -249,6 +254,8 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
         </div>
       )}
 
+      {(isMobile || !settings.mascot) && <TrophyToast />}
+
       {marquee && (
         <div
           className="marquee fixed pointer-events-none z-[20]"
@@ -272,6 +279,10 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
       <WhenOpened id="downloads"><DownloadsWindow onTriggerTheater={handleTriggerTheater} /></WhenOpened>
       <WhenOpened id="contact"><ContactWindow /></WhenOpened>
       <WhenOpened id="github"><GitHubWindow /></WhenOpened>
+      <WhenOpened id="linebot"><LineBotWindow /></WhenOpened>
+      <WhenOpened id="router"><RouterWindow /></WhenOpened>
+      <WhenOpened id="threadline"><ThreadlineWindow /></WhenOpened>
+      <WhenOpened id="spider"><SpiderWindow /></WhenOpened>
 
       <PixelSpider />
 

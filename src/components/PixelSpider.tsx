@@ -15,6 +15,8 @@ import { asset } from '@/lib/asset';
 import { PixelIcon } from './PixelIcon';
 import { useLanguage } from '@/context/LanguageContext';
 import { SPIDER_LINES, type SpiderMenuCommand } from './mascot/lines';
+import { useSkinStrips } from './mascot/useSkinStrips';
+import type { TrophyEvent, TrophyId } from '@/lib/trophies';
 
 export type { SpiderFrame } from './mascot/anims';
 
@@ -26,13 +28,29 @@ const MAX_THROW = 1900; // px/s
 const WALK_SPEED = 48; // px/s
 const RUN_SPEED = 180; // px/s
 const CLIMB_SPEED = 120; // px/s
+const SKATE_SPEED = 300; // px/s
+const HANG_MS = 6500;
+const EXPLORER_APPS = 8;
 const DRAG_THREAD = 34; // px of web between the cursor and the spider's head while carried
 const SLEEP_AFTER_MS = 90_000; // 45s late at night (he gets sleepy)
 const TITLEBAR_BUTTONS_PX = 100; // keep clear of _ □ ✕ when perching
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
 
-type Mode = 'stand' | 'walk' | 'hop' | 'travel' | 'drag' | 'fall' | 'land';
+type Mode = 'stand' | 'walk' | 'hop' | 'travel' | 'hang' | 'drag' | 'fall' | 'land';
+
+// Trophies load on demand: most visits never win one.
+const award = (id: TrophyId) => void import('@/lib/trophies').then((t) => t.award(id)).catch(() => undefined);
+
+// What he gets up to when an app opens (a short reaction, then back to normal).
+const APP_EMOTE: Partial<Record<WindowId, AnimName>> = {
+  breadboard: 'solder',
+  jukebox: 'robot',
+  linebot: 'cool',
+  router: 'solder',
+  threadline: 'flex',
+  skills: 'juggle',
+};
 type Surface = { kind: 'floor' } | { kind: 'window'; id: WindowId; offsetX: number };
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -44,15 +62,17 @@ const isTypingTarget = (t: EventTarget | null) =>
 
 export const PixelSpider: React.FC = () => {
   const mascot = useMascot();
-  const { playBoing, playThud, playPop, playSwing, playSpiderTheme } = useSound();
+  const { playBoing, playThud, playPop, playSwing, playSpiderTheme, playDownloadFanfare } = useSound();
   const { settings, updateSettings } = useSettings();
-  const { windows, activeWindowId } = useWindowManager();
+  const { windows, activeWindowId, openWindow } = useWindowManager();
   const reduceMotion = !!useReducedMotion();
   const isMobile = useIsMobile();
   const { lang } = useLanguage();
   // Lines in the visitor's language; a ref so the long-lived callbacks below always read the current one.
   const linesRef = useRef(SPIDER_LINES[lang]);
   linesRef.current = SPIDER_LINES[lang];
+  const langRef = useRef(lang);
+  langRef.current = lang;
 
   // ---------------------------------------------------------------- geometry
   const size = isMobile ? 64 : 128;
@@ -75,7 +95,7 @@ export const PixelSpider: React.FC = () => {
 
   // ---------------------------------------------------------------- assets
   const [anims, setAnims] = useState<Record<AnimName, AnimMeta>>(DEFAULT_ANIMS);
-  const [missing, setMissing] = useState<Partial<Record<AnimName, boolean>>>({});
+  const strips = useSkinStrips(settings.mascotSkin);
   useEffect(() => {
     const ctrl = new AbortController();
     fetch(asset('/mascot/v2/anims.json'), { signal: ctrl.signal })
@@ -92,16 +112,7 @@ export const PixelSpider: React.FC = () => {
         });
       })
       .catch(() => undefined);
-    const imgs = ANIM_NAMES.map((n) => {
-      const img = new Image();
-      img.onerror = () => setMissing((m) => ({ ...m, [n]: true }));
-      img.src = asset(`/mascot/v2/${n}.png`);
-      return img;
-    });
-    return () => {
-      ctrl.abort();
-      imgs.forEach((i) => (i.onerror = null));
-    };
+    return () => ctrl.abort();
   }, []);
   const keyframes = useMemo(() => spriteKeyframes(Object.values(anims), size), [anims, size]);
 
@@ -123,6 +134,8 @@ export const PixelSpider: React.FC = () => {
   const [flip, setFlip] = useState(false);
   const [running, setRunning] = useState(false);
   const [travelAnim, setTravelAnim] = useState<AnimName>('dangle');
+  const [hopAnim, setHopAnim] = useState<AnimName>('hop');
+  const [skating, setSkating] = useState(false);
   const [webShot, setWebShot] = useState<{ id: number; x1: number; y1: number; x2: number; y2: number } | null>(null);
   const [playId, setPlayId] = useState(0);
   const [puffId, setPuffId] = useState(0);
@@ -152,6 +165,7 @@ export const PixelSpider: React.FC = () => {
     waveCooldownUntil: 0,
     rideFrom: null as null | { x: number; y: number },
     petToggle: false,
+    follow: false,
   });
   const windowsRef = useRef(windows);
   windowsRef.current = windows;
@@ -344,26 +358,27 @@ export const PixelSpider: React.FC = () => {
 
   // ---------------------------------------------------------------- moves
   const hop = useCallback(
-    (height = 38) => {
+    (height = 38, anim: AnimName = 'hop') => {
       const e = E.current;
       if (e.mode !== 'stand' || reduceMotion) return;
+      setHopAnim(anim);
       setMode('hop');
       setPlayId((n) => n + 1);
       playBoing();
       const y0 = my.get();
-      const dur = anims.hop.frames / anims.hop.fps;
+      const dur = anims[anim].frames / anims[anim].fps;
       const c = animate(my, [y0, y0, y0 - height, y0 - height * 0.9, y0], { duration: dur, times: [0, 0.18, 0.48, 0.62, 1], ease: 'easeOut' });
       e.controls = [c];
       c.then(() => {
         if (E.current.mode === 'hop') stand(E.current.surface);
       });
     },
-    [anims.hop, my, playBoing, reduceMotion, setMode, stand]
+    [anims, my, playBoing, reduceMotion, setMode, stand]
   );
 
   // Walk (or run) along whatever he's standing on: the taskbar or a window's title bar.
   const walkTo = useCallback(
-    (targetX: number, opts: { run?: boolean; then?: () => void } = {}) => {
+    (targetX: number, opts: { run?: boolean; skate?: boolean; then?: () => void } = {}) => {
       const e = E.current;
       if (reduceMotion || (e.mode !== 'stand' && e.mode !== 'walk')) return;
       const g = geo.current;
@@ -390,9 +405,10 @@ export const PixelSpider: React.FC = () => {
       const run = !!opts.run || dist > WALK_SPEED * scale * 5;
       setFlip(x1 < x0);
       setRunning(run);
+      setSkating(!!opts.skate);
       setMode('walk');
       e.atHome = false;
-      const speed = (run ? RUN_SPEED : WALK_SPEED) * scale;
+      const speed = (opts.skate ? SKATE_SPEED : run ? RUN_SPEED : WALK_SPEED) * scale;
       const c = animate(mx, x1, { duration: dist / speed, ease: run && dist > 140 ? 'easeInOut' : 'linear' });
       e.controls = [c];
       c.then(() => {
@@ -458,6 +474,7 @@ export const PixelSpider: React.FC = () => {
       const T = -vy / GRAVITY + Math.sqrt((2 * (y1 - apexY)) / GRAVITY);
       const vx = ((x1 - x0) * 0.6) / (1 - Math.exp(-0.6 * T)); // undo the air drag in the integrator
       setFlip(x1 < x0);
+      setHopAnim('hop');
       setMode('hop');
       setPlayId((n) => n + 1);
       playBoing();
@@ -477,6 +494,23 @@ export const PixelSpider: React.FC = () => {
     },
     [mx, my, travelTo]
   );
+
+  // Shoot up to the top of the screen, hang upside down for a while, then let go.
+  const hangOut = useCallback(() => {
+    const e = E.current;
+    if (reduceMotion || (e.mode !== 'stand' && e.mode !== 'walk')) return;
+    const y1 = Math.round(geo.current.size * 0.35);
+    travelTo(mx.get(), y1, { kind: 'floor' }, { straight: true, anim: 'climb', duration: Math.max(0.5, Math.abs(my.get() - y1) / (CLIMB_SPEED * 4)) });
+    const up = e.controls[1];
+    up?.then(() => {
+      if (E.current.mode !== 'stand' || Math.abs(my.get() - y1) > 2) return;
+      setMode('hang');
+      if (Math.random() < 0.5) say(pick([...linesRef.current.hang]));
+      later(() => {
+        if (E.current.mode === 'hang') startFall(rand(-160, 160), -260);
+      }, HANG_MS);
+    });
+  }, [later, mx, my, reduceMotion, say, setMode, startFall, travelTo]);
 
   const goHome = useCallback(() => {
     const e = E.current;
@@ -518,6 +552,7 @@ export const PixelSpider: React.FC = () => {
     setMood(e.petToggle ? 'love' : 'laugh', 3200);
     playPop();
     say(pick([...linesRef.current.pet]));
+    award('friend');
   }, [playPop, say, setMood]);
 
   const wake = useCallback(() => {
@@ -734,10 +769,11 @@ export const PixelSpider: React.FC = () => {
     const night = new Date().getHours() < 6;
     const options: AnimName[] = night
       ? ['yawn', 'yawn', 'stretch', 'scratch', 'sit']
-      : ['stretch', 'yawn', 'scratch', 'sneeze', 'kick', 'thumbs-up', 'laugh', 'look-left', 'look-right', 'wave', 'shrug'];
+      : ['stretch', 'yawn', 'scratch', 'sneeze', 'kick', 'thumbs-up', 'laugh', 'look-left', 'look-right', 'wave', 'shrug',
+         'flex', 'cool', 'juggle', 'tea', 'solder', 'spin', 'meditate'];
     const a = pick(options);
     if (DIRECTIONAL_ANIMS.has(a)) setFlip(Math.random() < 0.5);
-    const ms = a === 'scratch' || a === 'laugh' ? 2200 : a === 'look-left' || a === 'look-right' ? 1100 : a === 'wave' ? 2000 : a === 'sit' ? rand(5000, 8000) : animMs(a);
+    const ms = a === 'scratch' || a === 'laugh' ? 2200 : a === 'look-left' || a === 'look-right' ? 1100 : a === 'wave' ? 2000 : a === 'sit' || a === 'tea' || a === 'meditate' ? rand(5000, 8000) : a === 'juggle' || a === 'solder' || a === 'flex' ? 3000 : a === 'spin' ? 1250 : a === 'cool' ? 2600 : animMs(a);
     setMood(a, ms);
   }, [animMs, setMood]);
 
@@ -785,6 +821,18 @@ export const PixelSpider: React.FC = () => {
           return;
         }
       }
+      if (e.follow) {
+        // Keep near the cursor along the ground (it climbs down first if he is on a window).
+        if (!p || e.surface.kind !== 'floor') {
+          if (e.surface.kind !== 'floor') climbTo(metrics().floorY, { kind: 'floor' });
+          return;
+        }
+        const gap = p.x - (mx.get() + g.cx);
+        if (Math.abs(gap) > g.size * 0.9) {
+          walkTo(clamp(p.x - g.cx - Math.sign(gap) * g.size * 0.6, 0, metrics().vw - g.size), { run: true, skate: Math.abs(gap) > 520 });
+        }
+        return;
+      }
       if (now < e.nextActionAt) return;
       e.nextActionAt = now + rand(4_500, 9_000);
       // While you're clicking or typing he stays put (small fidgets only): no swinging or jumping across what you're reading.
@@ -816,12 +864,15 @@ export const PixelSpider: React.FC = () => {
       if (r < 0.24) {
         const far = Math.random() < 0.35;
         const tx = clamp(far ? rand(40, vw - g.size - 40) : sx + rand(-260, 260), 0, vw - g.size);
-        walkTo(tx, { run: Math.abs(tx - sx) > 380 && Math.random() < 0.6 });
+        const dist = Math.abs(tx - sx);
+        walkTo(tx, { run: dist > 380 && Math.random() < 0.6, skate: dist > 420 && Math.random() < 0.5 });
       } else if (r < 0.4) fidget();
-      else if (r < 0.5) fidget(); // (sitting is saved for window ledges, where his legs can dangle)
+      else if (r < 0.46) fidget(); // (sitting is saved for window ledges, where his legs can dangle)
       else if (busy) {
         if (r < 0.8) fidget();
-      } else if (r < 0.66 && targets.length) {
+      } else if (r < 0.5) hop(96, 'backflip');
+      else if (r < 0.54 && !Object.values(windowsRef.current).some((w) => w.isOpen && !w.isMinimized)) hangOut();
+      else if (r < 0.66 && targets.length) {
         const t = pick(targets);
         const tx = clamp(rand(t.position.x + 10, t.position.x + t.size.width - TITLEBAR_BUTTONS_PX - g.size), 0, vw - g.size);
         if (Math.random() < 0.5 && floorY - t.position.y > 140) {
@@ -844,10 +895,10 @@ export const PixelSpider: React.FC = () => {
         const x1 = clamp(rand(40, vw - g.size - 40), 0, vw - g.size);
         travelTo(x1, floorY, { kind: 'floor' }, { arc: rand(160, 260) });
       } else if (!e.atHome && r < 0.95) walkTo(homeX);
-      else setMood(pick<AnimName>(['dance', 'laugh', 'kick']), 2400);
+      else setMood(pick<AnimName>(['dance', 'laugh', 'kick', 'robot']), 2800);
     }, 1000);
     return () => clearInterval(id);
-  }, [climbTo, fidget, jumpTo, later, metrics, mx, my, reachableWindows, reduceMotion, setMood, shootWebAt, startFall, travelTo, walkTo]);
+  }, [climbTo, fidget, hangOut, hop, jumpTo, later, metrics, mx, my, reachableWindows, reduceMotion, setMood, shootWebAt, startFall, travelTo, walkTo]);
 
   // He looks toward a window when it opens, and shrugs at "show desktop".
   const prevActive = useRef(activeWindowId);
@@ -867,9 +918,33 @@ export const PixelSpider: React.FC = () => {
     if (opened && activeWindowId) {
       const w = windows[activeWindowId];
       const g = geo.current;
-      if (w) setMood(w.position.x + w.size.width / 2 < mx.get() + g.cx ? 'look-left' : 'look-right', 900);
+      const emote = APP_EMOTE[activeWindowId];
+      if (emote) setMood(emote, 2600);
+      else if (w) setMood(w.position.x + w.size.width / 2 < mx.get() + g.cx ? 'look-left' : 'look-right', 900);
     }
   }, [activeWindowId, animMs, mx, setMood, windows]);
+
+  // Opening several different apps earns a trophy.
+  const openedApps = useRef(new Set<WindowId>());
+  useEffect(() => {
+    if (!activeWindowId || openedApps.current.has(activeWindowId)) return;
+    openedApps.current.add(activeWindowId);
+    if (openedApps.current.size === EXPLORER_APPS) award('explorer');
+  }, [activeWindowId]);
+
+  // Trophies won anywhere in the OS: he announces them.
+  useEffect(() => {
+    const onWin = (ev: Event) => {
+      const t = (ev as CustomEvent<TrophyEvent>).detail;
+      const l = linesRef.current;
+      const name = t.name[langRef.current];
+      say(t.skin ? l.trophySkin(name) : l.trophy(name));
+      setMood('celebrate', 3600);
+      playDownloadFanfare();
+    };
+    window.addEventListener('adam:trophy', onWin);
+    return () => window.removeEventListener('adam:trophy', onWin);
+  }, [playDownloadFanfare, say, setMood]);
 
   // Tip with a "swing": thwip across the floor, then wander back later.
   const wasSwinging = useRef(false);
@@ -943,9 +1018,44 @@ export const PixelSpider: React.FC = () => {
         break;
       case 'trick': {
         wake();
-        const t = pick<AnimName>(['kick', 'stretch', 'sneeze', 'shrug', 'thumbs-up', 'yawn']);
+        const t = pick<AnimName>(['kick', 'backflip', 'cool', 'spin', 'shrug', 'flex']);
+        if (t === 'backflip') {
+          hop(96, 'backflip');
+          break;
+        }
         if (DIRECTIONAL_ANIMS.has(t)) setFlip(Math.random() < 0.5);
-        setMood(t, animMs(t) + 300);
+        setMood(t, anims[t].loop ? 2200 : animMs(t) + 300);
+        break;
+      }
+      case 'flip':
+        wake();
+        hop(96, 'backflip');
+        break;
+      case 'skate': {
+        wake();
+        const { vw } = metrics();
+        const room = vw - geo.current.size;
+        walkTo(mx.get() > room / 2 ? room * 0.06 : room * 0.94, { skate: true });
+        break;
+      }
+      case 'hang':
+        wake();
+        hangOut();
+        break;
+      case 'follow': {
+        wake();
+        const e = E.current;
+        e.follow = !e.follow;
+        say(e.follow ? linesRef.current.follow : linesRef.current.unfollow);
+        break;
+      }
+      case 'emote': {
+        if (!c.anim) break;
+        wake();
+        const e = E.current;
+        e.nextActionAt = Date.now() + 8000;
+        if (c.anim === 'backflip' || c.anim === 'hop') hop(c.anim === 'hop' ? 60 : 96, c.anim);
+        else setMood(c.anim, anims[c.anim].loop ? 5200 : animMs(c.anim) + 700);
         break;
       }
       case 'goto': {
@@ -968,7 +1078,7 @@ export const PixelSpider: React.FC = () => {
         updateSettings({ mascot: true });
         break;
     }
-  }, [animMs, goHome, hop, mascot.command, metrics, mx, my, pet, say, setMood, shootWebAt, travelTo, updateSettings, wake, walkTo]);
+  }, [animMs, anims, goHome, hangOut, hop, mascot.command, metrics, mx, my, pet, say, setMood, shootWebAt, travelTo, updateSettings, wake, walkTo]);
 
   // Keep the bubble side in sync with where the spider ends up.
   useEffect(() => {
@@ -980,13 +1090,14 @@ export const PixelSpider: React.FC = () => {
   if (!settings.mascot || (isMobile && anyWindowVisible)) return null;
 
   const contextAnim = mascot.frame !== 'idle' && mascot.frame !== 'swinging' ? MOOD_TO_ANIM[mascot.frame] : null;
-  const physical: Partial<Record<Mode, AnimName>> = { drag: 'dangle', fall: 'fall', land: 'land', hop: 'hop', walk: running ? 'run' : 'walk', travel: travelAnim };
+  const physical: Partial<Record<Mode, AnimName>> = { drag: 'dangle', fall: 'fall', land: 'land', hop: hopAnim, walk: skating ? 'skate' : running ? 'run' : 'walk', travel: travelAnim, hang: 'hang' };
   const anim: AnimName =
     physical[mode] ??
     mood?.anim ??
     contextAnim ??
     (sleeping ? 'sleep' : look ? (look === 'left' ? 'look-left' : 'look-right') : blink ? 'blink' : 'idle');
-  const meta = anims[anim];
+  // A strip that hasn't arrived (or failed) falls back to the idle pose.
+  const shown = strips.has(anim) ? anim : 'idle';
   const oneShotKey = mode === 'hop' || mode === 'land' ? playId : mood?.id ?? 0;
 
   const sx = mx.get();
@@ -1046,7 +1157,7 @@ export const PixelSpider: React.FC = () => {
       </AnimatePresence>
 
       {/* Web line from the top of the screen while swinging */}
-      {mode === 'travel' && (
+      {(mode === 'travel' || mode === 'hang') && (
         <motion.div
           aria-hidden="true"
           className="fixed top-0 w-[2px] bg-lavender/70 z-[749] pointer-events-none"
@@ -1063,7 +1174,7 @@ export const PixelSpider: React.FC = () => {
           <div aria-hidden="true" className="absolute w-[2px] bg-lavender/80" style={{ left: cx - 1, top: head - DRAG_THREAD, height: DRAG_THREAD + 6 }} />
         )}
 
-        {mascot.speechText && standing && (
+        {mascot.speechText && (standing || mode === 'hang') && (
           <div
             className={`absolute flex w-[min(16rem,calc(100vw-24px))] md:w-[240px] ${bubbleLeft ? 'justify-start' : 'justify-end'}`}
             style={
@@ -1151,13 +1262,14 @@ export const PixelSpider: React.FC = () => {
           }`}
         >
           <SpiderSprite
-            anim={missing[anim] ? 'idle' : anim}
-            meta={missing[anim] ? anims.idle : meta}
+            anim={shown}
+            meta={anims[shown]}
+            src={strips.url(shown)}
             size={size}
             flip={DIRECTIONAL_ANIMS.has(anim) && flip}
             paused={reduceMotion}
             playId={oneShotKey}
-            fallbackSrc={missing[anim] && missing.idle ? asset('/mascot/idle-01.png') : undefined}
+            fallbackSrc={!strips.has(shown) ? asset('/mascot/idle-01.png') : undefined}
           />
         </motion.button>
       </motion.div>
@@ -1172,6 +1284,10 @@ export const PixelSpider: React.FC = () => {
             setMenu(null);
             mascot.sendCommand(cmd);
           }}
+          onWardrobe={() => {
+            setMenu(null);
+            openWindow('spider');
+          }}
         />
       )}
     </>
@@ -1185,7 +1301,8 @@ const SpiderMenu: React.FC<{
   y: number;
   onClose: () => void;
   onPick: (cmd: SpiderMenuCommand) => void;
-}> = ({ lines, x, y, onClose, onPick }) => {
+  onWardrobe: () => void;
+}> = ({ lines, x, y, onClose, onPick, onWardrobe }) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('button')?.focus();
@@ -1205,18 +1322,18 @@ const SpiderMenu: React.FC<{
     { cmd: 'pet', icon: 'star' },
     { cmd: 'dance', icon: 'jukebox' },
     { cmd: 'hop', icon: 'restore' },
-    { cmd: 'wave', icon: 'spider' },
+    { cmd: 'flip', icon: 'restart' },
+    { cmd: 'skate', icon: 'car' },
     { cmd: 'swing', icon: 'link' },
+    { cmd: 'hang', icon: 'pin' },
     { cmd: 'web', icon: 'send' },
-    { cmd: 'trick', icon: 'trophy' },
-    { cmd: 'thumbs', icon: 'check' },
-    { cmd: 'sit', icon: 'pin' },
+    { cmd: 'follow', icon: 'spider' },
     { cmd: 'nap', icon: 'clock' },
     { cmd: 'home', icon: 'desktop' },
     { cmd: 'hide', icon: 'close' },
   ];
   const left = Math.min(x, (typeof window === 'undefined' ? 1280 : window.innerWidth) - 190);
-  const top = Math.min(y, (typeof window === 'undefined' ? 800 : window.innerHeight) - 410);
+  const top = Math.max(4, Math.min(y, (typeof window === 'undefined' ? 800 : window.innerHeight) - 440));
 
   return (
     <div
@@ -1229,6 +1346,14 @@ const SpiderMenu: React.FC<{
       style={{ left, top }}
     >
       <p className="title-bar-active px-2 py-0.5 mb-1 text-[10px]">{lines.name}</p>
+      <button
+        role="menuitem"
+        onClick={onWardrobe}
+        className="w-full flex items-center gap-2 px-2 py-1.5 text-start hover:bg-spidey hover:text-onAccent focus-visible:bg-spidey focus-visible:text-onAccent focus-visible:outline-none"
+      >
+        <PixelIcon name="trophy" /> {lines.wardrobe}
+      </button>
+      <div className="my-1 border-t border-slate/40" />
       {items.map((it, i) => (
         <React.Fragment key={it.cmd}>
           {i === items.length - 1 && <div className="my-1 border-t border-slate/40" />}

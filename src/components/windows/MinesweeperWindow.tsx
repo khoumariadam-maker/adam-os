@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { award } from '@/lib/trophies';
 import { Window } from '../Window';
 import { useSound } from '@/context/SoundContext';
 import { useMascot } from '@/context/MascotContext';
@@ -257,6 +258,7 @@ export const MinesweeperWindow: React.FC = () => {
       setElapsed(time);
       setBoard(next);
       setStatus('won');
+      award('sweeper');
       playDownloadFanfare();
       const prev = best[difficulty];
       const isRecord = prev === undefined || time < prev;

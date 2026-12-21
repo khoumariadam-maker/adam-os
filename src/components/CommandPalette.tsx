@@ -49,6 +49,8 @@ const UI = {
     soundOn: 'Turn sound on', soundOff: 'Turn sound off',
     themeDark: 'Theme: Spider Night (dark)', themeClassic: 'Theme: Windows 98 (classic)',
     pet: 'Pet Pixel Spider', trick: 'Make Pixel Spider do a trick', web: 'Pixel Spider: shoot a web', dance: 'Make Pixel Spider dance',
+    flip: 'Pixel Spider: backflip', skate: 'Pixel Spider: skateboard', hang: 'Pixel Spider: hang upside down', follow: 'Pixel Spider: follow my cursor (on/off)',
+    daily: 'Router: board of the day', challenges: 'Breadboard: challenges',
     hideSpider: 'Hide Pixel Spider', showSpider: 'Show Pixel Spider', desktop: 'Show desktop (minimize all)',
     wallpaper: 'Wallpaper', reboot: 'Restart Adam OS (replay boot)', shutdown: 'Shut down',
     title: 'Run…', dialog: 'Search apps and actions', project: 'Project', tour: 'Take the tour',
@@ -60,6 +62,8 @@ const UI = {
     soundOn: 'تشغيل الصوت', soundOff: 'كتم الصوت',
     themeDark: 'المظهر: ليلة العنكبوت (داكن)', themeClassic: 'المظهر: Windows 98 (كلاسيكي)',
     pet: 'داعب العنكبوت', trick: 'اطلب من العنكبوت حركة', web: 'العنكبوت: أطلق شبكة', dance: 'اجعل العنكبوت يرقص',
+    flip: 'العنكبوت: شقلبة خلفية', skate: 'العنكبوت: تزلّج باللوح', hang: 'العنكبوت: تعلّق مقلوبًا', follow: 'العنكبوت: اتبع المؤشر (تشغيل/إيقاف)',
+    daily: 'الموصّل: لوحة اليوم', challenges: 'لوحة التجارب: التحديات',
     hideSpider: 'إخفاء العنكبوت', showSpider: 'إظهار العنكبوت', desktop: 'إظهار سطح المكتب (تصغير الكل)',
     wallpaper: 'الخلفية', reboot: 'إعادة تشغيل نظام آدم (إعادة الإقلاع)', shutdown: 'إيقاف التشغيل',
     title: 'تشغيل…', dialog: 'البحث في التطبيقات والأوامر', project: 'مشروع', tour: 'جولة تعريفية',
@@ -162,6 +166,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
       { id: 'spider-trick', label: ui.trick, hint: ui.hint.mascot, glyph: 'trophy' as IconName, keywords: `spider mascot trick kick sneeze stretch ${UI.ar.trick}`, run: () => sendCommand('trick') },
       { id: 'spider-web', label: ui.web, hint: ui.hint.mascot, glyph: 'send' as IconName, keywords: `spider mascot web shoot thwip ${UI.ar.web}`, run: () => sendCommand('web') },
       { id: 'spider-dance', label: ui.dance, hint: ui.hint.mascot, glyph: 'jukebox' as IconName, keywords: `dance spider mascot party music ${UI.ar.dance}`, run: () => sendCommand('dance') },
+      ...(['flip', 'skate', 'hang', 'follow'] as const).map((c) => ({
+        id: `spider-${c}`, label: ui[c], hint: ui.hint.mascot, glyph: 'spider' as IconName, searchOnly: true,
+        keywords: `spider mascot emote ${c} ${UI.en[c]} ${UI.ar[c]}`, run: () => sendCommand(c),
+      })),
+      {
+        id: 'router-daily', label: ui.daily, hint: ui.hint.games, glyph: 'router' as IconName, searchOnly: true,
+        keywords: `daily puzzle game ${UI.en.daily} ${UI.ar.daily}`,
+        run: () => { openWindow('router'); selectItem('router', 'daily'); },
+      },
+      {
+        id: 'bb-challenges', label: ui.challenges, hint: ui.hint.portfolio, glyph: 'breadboard' as IconName, searchOnly: true,
+        keywords: `circuit challenge puzzle game ${UI.en.challenges} ${UI.ar.challenges}`,
+        run: () => { openWindow('breadboard'); selectItem('breadboard', 'challenges'); },
+      },
       {
         id: 'spider-toggle',
         label: settings.mascot ? ui.hideSpider : ui.showSpider,

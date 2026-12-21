@@ -14,6 +14,10 @@ import en from '@/lib/i18n/en.json';
 import { PROJECTS, Project } from '@/lib/content/projects';
 import { SKILL_GROUPS } from '@/lib/content/skills';
 import { startTour } from '@/lib/tour';
+import { useSettings } from '@/context/SettingsContext';
+import { ANIM_NAMES, type AnimName } from '@/components/mascot/anims';
+import { SKINS } from '@/components/mascot/skins';
+import { TROPHIES, wonTrophies } from '@/lib/trophies';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -184,6 +188,9 @@ const HELP: { group: HelpGroup; usage: string; desc: string }[] = [
   { group: 'Fun', usage: 'spider', desc: 'Trigger a Pixel Spider web swing' },
   { group: 'Fun', usage: 'pet | dance | nap | jump', desc: 'Play with Pixel Spider' },
   { group: 'Fun', usage: 'trick | web | sit', desc: 'More Pixel Spider tricks' },
+  { group: 'Fun', usage: 'emote <name>', desc: 'Play an emote (try: emote backflip)' },
+  { group: 'Fun', usage: 'skin <name>', desc: 'Change what Pixel Spider wears' },
+  { group: 'Fun', usage: 'trophies', desc: 'Trophies won so far' },
   { group: 'Fun', usage: 'matrix', desc: 'Simulated hacker readout (alias: hack)' },
   { group: 'Fun', usage: 'sl', desc: 'ASCII steam locomotive (alias: train)' },
   { group: 'Fun', usage: 'ping', desc: 'Test Spidey-Sense latency' },
@@ -192,10 +199,13 @@ const HELP: { group: HelpGroup; usage: string; desc: string }[] = [
   { group: 'Fun', usage: 'exit', desc: 'Try to leave' },
 ];
 
+// Strips that only make sense while he is moving.
+const NOT_EMOTES: AnimName[] = ['idle', 'blink', 'look-left', 'look-right', 'walk', 'run', 'skate', 'fall', 'land', 'climb', 'dangle', 'hang', 'loading'];
+
 const COMMAND_NAMES: string[] = [
   'help', 'about', 'bio', 'projects', 'skills', 'neofetch', 'apps', 'open', 'start', 'contact', 'email', 'tour',
   'github', 'cv', 'resume', 'ls', 'cd', 'pwd', 'cat', 'tree', 'whoami', 'date', 'echo', 'history',
-  'wallpaper', 'reboot', 'clear', 'spidey', 'theme', 'spider', 'pet', 'dance', 'nap', 'jump', 'trick', 'web', 'sit', 'matrix', 'hack', 'sl', 'train', 'ping',
+  'wallpaper', 'reboot', 'clear', 'spidey', 'theme', 'spider', 'pet', 'dance', 'nap', 'jump', 'trick', 'web', 'sit', 'emote', 'skin', 'trophies', 'matrix', 'hack', 'sl', 'train', 'ping',
   'coffee', 'sudo', 'exit',
 ];
 
@@ -348,6 +358,7 @@ export const TerminalWindow: React.FC<TerminalWindowProps> = ({ onTriggerTheater
   const { playClick, playError, playSpiderTheme } = useSound();
   const mascot = useMascot();
   const { openWindow } = useWindowManager();
+  const { updateSettings } = useSettings();
 
   const nextId = useRef<number>(1);
   const mountedAt = useRef<number>(Date.now());
@@ -778,6 +789,45 @@ export const TerminalWindow: React.FC<TerminalWindowProps> = ({ onTriggerTheater
       case 'sit':
         mascot.sendCommand('sit');
         return <p className="text-lavender">Good spider. *sits*</p>;
+
+      case 'emote': {
+        const name = args.join('-').toLowerCase() as AnimName;
+        const names = ANIM_NAMES.filter((n) => !NOT_EMOTES.includes(n));
+        if (!names.includes(name)) return <p className="text-textDim">Emotes: {names.join(', ')}</p>;
+        mascot.sendCommand('emote', undefined, name);
+        return <p className="text-lavender">*{name}*</p>;
+      }
+
+      case 'skin': {
+        const q = args.join('-').toLowerCase();
+        const won = wonTrophies();
+        const open = SKINS.filter((s) => !s.trophy || won.includes(s.trophy));
+        const s = open.find((x) => x.id === q || x.name.en.toLowerCase().replace(/ /g, '-') === q);
+        if (!s) {
+          const locked = SKINS.length - open.length;
+          return (
+            <p className="text-textDim">
+              Skins: {open.map((x) => x.id).join(', ')}
+              {locked > 0 && `. ${locked} more to unlock, see Spider.exe`}
+            </p>
+          );
+        }
+        updateSettings({ mascotSkin: s.id });
+        return <p className="text-lavender">Pixel Spider is now wearing {s.name.en}.</p>;
+      }
+
+      case 'trophies': {
+        const won = wonTrophies();
+        return (
+          <div>
+            {TROPHIES.map((t) => (
+              <p key={t.id} className={won.includes(t.id) ? 'text-green' : 'text-textDim'}>
+                [{won.includes(t.id) ? 'x' : ' '}] {t.name.en}: {t.how.en}
+              </p>
+            ))}
+          </div>
+        );
+      }
 
       case 'spider':
         mascot.triggerRandomInteraction();

@@ -19,7 +19,11 @@ export type WindowId =
   | 'minesweeper'
   | 'paint'
   | 'breadboard'
-  | 'controlpanel';
+  | 'controlpanel'
+  | 'linebot'
+  | 'router'
+  | 'threadline'
+  | 'spider';
 
 export type AppGroup = 'portfolio' | 'tools' | 'games';
 
@@ -54,6 +58,10 @@ export const APPS: AppDef[] = [
   { id: 'controlpanel', title: 'Settings.exe', titleAr: 'الإعدادات.exe', icon: '/icons/app-settings.png', glyph: 'settings', group: 'tools', size: { width: 540, height: 440 }, keywords: 'control panel wallpaper crt theme sound settings', onDesktop: false },
   { id: 'snake', title: 'SpiderSnake.exe', titleAr: 'ثعبان العنكبوت.exe', icon: '/icons/app-snake.png', glyph: 'snake', group: 'games', size: { width: 480, height: 470 }, keywords: 'game snake play', onDesktop: true },
   { id: 'minesweeper', title: 'Minesweeper.exe', titleAr: 'كاسحة الألغام.exe', icon: '/icons/app-minesweeper.png', glyph: 'minesweeper', group: 'games', size: { width: 380, height: 470 }, keywords: 'game mines play', onDesktop: true },
+  { id: 'linebot', title: 'LineBot.exe', titleAr: 'متتبع الخط.exe', icon: '/icons/app-linebot.png', glyph: 'linebot', group: 'games', size: { width: 880, height: 600 }, keywords: 'game line follower robot pid tuning race track kp ki kd control', onDesktop: true },
+  { id: 'router', title: 'Router.exe', titleAr: 'الموصّل.exe', icon: '/icons/app-router.png', glyph: 'router', group: 'games', size: { width: 460, height: 640 }, keywords: 'game puzzle pcb trace routing connect daily', onDesktop: true },
+  { id: 'threadline', title: 'Threadline.exe', titleAr: 'خيط العنكبوت.exe', icon: '/icons/app-threadline.png', glyph: 'threadline', group: 'games', size: { width: 760, height: 520 }, keywords: 'game swing rope endless runner spider', onDesktop: true },
+  { id: 'spider', title: 'Spider.exe', titleAr: 'العنكبوت.exe', icon: '/icons/app-wardrobe.png', glyph: 'wardrobe', group: 'tools', size: { width: 660, height: 540 }, keywords: 'mascot spider skins emotes wardrobe outfit trophies achievements costume', onDesktop: true },
 ];
 
 /** One-line description for desktop-icon tooltips, in both languages. Facts only. */
@@ -74,6 +82,10 @@ export const APP_BLURB: Record<WindowId, { en: string; ar: string }> = {
   controlpanel: { en: 'Theme, wallpaper, sound and effects', ar: 'المظهر والخلفية والصوت والمؤثرات' },
   snake: { en: 'Snake, with the spider', ar: 'لعبة الثعبان مع العنكبوت' },
   minesweeper: { en: 'Classic Minesweeper', ar: 'كاسحة الألغام الكلاسيكية' },
+  linebot: { en: 'Tune a PID controller and race a line-following robot', ar: 'اضبط متحكم PID وسابق بروبوت يتبع الخط' },
+  router: { en: 'Route the traces of a circuit board without crossing them', ar: 'وصّل مسارات اللوحة دون أن تتقاطع' },
+  threadline: { en: 'Swing from thread to thread, as far as you can', ar: 'تأرجح من خيط إلى خيط لأبعد مسافة' },
+  spider: { en: 'Skins, emotes and trophies for Pixel Spider', ar: 'مظاهر وحركات وكؤوس العنكبوت' },
 };
 
 export const APP_BY_ID = Object.fromEntries(APPS.map((a) => [a.id, a])) as Record<WindowId, AppDef>;
