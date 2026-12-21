@@ -1,0 +1,208 @@
+import { test, expect, Page } from '@playwright/test';
+import { encodeCircuit } from '../../src/lib/circuit/share';
+import { CHALLENGES } from '../../src/lib/circuit/challenges';
+import { ROW_Z, colX, type RowId } from '../../src/lib/circuit/board';
+import type { Part } from '../../src/lib/circuit/parts';
+import { noSideScroll, prepare, watchErrors } from './helpers';
+
+// The mascot's wardrobe, the three games and the Breadboard.exe workshop.
+
+const APPS = [
+  { id: 'spider', en: 'Spider.exe', ar: 'العنكبوت.exe' },
+  { id: 'linebot', en: 'LineBot.exe', ar: 'متتبع الخط.exe' },
+  { id: 'router', en: 'Router.exe', ar: 'الموصّل.exe' },
+  { id: 'threadline', en: 'Threadline.exe', ar: 'خيط العنكبوت.exe' },
+  { id: 'breadboard', en: 'Breadboard.exe', ar: 'لوحة التجارب.exe' },
+];
+
+for (const app of APPS)
+  for (const lang of ['en', 'ar'] as const)
+    test(`${app.en} opens in ${lang}`, async ({ page }) => {
+      const errors = watchErrors(page);
+      await prepare(page, { lang });
+      await page.goto(`/?open=${app.id}`);
+      const win = page.getByRole('dialog', { name: app[lang] });
+      await expect(win).toBeVisible();
+      await expect(win.getByRole('button').nth(3)).toBeVisible();
+      await noSideScroll(page);
+      const inner = await win.evaluate((el) => Array.from(el.querySelectorAll('.overflow-auto')).some((n) => n.scrollWidth > n.clientWidth + 1));
+      expect(inner).toBe(false);
+      expect(errors).toEqual([]);
+    });
+
+test.describe('Spider.exe', () => {
+  test('a skin is worn, remembered and recoloured in the browser', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page);
+    await page.goto('/?open=spider');
+    const card = page.locator('[data-skin="pcb"]');
+    await card.click();
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    await page.goto('/?open=spider');
+    await expect(page.locator('[data-skin="pcb"]')).toHaveAttribute('aria-pressed', 'true');
+    // Skins are made on the device from the original art, so their images are blob: or data: URLs.
+    await expect(page.locator('[data-skin="pcb"] [style*="blob:"], [data-skin="pcb"] img[src^="blob:"]').first()).toBeAttached();
+    expect(errors).toEqual([]);
+  });
+
+  test('a locked skin cannot be worn, and its trophy unlocks it', async ({ page }) => {
+    await prepare(page, { storage: { adam_os_trophies_v1: ['bench'] } });
+    await page.goto('/?open=spider');
+    await page.locator('[data-skin="gold"]').click();
+    await expect(page.locator('[data-skin="gold"]')).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('[data-skin="amber"]').click();
+    await expect(page.locator('[data-skin="amber"]')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('one-shot emotes always show whole frames', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'same sprite code');
+    await prepare(page);
+    await page.goto('/?open=spider&item=emotes');
+    await page.locator('[data-emote="cool"]').click();
+    // Every stop of a strip must be a multiple of the frame width, or two half spiders show.
+    const offsets = await page.evaluate(async () => {
+      const seen: number[] = [];
+      const end = performance.now() + 1200;
+      while (performance.now() < end) {
+        document.querySelectorAll<HTMLElement>('[role="dialog"] [style*="msp-"], body > * [style*="msp-"]').forEach((el) => {
+          const x = Math.abs(parseFloat(getComputedStyle(el).backgroundPositionX));
+          const off = x % el.offsetWidth;
+          seen.push(Math.min(off, el.offsetWidth - off));
+        });
+        await new Promise(requestAnimationFrame);
+      }
+      return seen;
+    });
+    expect(offsets.length).toBeGreaterThan(10);
+    expect(Math.max(...offsets)).toBeLessThan(0.5);
+  });
+});
+
+test.describe('games', () => {
+  test('LineBot finishes a lap with a PD controller', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page);
+    await page.goto('/?open=linebot');
+    const win = page.getByRole('dialog', { name: 'LineBot.exe' });
+    await win.getByRole('button', { name: 'PD', exact: true }).click();
+    await win.getByRole('button', { name: 'Start lap' }).click();
+    await expect(win.getByRole('status')).toContainText(/Lap finished/, { timeout: 20_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test('Router can be solved, and remembers it', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/?open=router');
+    const win = page.getByRole('dialog', { name: 'Router.exe' });
+    const hint = win.getByRole('button', { name: 'Show one trace' });
+    for (let i = 0; i < 8 && (await hint.isEnabled()); i++) await hint.click();
+    await expect(win.getByRole('status')).toContainText('All nets routed');
+    await expect(win.getByRole('button', { name: 'Next board' })).toBeVisible();
+    await page.goto('/?open=router');
+    await expect(page.getByRole('combobox')).toContainText('Board 1 ✓');
+  });
+
+  test('Threadline starts, runs and ends', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page);
+    await page.goto('/?open=threadline');
+    const stage = page.locator('[data-phase]');
+    await expect(stage).toHaveAttribute('data-phase', 'ready');
+    await stage.getByRole('button', { name: 'Start' }).click();
+    await expect(stage).toHaveAttribute('data-phase', 'playing');
+    // Nobody holds the thread, so the spider falls out of the picture.
+    await expect(stage).toHaveAttribute('data-phase', 'over', { timeout: 15_000 });
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Breadboard.exe workshop', () => {
+  const battery: Part = { id: 'battery', kind: 'battery', pins: ['tp1', 'tn1'], battery: '9v', on: true };
+
+  /** Taps a hole in the top view (the camera maths mirrors CameraRig in BreadboardScene.tsx). */
+  const tapHole = async (page: Page, row: RowId, col: number) => {
+    const box = (await page.locator('canvas[data-engine]').boundingBox())!;
+    const t = Math.tan((19 * Math.PI) / 180);
+    const aspect = box.width / box.height;
+    const distance = Math.max(15.5 / t, 18 / (t * aspect));
+    const unit = box.height / (2 * distance * t);
+    await page.mouse.click(box.x + box.width / 2 + (colX(col) + 1.2) * unit, box.y + box.height / 2 + (ROW_Z[row] + 1.4) * unit);
+  };
+
+  test('solving a challenge by hand wins a trophy', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the camera looks from another side on phones');
+    const errors = watchErrors(page);
+    await prepare(page);
+    await page.goto('/?open=breadboard&item=challenge-light');
+    await expect(page.locator('canvas[data-engine]')).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Top view' }).click();
+    await page.waitForTimeout(1200); // the camera flies there
+    await page.keyboard.press('r');
+    await tapHole(page, 'tp', 3);
+    await tapHole(page, 'a', 3);
+    await page.keyboard.press('l');
+    await tapHole(page, 'c', 3);
+    await tapHole(page, 'c', 4);
+    const card = page.locator('[data-challenge-card="light"]');
+    await expect(card.getByRole('status')).toBeEmpty();
+    await page.keyboard.press('w');
+    await tapHole(page, 'a', 4);
+    await tapHole(page, 'tn', 4);
+    await expect(card.getByRole('status')).toContainText('Solved!');
+    await expect(page.getByRole('button', { name: 'Challenges 1/12' })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('adam_os_trophies_v1'))).toContain('first-light');
+    expect(errors).toEqual([]);
+  });
+
+  test('the challenge list opens from a link, in Arabic too', async ({ page }) => {
+    await prepare(page, { lang: 'ar' });
+    await page.goto('/?open=breadboard&item=challenges');
+    const list = page.getByRole('group', { name: 'التحديات' });
+    await expect(list.locator('[data-challenge]')).toHaveCount(CHALLENGES.length);
+    await list.locator('[data-challenge="night"]').click();
+    await expect(page.locator('[data-challenge-card="night"]')).toContainText('خائف من الظلام');
+    await page.getByRole('button', { name: 'تلميح' }).click();
+    await expect(page.locator('[data-challenge-card="night"]')).toContainText('1 kΩ');
+    await noSideScroll(page);
+  });
+
+  test('a shared link brings the whole circuit, and undo brings your own back', async ({ page }) => {
+    const errors = watchErrors(page);
+    const mine: Part[] = [battery, { id: 'r', kind: 'resistor', pins: ['a1', 'a5'], ohms: 220 }];
+    await prepare(page, { storage: { adam_os_breadboard_v1: { parts: mine } } });
+    const code = encodeCircuit([battery, ...CHALLENGES.find((c) => c.id === 'hello')!.solution]);
+    await page.goto(`/?open=breadboard#circuit=${code}`);
+    await expect(page.getByText('Loaded the circuit from the link.')).toBeVisible();
+    const kinds = () => page.evaluate(() => (JSON.parse(localStorage.getItem('adam_os_breadboard_v1')!).parts as { kind: string }[]).map((p) => p.kind));
+    await expect.poll(kinds).toEqual(['battery', 'mcu', 'resistor', 'led', 'wire']);
+    expect(new URL(page.url()).hash).toBe('');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(kinds).toEqual(['battery', 'resistor']);
+    expect(errors).toEqual([]);
+  });
+
+  test('a damaged link leaves the board alone', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/?open=breadboard#circuit=not-a-circuit');
+    await expect(page.getByText('That circuit link is damaged')).toBeVisible();
+  });
+
+  test('the ESP32 example blinks, and the scope draws it', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page);
+    await page.goto('/?open=breadboard&item=blink');
+    await page.getByRole('button', { name: 'Scope' }).click();
+    const scope = page.locator('[data-scope]');
+    await expect(scope).toBeVisible();
+    // The meter sits on the pin: it must read both levels within two seconds.
+    const readings = new Set<string>();
+    for (let i = 0; i < 24; i++) {
+      readings.add((await scope.getAttribute('aria-label')) ?? '');
+      await page.waitForTimeout(90);
+    }
+    const volts = Array.from(readings).map((r) => Number(/now (-?[\d.]+) V/.exec(r)?.[1]));
+    expect(Math.min(...volts)).toBeLessThan(0.1);
+    expect(Math.max(...volts)).toBeGreaterThan(2.5);
+    expect(errors).toEqual([]);
+  });
+});

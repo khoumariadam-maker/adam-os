@@ -1,36 +1,8 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { noSideScroll, prepare, watchErrors } from './helpers';
 
 // Behaviour tests for the Step 3 features: each one opens, works at phone size, works in Arabic,
 // and doesn't scroll sideways. No screenshots here (screens.spec.ts owns the baselines).
-
-const prepare = async (page: Page, opts: { lang?: 'en' | 'ar'; booted?: boolean; tour?: boolean } = {}) => {
-  const { lang = 'en', booted = true, tour = false } = opts;
-  await page.addInitScript(
-    ([l, b, t]) => {
-      if (b) localStorage.setItem('adam_os_booted', '1');
-      // The first-visit tour stays out of the way unless a test is about it.
-      if (!t) localStorage.setItem('adam_os_tour_v1', 'done');
-      localStorage.setItem('adam_os_muted', 'true');
-      localStorage.setItem('adam_os_lang', l as string);
-      localStorage.setItem('adam_os_settings', JSON.stringify({ liveWallpaper: false, screensaver: false, customCursor: false }));
-    },
-    [lang, booted, tour] as const
-  );
-  await page.route('https://api.github.com/**', (route) => route.abort());
-};
-
-/** Console errors and uncaught exceptions, minus the GitHub requests the tests block on purpose. */
-const watchErrors = (page: Page) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errors.push(m.text());
-  });
-  return errors;
-};
-
-const noSideScroll = async (page: Page) =>
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
 test.describe('deep links', () => {
   test('open a case study from a shared link, skipping the boot', async ({ page }) => {
