@@ -7,6 +7,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Window } from '../Window';
+import { Glyph } from '../breadboard/Glyph';
+import { Inspector } from '../breadboard/Inspector';
+import { Scope } from '../breadboard/Scope';
+import { ChallengeCard, ChallengeList } from '../breadboard/Challenges';
 import { useSound } from '@/context/SoundContext';
 import { useMascot } from '@/context/MascotContext';
 import { useWindowManager } from '@/context/WindowManagerContext';
@@ -16,35 +20,36 @@ import { readJSON, writeStorage } from '@/lib/storage';
 import { getHole, holeDistance, isRail, netOf } from '@/lib/circuit/board';
 import {
   BATTERIES,
-  BUZZER,
   BatteryType,
   CAP_REVERSE_LIMIT,
   CAP_VALUES,
-  POT_VALUES,
-  formatFarads,
-  potOhms,
+  FUSE,
   LED_BURN,
-  LED_FULL_BRIGHT,
-  LED_HOT,
   LED_SPECS,
   LedColor,
   MAX_SPAN,
   Part,
   PartKind,
   RESISTOR_VALUES,
+  SINGLE,
   WIRE_COLORS,
   WIRE_HEX,
   WireColor,
   formatAmps,
+  formatFarads,
   formatOhms,
   formatVolts,
   newPartId,
 } from '@/lib/circuit/parts';
 import { BATTERY_PART, PRESETS } from '@/lib/circuit/presets';
 import { BB_UI, batteryName, holeName, ledName, partName, presetText, wireName } from '@/lib/circuit/strings';
-import type { BBStrings, Lang } from '@/lib/circuit/strings';
 import { useLanguage } from '@/context/LanguageContext';
 import { SolveResult, solveCircuit } from '@/lib/circuit/solver';
+import { DEFAULT_DELAY, mcuLevel } from '@/lib/circuit/mcu';
+import { CHALLENGES, CHALLENGE_KEY } from '@/lib/circuit/challenges';
+import { circuitUrl, cleanParts, takeSharedCircuit } from '@/lib/circuit/share';
+import { copyText, shareUrl, useItemSelection } from '@/lib/deep-link';
+import { award } from '@/lib/trophies';
 import type { SceneProps, ViewMode } from '../breadboard/BreadboardScene';
 
 const SceneLoading: React.FC = () => {
@@ -65,86 +70,20 @@ type PlaceKind = Exclude<PartKind, 'battery'>;
 type Tool = 'select' | 'delete' | PlaceKind;
 
 const STORE_KEY = 'adam_os_breadboard_v1';
-const PLACE_TOOLS: PlaceKind[] = ['wire', 'resistor', 'led', 'button', 'buzzer', 'pot', 'cap', 'meter'];
-
-// ---- tiny line-art glyphs for the toolbar ------------------------------------------------------------
-const Glyph: React.FC<{ kind: Tool | 'battery' | 'undo' | 'view' | 'flow' | 'pixel' | 'flip' | 'move' }> = ({ kind }) => {
-  const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'square' as const, strokeLinejoin: 'miter' as const };
-  return (
-    <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden className="shrink-0">
-      {kind === 'select' && <path {...p} d="M3 2v11l3-3 2 5 2-1-2-5h4z" />}
-      {kind === 'delete' && <path {...p} d="M3 4h10M6 4V2h4v2M4.5 4l1 10h5l1-10" />}
-      {kind === 'wire' && <path {...p} d="M2 13V9c0-5 12-5 12 0v4" />}
-      {kind === 'resistor' && <path {...p} d="M1 8h3l1-3 2 6 2-6 2 6 1-3h3" />}
-      {kind === 'led' && (
-        <>
-          <path {...p} d="M4 13V6a4 4 0 0 1 8 0v7M3 10h10" />
-          <path {...p} d="M13 2l2-1M14 5h2" />
-        </>
-      )}
-      {kind === 'button' && (
-        <>
-          <rect {...p} x={2} y={8} width={12} height={5} />
-          <path {...p} d="M5 8V5h6v3" />
-        </>
-      )}
-      {kind === 'buzzer' && (
-        <>
-          <circle {...p} cx={7} cy={8} r={5} />
-          <circle cx={7} cy={8} r={1.2} fill="currentColor" />
-          <path {...p} d="M13.5 4.5c1.5 2 1.5 5 0 7" />
-        </>
-      )}
-      {kind === 'battery' && (
-        <>
-          <rect {...p} x={2} y={5} width={11} height={7} />
-          <path {...p} d="M13 7h2v3h-2M5 8.5h3M6.5 7v3" />
-        </>
-      )}
-      {kind === 'undo' && <path {...p} d="M5 3L2 6l3 3M2 6h8a4 4 0 0 1 0 8H7" />}
-      {kind === 'view' && <path {...p} d="M8 1l6 3.5v7L8 15l-6-3.5v-7zM8 8l6-3.5M8 8v7M8 8L2 4.5" />}
-      {kind === 'flow' && <path {...p} d="M1 8h3M6 8h3M11 8h4M12 5l3 3-3 3" />}
-      {kind === 'pixel' && <path fill="currentColor" d="M2 2h4v4H2zM6 6h4v4H6zM10 10h4v4h-4zM10 2h4v4h-4zM2 10h4v4H2z" />}
-      {kind === 'flip' && <path {...p} d="M2 5h10l-3-3M14 11H4l3 3" />}
-      {kind === 'move' && <path {...p} d="M8 1v14M1 8h14M8 1L6 3M8 1l2 2M8 15l-2-2M8 15l2-2M1 8l2-2M1 8l2 2M15 8l-2-2M15 8l-2 2" />}
-      {kind === 'pot' && (
-        <>
-          <circle {...p} cx={8} cy={8} r={5.5} />
-          <path {...p} d="M8 8L4.5 4.5" />
-        </>
-      )}
-      {kind === 'cap' && (
-        <>
-          <rect {...p} x={4} y={2} width={8} height={10} />
-          <path {...p} d="M6 12v3M10 12v3M10 4v6" />
-        </>
-      )}
-      {kind === 'meter' && (
-        <>
-          <rect {...p} x={3} y={1} width={10} height={14} />
-          <rect {...p} x={5} y={3} width={6} height={3} />
-          <circle {...p} cx={8} cy={10} r={2} />
-        </>
-      )}
-    </svg>
-  );
-};
+const PLACE_TOOLS: PlaceKind[] = ['wire', 'resistor', 'led', 'button', 'switch', 'buzzer', 'motor', 'pot', 'ldr', 'diode', 'cap', 'fuse', 'mcu', 'meter'];
 
 // Keyboard shortcuts for the tools.
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wire', r: 'resistor', l: 'led', b: 'button', z: 'buzzer', p: 'pot', c: 'cap', m: 'meter', x: 'delete' };
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wire', r: 'resistor', l: 'led', b: 'button', z: 'buzzer', p: 'pot', c: 'cap', m: 'meter', x: 'delete', d: 'diode', s: 'switch', h: 'ldr', o: 'motor', f: 'fuse', e: 'mcu' };
 const KEY_OF = Object.fromEntries(Object.entries(TOOL_KEYS).map(([k, t]) => [t, k.toUpperCase()])) as Record<Tool, string>;
 
 const defaultParts = (): Part[] => [{ ...BATTERY_PART }, ...PRESETS[0].parts.map((p) => ({ ...p }))];
 
-const sanitize = (raw: unknown): Part[] | null => {
-  if (!Array.isArray(raw)) return null;
-  const ok = raw.filter(
-    (p): p is Part =>
-      p && typeof p.id === 'string' && typeof p.kind === 'string' && Array.isArray(p.pins) && p.pins.length === 2 && p.pins.every((h: string) => !!getHole(h))
-  );
-  if (!ok.some((p) => p.kind === 'battery')) ok.unshift({ ...BATTERY_PART });
-  return ok;
+const readSolved = (): string[] => {
+  const saved = readJSON<unknown>(CHALLENGE_KEY, []);
+  return Array.isArray(saved) ? CHALLENGES.map((c) => c.id).filter((id) => saved.includes(id)) : [];
 };
+
+const nowSeconds = () => performance.now() / 1000;
 
 export const BreadboardWindow: React.FC = () => {
   return (
@@ -165,7 +104,7 @@ const Breadboard: React.FC = () => {
   const nm = (p: Part) => partName(p, lang);
   const hn = (id: string) => holeName(id, lang);
 
-  const [parts, setPartsRaw] = useState<Part[]>(() => sanitize(readJSON<{ parts?: unknown }>(STORE_KEY, {}).parts) ?? defaultParts());
+  const [parts, setPartsRaw] = useState<Part[]>(() => cleanParts(readJSON<{ parts?: unknown }>(STORE_KEY, {}).parts) ?? defaultParts());
   const history = useRef<Part[][]>([]);
   const [tool, setToolRaw] = useState<Tool>('select');
   const [pending, setPending] = useState<string | null>(null);
@@ -182,6 +121,11 @@ const Breadboard: React.FC = () => {
   // Index of the example whose lesson card is showing (text is looked up per language).
   const [lesson, setLesson] = useState<number | null>(() => (readJSON<{ parts?: unknown }>(STORE_KEY, {}).parts ? null : 0));
   const [examplesOpen, setExamplesOpen] = useState(false);
+  const [challengesOpen, setChallengesOpen] = useState(false);
+  // Index of the challenge being played, and the ids of the ones solved so far.
+  const [challenge, setChallenge] = useState<number | null>(null);
+  const [solved, setSolved] = useState<string[]>(readSolved);
+  const [scopeOn, setScopeOn] = useState(false);
   const [opts, setOpts] = useState<{ ohms: number; led: LedColor; wire: WireColor; uf: number }>({ ohms: 330, led: 'red', wire: 'red', uf: 1000 });
   // Properties carried over when a part is moved (applied to the next placement only).
   const carry = useRef<Partial<Part> | null>(null);
@@ -208,40 +152,62 @@ const Breadboard: React.FC = () => {
     return () => clearTimeout(t);
   }, [message]);
 
-  // Capacitors need time: while any exist, step the solver in real time until things settle.
+  // Capacitors and running ESP32 programs need time, so while any exist the solver runs in real
+  // time: every frame for capacitors (until they settle), and whenever the pin changes otherwise.
   const hasCaps = parts.some((p) => p.kind === 'cap');
-  const dcResult = useMemo(() => (hasCaps ? null : solveCircuit(parts, pressed)), [hasCaps, parts, pressed]);
+  const mcu = parts.find((p) => p.kind === 'mcu');
+  const runs = !!mcu && mcu.program !== 'on';
+  const live = hasCaps || runs;
+  const dcResult = useMemo(() => (live ? null : solveCircuit(parts, pressed)), [live, parts, pressed]);
   const capV = useRef<Record<string, number>>({});
+  const levelRef = useRef(1);
   const [stepResult, setStepResult] = useState<SolveResult | null>(null);
   useEffect(() => {
-    if (!hasCaps) {
-      capV.current = {};
+    if (!hasCaps) capV.current = {};
+    levelRef.current = 1;
+    if (!live) {
       setStepResult(null);
       return;
     }
+    const chip = parts.find((p) => p.kind === 'mcu');
     let raf = 0;
     let last = performance.now();
     let quiet = 0;
+    let solvedLevel = -1;
     const step = () => {
       const now = performance.now();
+      const level = chip ? mcuLevel(chip, nowSeconds()) : 1;
+      if (!hasCaps) {
+        // Only the pin moves: solve when it does, at most ~30 times a second while it fades.
+        if (level !== solvedLevel && (now - last > 30 || solvedLevel < 0)) {
+          last = now;
+          solvedLevel = level;
+          levelRef.current = level;
+          setStepResult(solveCircuit(parts, pressed, undefined, level));
+        }
+        raf = requestAnimationFrame(step);
+        return;
+      }
       const elapsed = Math.min(0.1, Math.max(0.001, (now - last) / 1000));
       last = now;
       const n = Math.ceil(elapsed / 0.004);
       const before = capV.current;
       let r: SolveResult | null = null;
       for (let i = 0; i < n; i++) {
-        r = solveCircuit(parts, pressed, { capV: capV.current, dt: elapsed / n });
+        r = solveCircuit(parts, pressed, { capV: capV.current, dt: elapsed / n }, level);
         capV.current = r.capV;
       }
+      levelRef.current = level;
       const delta = Math.max(0, ...Object.keys(capV.current).map((id) => Math.abs(capV.current[id] - (before[id] ?? 0))));
       setStepResult(r);
       quiet = delta < 2e-4 ? quiet + 1 : 0;
-      if (quiet < 20) raf = requestAnimationFrame(step);
+      if (quiet < 20 || runs) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [hasCaps, parts, pressed]);
-  const result: SolveResult = dcResult ?? stepResult ?? solveCircuit(parts, pressed, { capV: capV.current, dt: 0.004 });
+  }, [hasCaps, live, runs, parts, pressed]);
+  const result: SolveResult =
+    dcResult ?? stepResult ?? solveCircuit(parts, pressed, hasCaps ? { capV: capV.current, dt: 0.004 } : undefined, mcu ? mcuLevel(mcu, nowSeconds()) : 1);
   const battery = parts.find((p) => p.kind === 'battery')!;
   const selected = parts.find((p) => p.id === selectedId) ?? null;
   const meter = parts.find((p) => p.kind === 'meter');
@@ -261,7 +227,7 @@ const Breadboard: React.FC = () => {
     if (t !== 'select') setSelectedId(null);
     if (PLACE_TOOLS.includes(t as PlaceKind)) {
       flash(
-        t === 'meter' ? ui.meterHelp : ui.toolHelp(ui.tools[t])
+        t === 'meter' ? ui.meterHelp : t === 'mcu' ? ui.mcuHelp : ui.toolHelp(ui.tools[t])
       );
       if (isMobile && view === 'angle' && !autoTopDone.current) {
         autoTopDone.current = true;
@@ -280,6 +246,11 @@ const Breadboard: React.FC = () => {
     if (kind === 'pot') {
       base.ohms = 10000;
       base.pos = 0.5;
+    }
+    if (kind === 'ldr') base.light = 0.5;
+    if (kind === 'mcu') {
+      base.program = 'blink';
+      base.delay = DEFAULT_DELAY;
     }
     return id === 'ghost' || !carry.current ? base : { ...base, ...carry.current, id, kind, pins: [a, b] };
   };
@@ -346,9 +317,14 @@ const Breadboard: React.FC = () => {
     const part = makePart(placing, pending, id);
     carry.current = null;
     soundSynth.playTick(true);
-    // Only one multimeter: placing it again moves the probes.
-    setParts((prev) => [...(placing === 'meter' ? prev.filter((p) => p.kind !== 'meter') : prev), part]);
+    // The desk has one multimeter and one ESP32 board: placing it again moves its leads.
+    setParts((prev) => {
+      if (!SINGLE.includes(placing)) return [...prev, part];
+      const old = prev.find((p) => p.kind === placing);
+      return [...prev.filter((p) => p !== old), { ...part, ...old, id: part.id, pins: part.pins }];
+    });
     setPending(null);
+    if (placing === 'mcu') setToolRaw('select');
     if (placing === 'meter') {
       flash(ui.probesPlaced, 'good');
       setToolRaw('select');
@@ -360,7 +336,14 @@ const Breadboard: React.FC = () => {
   const onPartClick = (id: string) => {
     if (tool === 'delete') return removePart(id);
     playClick();
+    const p = parts.find((q) => q.id === id);
+    if (p?.kind === 'switch') toggleSwitch(p);
     setSelectedId(id);
+  };
+
+  const toggleSwitch = (p: Part) => {
+    soundSynth.playTick(!p.on);
+    updatePart(p.id, { on: !p.on });
   };
 
   const press = useCallback((id: string, down: boolean) => {
@@ -426,23 +409,73 @@ const Breadboard: React.FC = () => {
     []
   );
 
-  const loadPreset = (i: number) => {
-    const preset = PRESETS[i];
-    setParts([{ ...battery, battery: '9v', on: true }, ...preset.parts.map((p) => ({ ...p }))]);
+  const loadBoard = (next: Part[]) => {
+    setParts(next.map((p) => ({ ...p })));
     setSelectedId(null);
     setPending(null);
     setToolRaw('select');
     setExamplesOpen(false);
-    setLesson(i);
+    setChallengesOpen(false);
+    setLesson(null);
+    setChallenge(null);
     setBurns([]);
+  };
+
+  const loadPreset = (i: number) => {
+    loadBoard([{ ...battery, battery: '9v', on: true }, ...PRESETS[i].parts]);
+    setLesson(i);
     playClick();
   };
+
+  // ---- challenges ----------------------------------------------------------------------------------------
+  const startChallenge = (i: number) => {
+    const c = CHALLENGES[i];
+    loadBoard([{ ...battery, battery: c.battery, on: true }, ...c.start]);
+    setChallenge(i);
+    playClick();
+  };
+
+  const openChallenges = () => {
+    setExamplesOpen(false);
+    setSelectedId(null);
+    setChallengesOpen(true);
+  };
+  useItemSelection('breadboard', (item) => {
+    if (item === 'challenges') return openChallenges();
+    // Links: item=<example id>, or item=challenge-<id>.
+    const c = CHALLENGES.findIndex((x) => `challenge-${x.id}` === item);
+    if (c >= 0) return startChallenge(c);
+    const p = PRESETS.findIndex((x) => x.id === item);
+    if (p >= 0) loadPreset(p);
+  });
+
+  // ---- share ---------------------------------------------------------------------------------------------
+  const share = async () => {
+    playClick();
+    const ok = await copyText(circuitUrl(shareUrl('breadboard'), parts));
+    flash(ok ? ui.shared : ui.shareFailed, ok ? 'good' : 'warn');
+  };
+  const openShared = useRef<() => void>(() => undefined);
+  openShared.current = () => {
+    const shared = takeSharedCircuit();
+    if (!shared) return;
+    if (shared === 'broken') return flash(ui.sharedBroken, 'warn');
+    loadBoard(shared);
+    flash(ui.sharedLoaded, 'good');
+  };
+  useEffect(() => {
+    const read = () => openShared.current();
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
 
   const clearBoard = () => {
     setParts([{ ...battery }]);
     setSelectedId(null);
     setPending(null);
     setLesson(null);
+    setChallenge(null);
     flash(ui.cleared);
   };
 
@@ -452,9 +485,10 @@ const Breadboard: React.FC = () => {
     const down = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-      if (e.key === 'Escape' && (pending || selectedId || tool !== 'select' || examplesOpen)) {
+      if (e.key === 'Escape' && (pending || selectedId || tool !== 'select' || examplesOpen || challengesOpen)) {
         e.preventDefault();
         if (examplesOpen) setExamplesOpen(false);
+        else if (challengesOpen) setChallengesOpen(false);
         else if (pending) setPending(null);
         else if (selectedId) setSelectedId(null);
         else setToolRaw('select');
@@ -470,6 +504,9 @@ const Breadboard: React.FC = () => {
       } else if (e.key === ' ' && selected?.kind === 'button' && !e.repeat) {
         e.preventDefault();
         press(selected.id, true);
+      } else if (e.key === ' ' && selected?.kind === 'switch' && !e.repeat && tag !== 'BUTTON') {
+        e.preventDefault();
+        toggleSwitch(selected);
       }
     };
     const up = (e: KeyboardEvent) => {
@@ -483,7 +520,7 @@ const Breadboard: React.FC = () => {
       window.removeEventListener('keyup', up, true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isActive, pending, selectedId, tool, examplesOpen, selected, undo, press]);
+  }, [isActive, pending, selectedId, tool, examplesOpen, challengesOpen, selected, undo, press]);
 
   // ---- consequences: burnt LEDs, shorts, buzzers, mascot -------------------------------------------------
   const resultRef = useRef(result);
@@ -517,6 +554,7 @@ const Breadboard: React.FC = () => {
           const amps = r.parts[p.id]?.current ?? 0;
           if (amps > LED_BURN) limit = amps > 0.1 ? 1100 : 1800;
         } else if (p.kind === 'cap' && (r.parts[p.id]?.drop ?? 0) < -CAP_REVERSE_LIMIT) limit = 1600;
+        else if (p.kind === 'fuse' && Math.abs(r.parts[p.id]?.current ?? 0) > FUSE.amps) limit = 250;
         if (!limit) continue;
         over.add(p.id);
         const since = overSince.current.get(p.id) ?? t;
@@ -533,6 +571,9 @@ const Breadboard: React.FC = () => {
       if (toBurn.some((p) => p.kind === 'cap')) {
         flash(ui.capBang, 'warn');
         say('surprised', ui.sayCapBang, 2800, true);
+      } else if (toBurn.every((p) => p.kind === 'fuse')) {
+        flash(ui.fuseBlown, 'warn');
+        say('surprised', ui.sayFuse, 2800, true);
       } else {
         flash(ui.ledPop, 'warn');
         say('surprised', ui.sayLedPop, 2800, true);
@@ -552,13 +593,34 @@ const Breadboard: React.FC = () => {
 
   const litCount = parts.filter((p) => p.kind === 'led' && result.parts[p.id]?.on).length;
   const prevLit = useRef(litCount);
+  // Cheer once per change of the circuit, not at every blink of an ESP32 program.
+  const cheered = useRef<Part[] | null>(null);
   useEffect(() => {
-    if (litCount > prevLit.current) {
+    if (litCount > prevLit.current && cheered.current !== partsRef.current) {
+      cheered.current = partsRef.current;
       const lines = ui.sayLit;
       say('celebrating', lines[Math.floor(Math.random() * lines.length)], 1800);
     }
     prevLit.current = litCount;
   }, [litCount, say, ui]);
+
+  // While a challenge is open, test the board shortly after every change to it.
+  useEffect(() => {
+    if (challenge === null) return;
+    const c = CHALLENGES[challenge];
+    if (solved.includes(c.id)) return;
+    const t = setTimeout(() => {
+      if (!c.check(parts)) return;
+      const next = [...solved, c.id];
+      setSolved(next);
+      writeStorage(CHALLENGE_KEY, JSON.stringify(next));
+      soundSynth.playDownloadFanfare();
+      say('flex', ui.ch.say[next.length % ui.ch.say.length], 2600, true);
+      if (next.length === CHALLENGES.length) award('bench');
+      award('first-light');
+    }, 350);
+    return () => clearTimeout(t);
+  }, [challenge, parts, solved, say, ui]);
 
   const buzzLevel = parts.reduce((m, p) => (p.kind === 'buzzer' && result.parts[p.id]?.on ? Math.max(m, result.parts[p.id].current / 0.04) : m), 0);
   useEffect(() => {
@@ -609,6 +671,7 @@ const Breadboard: React.FC = () => {
   // ---- status line ----------------------------------------------------------------------------------------
   const status = (() => {
     if (placing === 'meter') return pending ? ui.blackProbe(hn(pending)) : ui.redProbe;
+    if (placing === 'mcu') return pending ? ui.gndLeg(hn(pending)) : ui.gpioLeg;
     if (placing && pending) return ui.secondLeg(hn(pending));
     if (placing) return ui.placing(ui.tools[placing]);
     if (tool === 'delete') return ui.tapDelete;
@@ -625,13 +688,15 @@ const Breadboard: React.FC = () => {
   };
 
   // ---- render ------------------------------------------------------------------------------------------------
+  const bar = isMobile ? 'h-11 min-w-11 px-3' : 'h-8 px-2';
+  const row2 = isMobile ? 'h-11 px-3' : 'h-7 px-2';
   const toolBtn = (t: Tool) => (
     <button
       key={t}
       onClick={() => setTool(t)}
       aria-pressed={tool === t}
       title={`${ui.tools[t]} (${KEY_OF[t]})`}
-      className={`win9x-button h-8 px-2 flex items-center gap-1.5 text-[10px] shrink-0 ${tool === t ? 'win9x-button-spidey' : ''}`}
+      className={`win9x-button ${bar} flex items-center justify-center gap-1.5 text-[10px] shrink-0 ${tool === t ? 'win9x-button-spidey' : ''}`}
     >
       <Glyph kind={t} />
       <span className={isMobile ? 'sr-only' : ''}>{ui.tools[t]}</span>
@@ -689,14 +754,14 @@ const Breadboard: React.FC = () => {
     if (tool === 'led')
       return (
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] text-lavender">COLOUR</span>
+          <span className="text-[10px] text-lavender">{ui.colour}</span>
           {(Object.keys(LED_SPECS) as LedColor[]).map((c) => swatch(LED_SPECS[c].hex, opts.led === c, ledName(c, lang), () => setOpts((o) => ({ ...o, led: c }))))}
         </div>
       );
     if (tool === 'wire')
       return (
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] text-lavender">COLOUR</span>
+          <span className="text-[10px] text-lavender">{ui.colour}</span>
           {WIRE_COLORS.map((c) => swatch(WIRE_HEX[c], opts.wire === c, wireName(c, lang), () => setOpts((o) => ({ ...o, wire: c }))))}
         </div>
       );
@@ -706,26 +771,40 @@ const Breadboard: React.FC = () => {
   return (
     <div className="h-full min-h-0 flex flex-col font-pixel text-text select-none">
       {/* Toolbar */}
-      <div className="flex items-center gap-1 px-1.5 py-1 border-b-2 border-slate/40 overflow-x-auto no-scrollbar">
+      <div className={`flex items-center gap-1 px-1.5 py-1 border-b-2 border-slate/40 ${isMobile ? 'overflow-x-auto no-scrollbar' : 'flex-wrap'}`}>
         {(['select', ...PLACE_TOOLS, 'delete'] as Tool[]).map(toolBtn)}
         <span className="w-px h-6 bg-slate/50 mx-1 shrink-0" />
-        <button onClick={undo} title={ui.undoTip} className="win9x-button h-8 px-2 flex items-center gap-1.5 text-[10px] shrink-0">
+        <button onClick={undo} title={ui.undoTip} className={`win9x-button ${bar} flex items-center justify-center gap-1.5 text-[10px] shrink-0`}>
           <Glyph kind="undo" />
           <span className={isMobile ? 'sr-only' : ''}>{ui.undo}</span>
         </button>
-        <div className="relative shrink-0">
-          <button
-            onClick={() => setExamplesOpen((o) => !o)}
-            aria-expanded={examplesOpen}
-            className={`win9x-button h-8 px-2 text-[10px] ${examplesOpen ? 'win9x-button-spidey' : ''}`}
-          >
-            {ui.examples}
-          </button>
-        </div>
+        <button onClick={share} title={ui.shareTip} className={`win9x-button ${bar} flex items-center justify-center gap-1.5 text-[10px] shrink-0`}>
+          <Glyph kind="share" />
+          <span className={isMobile ? 'sr-only' : ''}>{ui.share}</span>
+        </button>
       </div>
 
       {/* Second row: battery, view and part options */}
       <div className="flex items-center gap-2 px-1.5 py-1 border-b-2 border-slate/40 overflow-x-auto no-scrollbar text-[10px]">
+        <button
+          onClick={() => {
+            setChallengesOpen(false);
+            setExamplesOpen((o) => !o);
+          }}
+          aria-expanded={examplesOpen}
+          className={`win9x-button ${row2} shrink-0 ${examplesOpen ? 'win9x-button-spidey' : ''}`}
+        >
+          {ui.examples}
+        </button>
+        <button
+          onClick={() => (challengesOpen ? setChallengesOpen(false) : openChallenges())}
+          aria-expanded={challengesOpen}
+          className={`win9x-button ${row2} flex items-center gap-1 shrink-0 ${challengesOpen || challenge !== null ? 'win9x-button-spidey' : ''}`}
+        >
+          <Glyph kind="flag" />
+          {ui.ch.button(solved.length, CHALLENGES.length)}
+        </button>
+        <span className="w-px h-5 bg-slate/50 shrink-0" />
         <span className="flex items-center gap-1 text-lavender shrink-0">
           <Glyph kind="battery" />
         </span>
@@ -750,19 +829,19 @@ const Breadboard: React.FC = () => {
             playClick();
           }}
           aria-pressed={battOn}
-          className={`win9x-button h-7 px-2 shrink-0 ${battOn ? 'win9x-button-spidey' : ''}`}
+          className={`win9x-button ${row2} shrink-0 ${battOn ? 'win9x-button-spidey' : ''}`}
         >
           {battOn ? ui.on : ui.off}
         </button>
         <span className="w-px h-5 bg-slate/50 shrink-0" />
-        <button onClick={cycleView} className="win9x-button h-7 px-2 flex items-center gap-1 shrink-0" title={ui.viewTip}>
+        <button onClick={cycleView} className={`win9x-button ${row2} flex items-center gap-1 shrink-0`} title={ui.viewTip}>
           <Glyph kind="view" />
           {view === 'angle' ? ui.topView : ui.view3d}
         </button>
         <button
           onClick={() => setShowCurrent((s) => !s)}
           aria-pressed={showCurrent}
-          className={`win9x-button h-7 px-2 flex items-center gap-1 shrink-0 ${showCurrent ? 'win9x-button-spidey' : ''}`}
+          className={`win9x-button ${row2} flex items-center gap-1 shrink-0 ${showCurrent ? 'win9x-button-spidey' : ''}`}
           title={ui.currentTip}
         >
           <Glyph kind="flow" />
@@ -771,7 +850,7 @@ const Breadboard: React.FC = () => {
         <button
           onClick={() => setPixel((s) => !s)}
           aria-pressed={pixel}
-          className={`win9x-button h-7 px-2 flex items-center gap-1 shrink-0 ${pixel ? 'win9x-button-spidey' : ''}`}
+          className={`win9x-button ${row2} flex items-center gap-1 shrink-0 ${pixel ? 'win9x-button-spidey' : ''}`}
           title={ui.pixelTip}
         >
           <Glyph kind="pixel" />
@@ -813,8 +892,9 @@ const Breadboard: React.FC = () => {
           }}
         />
 
+        {/* Everything over the 3D canvas has the over-canvas class: see globals.css. */}
         {tooltip && (
-          <div className="absolute pointer-events-none win9x-box-raised px-2 py-1 text-[10px] leading-relaxed max-w-[200px] z-10" style={{ left: tooltip.left, top: tooltip.top }}>
+          <div className="over-canvas absolute pointer-events-none win9x-box-raised px-2 py-1 text-[10px] leading-relaxed max-w-[200px] z-10" style={{ left: tooltip.left, top: tooltip.top }}>
             {tooltip.lines.map((l, i) => (
               <div key={i} className={i === 0 ? 'text-text' : 'text-textDim font-body text-[11px]'}>
                 {l}
@@ -824,24 +904,41 @@ const Breadboard: React.FC = () => {
         )}
 
         {meter && !selected && (
+          <div className={`over-canvas absolute z-10 flex flex-col items-end gap-1 ${isMobile ? 'top-1 end-1' : 'top-2 end-2'}`}>
+          <div className="flex gap-1">
+          <button
+            onClick={() => {
+              playClick();
+              setScopeOn((o) => !o);
+            }}
+            aria-pressed={scopeOn}
+            title={ui.scopeTip}
+            className={`win9x-button ${row2} flex items-center gap-1 text-[10px] ${scopeOn ? 'win9x-button-spidey' : ''}`}
+          >
+            <Glyph kind="scope" />
+            {ui.scope}
+          </button>
           <button
             onClick={() => setSelectedId(meter.id)}
-            className={`absolute z-10 win9x-box-raised px-2 py-1 font-mono text-[12px] text-text flex items-center gap-1.5 ${isMobile ? 'top-1 end-1' : 'top-2 end-2'}`}
+            className={`win9x-button ${row2} font-mono text-[12px] flex items-center gap-1.5`}
             title={ui.meterTip}
           >
             <Glyph kind="meter" />
-            {formatVolts(result.parts[meter.id]?.drop ?? 0)}
+            <span dir="ltr">{formatVolts(result.parts[meter.id]?.drop ?? 0)}</span>
           </button>
+          </div>
+          {scopeOn && <Scope read={() => resultRef.current.parts[meter.id]?.drop ?? 0} label={ui.scopeLabel(formatVolts(result.parts[meter.id]?.drop ?? 0))} small={isMobile} />}
+          </div>
         )}
 
         {result.short && (
-          <div role="alert" className="absolute top-2 left-1/2 -translate-x-1/2 bg-red text-white px-3 py-1.5 text-[10px] border-2 border-black/40 animate-pulse z-10 max-w-[90%] text-center">
+          <div role="alert" className="over-canvas absolute top-2 left-1/2 -translate-x-1/2 bg-red text-white px-3 py-1.5 text-[10px] border-2 border-black/40 animate-pulse z-10 max-w-[90%] text-center">
             {ui.shortBanner(formatAmps(result.batteryCurrent))}
           </div>
         )}
 
         {examplesOpen && (
-          <div className="absolute top-1 start-1 z-20 win9x-box-raised p-1 w-[min(320px,calc(100%-8px))] max-h-[80%] overflow-y-auto" data-overlay-open="true">
+          <div className="over-canvas absolute top-1 start-1 z-20 win9x-box-raised p-1 w-[min(320px,calc(100%-8px))] max-h-[80%] overflow-y-auto" data-overlay-open="true">
             {PRESETS.map((p, i) => (
               <button key={p.id} onClick={() => loadPreset(i)} className="block w-full text-start px-2 py-1.5 hover:bg-spidey hover:text-onAccent group">
                 <div className="text-[10px] text-text group-hover:text-onAccent">{presetText(i, lang).title}</div>
@@ -862,8 +959,23 @@ const Breadboard: React.FC = () => {
           </div>
         )}
 
-        {lesson !== null && !selected && (
-          <div className={`absolute z-10 win9x-box-raised p-2 ${isMobile ? 'start-1 end-1 bottom-1' : 'start-2 bottom-2 w-72'}`}>
+        {challengesOpen && <ChallengeList lang={lang} ui={ui} solved={solved} current={challenge} onPick={startChallenge} />}
+
+        {challenge !== null && !selected && !challengesOpen && (
+          <ChallengeCard
+            key={challenge}
+            index={challenge}
+            lang={lang}
+            ui={ui}
+            solved={solved}
+            mobile={isMobile}
+            onNext={startChallenge}
+            onClose={() => setChallenge(null)}
+          />
+        )}
+
+        {lesson !== null && !selected && !challengesOpen && (
+          <div className={`over-canvas absolute z-10 win9x-box-raised p-2 ${isMobile ? 'start-1 end-1 bottom-1' : 'start-2 bottom-2 w-72'}`}>
             <div className="flex justify-between items-start gap-2">
               <div className="text-[10px] text-text">{presetText(lesson, lang).title}</div>
               <button onClick={() => setLesson(null)} aria-label={ui.closeLesson} className="win9x-button w-5 h-5 text-[10px] leading-none">
@@ -879,6 +991,7 @@ const Breadboard: React.FC = () => {
             part={selected}
             result={result}
             pressed={pressed.has(selected.id)}
+            level={mcu && mcu.program === 'on' ? 1 : levelRef.current}
             mobile={isMobile}
             lang={lang}
             ui={ui}
@@ -899,238 +1012,9 @@ const Breadboard: React.FC = () => {
         >
           {message?.text ?? status}
         </span>
-        <span className="shrink-0 font-mono text-[11px] text-lavender">
+        <span dir={battOn ? 'ltr' : undefined} className="shrink-0 font-mono text-[11px] text-lavender">
           {battOn ? `${formatVolts(spec.volts)} · ${formatAmps(result.batteryCurrent)}` : ui.batteryOff}
         </span>
-      </div>
-    </div>
-  );
-};
-
-// ---- Inspector -------------------------------------------------------------------------------------------------
-const Inspector: React.FC<{
-  part: Part;
-  result: ReturnType<typeof solveCircuit>;
-  pressed: boolean;
-  mobile: boolean;
-  lang: Lang;
-  ui: BBStrings;
-  onClose: () => void;
-  onChange: (patch: Partial<Part>) => void;
-  onDelete: () => void;
-  onMove: () => void;
-  onPress: (down: boolean) => void;
-}> = ({ part, result, pressed, mobile, lang, ui, onClose, onChange, onDelete, onMove, onPress }) => {
-  const R = ui.rows;
-  const N = ui.notes;
-  const r = result.parts[part.id];
-  const current = r?.current ?? 0;
-  const drop = r?.drop ?? 0;
-  const rows: [string, string][] = [];
-  let note: { text: string; tone: 'good' | 'warn' | 'info' } | null = null;
-
-  if (part.kind === 'battery') {
-    const spec = BATTERIES[part.battery ?? '9v'];
-    rows.push([R.voltage, formatVolts(spec.volts)], [R.delivering, formatAmps(result.batteryCurrent)], [R.power, `${(Math.abs(result.batteryCurrent) * drop * 1000).toFixed(0)} mW`]);
-    if (result.short) note = { text: N.battShort, tone: 'warn' };
-    else if (part.on === false) note = { text: N.battOff, tone: 'info' };
-  } else {
-    rows.push([R.current, formatAmps(current)], [R.across, formatVolts(Math.abs(drop))]);
-    if (part.kind === 'resistor') rows.push([R.power, `${((r?.power ?? 0) * 1000).toFixed(1)} mW`]);
-    if (part.kind === 'led') {
-      const spec = LED_SPECS[(part.color as LedColor) ?? 'red'];
-      const bright = Math.min(100, Math.round(Math.sqrt(Math.max(0, current) / LED_FULL_BRIGHT) * 100));
-      rows.push([R.brightness, part.burnt ? '—' : `${bright}%`], [R.needs, ui.toTurnOn(spec.vf.toFixed(1))]);
-      if (part.burnt) note = { text: N.ledBurnt, tone: 'warn' };
-      else if (current > LED_HOT) note = { text: N.ledHot, tone: 'warn' };
-      else if (current > 1e-4) note = { text: N.ledLit, tone: 'good' };
-      else if (drop < -0.3) note = { text: N.ledBack, tone: 'warn' };
-      else if (drop > 0.1) note = { text: N.ledLow(spec.vf.toFixed(1), drop.toFixed(2)), tone: 'info' };
-      else note = { text: N.ledNone, tone: 'info' };
-    }
-    if (part.kind === 'buzzer') {
-      if (r?.on) note = { text: N.buzzOn, tone: 'good' };
-      else if (drop < -0.3) note = { text: N.buzzBack, tone: 'warn' };
-      else note = { text: N.buzzOff(BUZZER.vf + 0.6), tone: 'info' };
-    }
-    if (part.kind === 'button') note = { text: pressed ? N.pressed : N.released, tone: 'info' };
-    if (part.kind === 'pot') {
-      rows.push([R.resistanceNow, formatOhms(Math.round(potOhms(part)))], [R.knob, `${Math.round((part.pos ?? 0.5) * 100)}%`]);
-      note = { text: N.pot, tone: 'info' };
-    }
-    if (part.kind === 'cap') {
-      const v = result.capV[part.id] ?? drop;
-      rows.splice(1, 1, [R.charge, formatVolts(v)]);
-      if (part.burnt) note = { text: N.capVented, tone: 'warn' };
-      else if (v < -0.3) note = { text: N.capBack, tone: 'warn' };
-      else if (current > 1e-4) note = { text: N.capCharging, tone: 'good' };
-      else if (current < -1e-4) note = { text: N.capDischarging, tone: 'good' };
-      else note = { text: Math.abs(v) > 0.05 ? N.capHolding : N.capEmpty, tone: 'info' };
-    }
-    if (part.kind === 'meter') {
-      rows.length = 0;
-      rows.push([R.reading, formatVolts(drop)], [R.redProbe, holeName(part.pins[0], lang)], [R.blackProbe, holeName(part.pins[1], lang)]);
-      note = { text: N.meter, tone: 'info' };
-    }
-    if (part.kind === 'wire' && Math.abs(current) > 0.5) note = { text: N.wireHot, tone: 'warn' };
-  }
-
-  return (
-    <div
-      className={`absolute z-20 win9x-box-raised p-2 text-[10px] ${mobile ? 'start-1 end-1 bottom-1 max-h-[55%] overflow-y-auto' : 'end-2 top-2 w-64'}`}
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="text-text leading-snug">{partName(part, lang)}</div>
-        <button onClick={onClose} aria-label={ui.closeInspector} className="win9x-button w-5 h-5 leading-none shrink-0">
-          ×
-        </button>
-      </div>
-      <div className="font-mono text-[10px] text-lavender mt-0.5">
-        {part.kind === 'battery' ? ui.leads : <bdi dir="ltr">{`${holeName(part.pins[0], lang)} → ${holeName(part.pins[1], lang)}`}</bdi>}
-      </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 mt-2 font-body text-[12px]">
-        {rows.map(([k, v]) => (
-          <React.Fragment key={k}>
-            <dt className="text-textDim">{k}</dt>
-            <dd className="text-text font-mono text-end">{v}</dd>
-          </React.Fragment>
-        ))}
-      </dl>
-      {note && <p className={`mt-2 font-body text-[12px] leading-snug ${note.tone === 'warn' ? 'text-red' : note.tone === 'good' ? 'text-green' : 'text-textDim'}`}>{note.text}</p>}
-
-      <div className="flex flex-wrap items-center gap-1 mt-2">
-        {part.kind === 'resistor' && (
-          <select
-            value={part.ohms ?? 220}
-            onChange={(e) => onChange({ ohms: Number(e.target.value) })}
-            aria-label={ui.resistance}
-            className="win9x-box-recessed bg-base text-text px-1 py-1 text-[11px] font-mono"
-          >
-            {RESISTOR_VALUES.map((v) => (
-              <option key={v} value={v}>
-                {formatOhms(v)}
-              </option>
-            ))}
-          </select>
-        )}
-        {part.kind === 'pot' && (
-          <>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round((part.pos ?? 0.5) * 100)}
-              onChange={(e) => onChange({ pos: Number(e.target.value) / 100 })}
-              aria-label={ui.knobPos}
-              className="flex-1 min-w-[120px] accent-[rgb(var(--c-spidey))]"
-            />
-            <select
-              value={part.ohms ?? 10000}
-              onChange={(e) => onChange({ ohms: Number(e.target.value) })}
-              aria-label={ui.potValue}
-              className="win9x-box-recessed bg-base text-text px-1 py-1 text-[11px] font-mono"
-            >
-              {POT_VALUES.map((v) => (
-                <option key={v} value={v}>
-                  {formatOhms(v)}
-                </option>
-              ))}
-            </select>
-          </>
-        )}
-        {part.kind === 'cap' && (
-          <select
-            value={part.uf ?? 1000}
-            onChange={(e) => onChange({ uf: Number(e.target.value) })}
-            aria-label={ui.capacitance}
-            className="win9x-box-recessed bg-base text-text px-1 py-1 text-[11px] font-mono"
-          >
-            {CAP_VALUES.map((v) => (
-              <option key={v} value={v}>
-                {formatFarads(v)}
-              </option>
-            ))}
-          </select>
-        )}
-        {part.kind === 'led' &&
-          (Object.keys(LED_SPECS) as LedColor[]).map((c) => (
-            <button
-              key={c}
-              onClick={() => onChange({ color: c })}
-              aria-label={ledName(c, lang)}
-              aria-pressed={part.color === c}
-              className={`w-6 h-6 border-2 ${part.color === c ? 'border-text' : 'border-slate/60'}`}
-              style={{ background: LED_SPECS[c].hex }}
-            />
-          ))}
-        {part.kind === 'wire' &&
-          WIRE_COLORS.map((c) => (
-            <button
-              key={c}
-              onClick={() => onChange({ color: c })}
-              aria-label={wireName(c, lang)}
-              aria-pressed={part.color === c}
-              className={`w-6 h-6 border-2 ${part.color === c ? 'border-text' : 'border-slate/60'}`}
-              style={{ background: WIRE_HEX[c] }}
-            />
-          ))}
-        {part.kind === 'battery' && (
-          <>
-            <select
-              value={part.battery ?? '9v'}
-              onChange={(e) => onChange({ battery: e.target.value as BatteryType })}
-              aria-label={ui.batteryType}
-              className="win9x-box-recessed bg-base text-text px-1 py-1 text-[11px] font-mono"
-            >
-              {(Object.keys(BATTERIES) as BatteryType[]).map((b) => (
-                <option key={b} value={b}>
-                  {batteryName(b, lang)}
-                </option>
-              ))}
-            </select>
-            <button onClick={() => onChange({ on: part.on === false })} className={`win9x-button h-7 px-2 ${part.on !== false ? 'win9x-button-spidey' : ''}`}>
-              {part.on !== false ? ui.switchOff : ui.switchOn}
-            </button>
-          </>
-        )}
-      </div>
-
-      <div className="flex flex-wrap gap-1 mt-2">
-        {part.kind === 'button' && (
-          <button
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onPress(true);
-            }}
-            onPointerUp={() => onPress(false)}
-            onPointerLeave={() => pressed && onPress(false)}
-            className={`win9x-button h-9 px-3 flex-1 ${pressed ? 'win9x-button-spidey' : ''}`}
-            style={{ touchAction: 'none' }}
-          >
-            {ui.hold}
-          </button>
-        )}
-        {(part.kind === 'led' || part.kind === 'cap') && part.burnt && (
-          <button onClick={() => onChange({ burnt: false })} className="win9x-button h-7 px-2 win9x-button-spidey">
-            {ui.replace(part.kind)}
-          </button>
-        )}
-        {part.kind !== 'battery' && (
-          <>
-            <button onClick={onMove} className="win9x-button h-7 px-2 flex items-center gap-1">
-              <Glyph kind="move" /> {part.kind === 'meter' ? ui.moveProbes : ui.move}
-            </button>
-            {(part.kind === 'led' || part.kind === 'buzzer' || part.kind === 'cap' || part.kind === 'meter') && (
-              <button onClick={() => onChange({ pins: [part.pins[1], part.pins[0]] })} className="win9x-button h-7 px-2 flex items-center gap-1">
-                <Glyph kind="flip" /> {ui.flip}
-              </button>
-            )}
-            <button onClick={onDelete} className="win9x-button h-7 px-2 flex items-center gap-1">
-              <Glyph kind="delete" /> {ui.del}
-            </button>
-          </>
-        )}
       </div>
     </div>
   );

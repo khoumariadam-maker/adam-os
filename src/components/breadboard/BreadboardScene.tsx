@@ -20,8 +20,8 @@ import {
   resistorBands,
 } from '@/lib/circuit/parts';
 import type { SolveResult } from '@/lib/circuit/solver';
-import { DESK_Y, METER, PROBE_H, V, batteryLeads, bodyShape, capShape, layoutOf, ledShape, meterJacks, partPath, pinPos, probeLead, resistorShape, wireCurve } from './geometry';
-import { batteryLabel, boardTexture, drawLcd, glowTexture, lcdTexture, matTexture, smokeTexture } from './textures';
+import { DESK_Y, MCU_BOARD, METER, PROBE_H, V, batteryLeads, bodyShape, capShape, layoutOf, ledShape, mcuLeads, meterJacks, partPath, pinPos, probeLead, resistorShape, wireCurve } from './geometry';
+import { batteryLabel, boardTexture, drawLcd, glowTexture, lcdTexture, mcuLabel, matTexture, smokeTexture } from './textures';
 
 export type ViewMode = 'angle' | 'top';
 
@@ -81,10 +81,12 @@ const wireMat = (c: WireColor) => {
   return m;
 };
 
-let texCache: { board: THREE.Texture; mat: THREE.Texture; glow: THREE.Texture; smoke: THREE.Texture; label: THREE.Texture } | null = null;
-const textures = () => (texCache ??= { board: boardTexture(), mat: matTexture(), glow: glowTexture(), smoke: smokeTexture(), label: batteryLabel() });
+let texCache: { board: THREE.Texture; mat: THREE.Texture; glow: THREE.Texture; smoke: THREE.Texture; label: THREE.Texture; mcu: THREE.Texture } | null = null;
+const textures = () => (texCache ??= { board: boardTexture(), mat: matTexture(), glow: glowTexture(), smoke: smokeTexture(), label: batteryLabel(), mcu: mcuLabel() });
 
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
+// Spinning parts stand still when the system asks for reduced motion.
+const REDUCED = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // Phones: cap resolution and shadow size so the GPU (and battery) aren't hammered.
 const SMALL_SCREEN = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 600;
 
@@ -616,7 +618,277 @@ const Meter: React.FC<PartViewProps> = ({ part, res, handlers, ghost }) => {
   );
 };
 
-const VIEWS: Record<string, React.FC<any>> = { resistor: Resistor, led: Led, button: Button, buzzer: Buzzer, wire: Wire, pot: Pot, cap: Cap, meter: Meter };
+// ---- Diode and fuse: a small body lying between its legs ---------------------------------------------------------
+const Axial: React.FC<PartViewProps & { children: (len: number) => React.ReactNode }> = ({ part, handlers, children }) => {
+  const l = useMemo(() => layoutOf(part), [part]);
+  const s = useMemo(() => resistorShape(l), [l]);
+  // Local +y runs from the first leg to the second (standing parts have the first leg at the bottom).
+  const quat = useMemo(() => new THREE.Quaternion().setFromUnitVectors(Y_AXIS, s.vertical ? Y_AXIS : l.u), [s.vertical, l.u]);
+  return (
+    <group {...handlers}>
+      {s.legs.map(([a, b], i) => (
+        <Rod key={i} a={a} b={b} />
+      ))}
+      <group position={s.bodyC} quaternion={quat}>
+        {children(s.len)}
+        <mesh visible={false}>
+          <cylinderGeometry args={[0.6, 0.6, s.len + 0.4, 6]} />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
+const Diode: React.FC<PartViewProps> = (props) => (
+  <Axial {...props}>
+    {(len) => (
+      <>
+        <mesh material={mats.black} castShadow>
+          <cylinderGeometry args={[0.34, 0.34, len * 0.8, 16]} />
+        </mesh>
+        {/* the band marks the cathode (−) */}
+        <mesh position={[0, len * 0.27, 0]} material={mats.white}>
+          <cylinderGeometry args={[0.352, 0.352, 0.16, 16]} />
+        </mesh>
+      </>
+    )}
+  </Axial>
+);
+
+const Fuse: React.FC<PartViewProps> = (props) => {
+  const blown = !!props.part.burnt;
+  return (
+    <Axial {...props}>
+      {(len) => (
+        <>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.32, 0.32, len, 16]} />
+            <meshStandardMaterial color={blown ? '#4a3a30' : '#dff1ff'} transparent opacity={blown ? 0.85 : 0.38} roughness={0.1} />
+          </mesh>
+          {[-1, 1].map((k) => (
+            <mesh key={k} position={[0, (k * (len - 0.4)) / 2, 0]} material={mats.metal} castShadow>
+              <cylinderGeometry args={[0.36, 0.36, 0.42, 16]} />
+            </mesh>
+          ))}
+          {!blown && (
+            <mesh material={mats.copper}>
+              <cylinderGeometry args={[0.05, 0.05, len, 6]} />
+            </mesh>
+          )}
+        </>
+      )}
+    </Axial>
+  );
+};
+
+// ---- Slide switch (tap it to slide) -----------------------------------------------------------------------------
+const Switch: React.FC<PartViewProps> = ({ part, handlers }) => {
+  const l = useMemo(() => layoutOf(part), [part]);
+  const s = useMemo(() => bodyShape(l, 0.45), [l]);
+  const knob = useRef<THREE.Mesh>(null);
+  const w = Math.max(2.2, l.span + 0.6);
+  const target = (part.on ? 1 : -1) * (w / 2 - 0.65);
+  useFrame(() => {
+    if (knob.current) knob.current.position.x += (target - knob.current.position.x) * 0.35;
+  });
+  return (
+    <group {...handlers}>
+      {s.legs.map(([a, b], i) => (
+        <Rod key={i} a={a} b={b} r={0.07} />
+      ))}
+      <group position={[l.mid.x, 0, l.mid.z]} rotation={[0, l.angle, 0]}>
+        <mesh position={[0, 0.4, 0]} material={mats.metal} castShadow receiveShadow>
+          <boxGeometry args={[w, 0.75, 1.5]} />
+        </mesh>
+        <mesh position={[0, 0.79, 0]} material={mats.dark}>
+          <boxGeometry args={[w - 0.4, 0.04, 0.7]} />
+        </mesh>
+        <mesh ref={knob} position={[target, 1.05, 0]} castShadow>
+          <boxGeometry args={[0.7, 0.6, 0.6]} />
+          <meshStandardMaterial color={part.on ? '#22b14c' : '#33333a'} emissive={part.on ? '#22b14c' : '#000000'} emissiveIntensity={part.on ? 0.35 : 0} roughness={0.5} />
+        </mesh>
+        <mesh visible={false} position={[0, 0.7, 0]}>
+          <boxGeometry args={[w + 0.4, 1.7, 2.2]} />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
+// ---- Light sensor: a disc with the zigzag track, lit by its own little sun ---------------------------------------
+const LDR_TRACK = [-0.36, -0.18, 0, 0.18, 0.36];
+const Ldr: React.FC<PartViewProps> = ({ part, handlers, ghost }) => {
+  const l = useMemo(() => layoutOf(part), [part]);
+  const s = useMemo(() => ledShape(l), [l]);
+  const light = part.light ?? 0.5;
+  const tex = textures();
+  return (
+    <group {...handlers}>
+      {s.legs.map(([a, b], i) => (
+        <Rod key={i} a={a} b={b} r={0.05} />
+      ))}
+      <group position={s.base} rotation={[0, l.angle, 0]}>
+        <mesh position={[0, 0.14, 0]} castShadow>
+          <cylinderGeometry args={[0.72, 0.72, 0.28, 24]} />
+          <meshStandardMaterial color="#e8d9b8" roughness={0.6} />
+        </mesh>
+        {LDR_TRACK.map((x) => (
+          <mesh key={x} position={[x, 0.29, 0]}>
+            <boxGeometry args={[0.07, 0.02, 0.9 - Math.abs(x) * 0.9]} />
+            <meshStandardMaterial color="#c2452d" roughness={0.5} />
+          </mesh>
+        ))}
+        {LDR_TRACK.slice(1).map((x, i) => (
+          <mesh key={x} position={[x - 0.09, 0.29, (i % 2 ? -1 : 1) * 0.3]}>
+            <boxGeometry args={[0.24, 0.02, 0.07]} />
+            <meshStandardMaterial color="#c2452d" roughness={0.5} />
+          </mesh>
+        ))}
+        {!ghost && light > 0.02 && (
+          <sprite position={[0, 0.7, 0]} scale={[1 + 3 * light, 1 + 3 * light, 1]} raycast={() => undefined}>
+            <spriteMaterial map={tex.glow} color="#fff0b8" blending={THREE.AdditiveBlending} transparent opacity={0.65 * light} depthWrite={false} />
+          </sprite>
+        )}
+        <mesh visible={false} position={[0, 0, 0]}>
+          <boxGeometry args={[1.7, 2.4, 1.7]} />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
+// ---- DC motor standing up, with a small fan on its shaft ---------------------------------------------------------
+const Motor: React.FC<PartViewProps> = ({ part, res, handlers, ghost }) => {
+  const l = useMemo(() => layoutOf(part), [part]);
+  const s = useMemo(() => bodyShape(l, 0.8), [l]);
+  const fan = useRef<THREE.Group>(null);
+  const speed = useRef(0);
+  const target = !ghost && res?.on ? res.drop / 9 : 0;
+  useFrame((_, dt) => {
+    // Inertia: it takes a moment to spin up, and to coast to a stop.
+    speed.current += (target - speed.current) * Math.min(1, dt * 2.5);
+    if (fan.current && !REDUCED) fan.current.rotation.y -= speed.current * 26 * Math.min(0.05, dt);
+  });
+  return (
+    <group {...handlers}>
+      {s.legs.map(([a, b], i) => (
+        <Rod key={i} a={a} b={b} r={0.07} />
+      ))}
+      <group position={[l.mid.x, 0, l.mid.z]} rotation={[0, l.angle, 0]}>
+        <mesh position={[0, 1.05, 0]} material={mats.metal} castShadow receiveShadow>
+          <cylinderGeometry args={[0.95, 0.95, 1.7, 24]} />
+        </mesh>
+        <mesh position={[0, 0.25, 0]} material={mats.black}>
+          <cylinderGeometry args={[0.97, 0.97, 0.3, 24]} />
+        </mesh>
+        {/* the + side */}
+        <mesh position={[-0.62, 1.91, 0]} material={wireMat('red')}>
+          <cylinderGeometry args={[0.12, 0.12, 0.03, 10]} />
+        </mesh>
+        <mesh position={[0, 2.15, 0]} material={mats.leg}>
+          <cylinderGeometry args={[0.09, 0.09, 0.6, 8]} />
+        </mesh>
+        <group ref={fan} position={[0, 2.35, 0]}>
+          <mesh material={wireMat('yellow')} castShadow>
+            <cylinderGeometry args={[0.26, 0.26, 0.24, 14]} />
+          </mesh>
+          {[0, 1, 2].map((i) => (
+            <group key={i} rotation={[0, (i * Math.PI * 2) / 3, 0]}>
+              <mesh position={[0.85, 0, 0]} rotation={[0.45, 0, 0]} material={wireMat('yellow')} castShadow>
+                <boxGeometry args={[1.3, 0.05, 0.55]} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+        <mesh visible={false} position={[0, 1.3, 0]}>
+          <cylinderGeometry args={[1.35, 1.35, 2.8, 8]} />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
+// ---- ESP32 board on the desk ----------------------------------------------------------------------------------------
+const Mcu: React.FC<PartViewProps> = ({ part, res, handlers, ghost }) => {
+  const { gpio, gnd, header } = useMemo(() => mcuLeads(part), [part]);
+  const geos = useMemo(() => [gpio, gnd].map((c) => new THREE.TubeGeometry(c, 44, 0.1, 7, false)), [gpio, gnd]);
+  useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
+  const { c, size } = MCU_BOARD;
+  const top = c.y + size.y / 2;
+  const lit = Math.min(1, Math.max(0, (res?.drop ?? 0) / 3));
+  const tex = textures();
+  return (
+    <group {...handlers}>
+      {!ghost && (
+        <group>
+          <mesh position={c} material={mats.black} castShadow receiveShadow>
+            <boxGeometry args={[size.x, size.y, size.z]} />
+          </mesh>
+          <mesh position={[c.x, top + 0.006, c.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[size.x, size.z]} />
+            <meshStandardMaterial map={tex.mcu} roughness={0.6} />
+          </mesh>
+          {/* radio module under its metal can, with the antenna past its edge */}
+          <mesh position={[c.x + 1.9, top + 0.2, c.z]} material={mats.metal} castShadow>
+            <boxGeometry args={[2.3, 0.36, 1.9]} />
+          </mesh>
+          <mesh position={[c.x + 3.45, top + 0.05, c.z]} material={mats.dark}>
+            <boxGeometry args={[0.8, 0.08, 1.9]} />
+          </mesh>
+          {/* USB socket and its cable */}
+          <mesh position={[c.x - size.x / 2 + 0.25, top + 0.22, c.z]} material={mats.metal} castShadow>
+            <boxGeometry args={[0.9, 0.42, 1]} />
+          </mesh>
+          {/* header pins along both edges */}
+          {[-1, 1].map((k) =>
+            Array.from({ length: 9 }, (_, i) => (
+              <mesh key={`${k}${i}`} position={[c.x - 3.15 + i * 0.7, top + 0.22, c.z + k * (size.z / 2 - 0.35)]} material={mats.metal}>
+                <boxGeometry args={[0.13, 0.44, 0.13]} />
+              </mesh>
+            ))
+          )}
+          {/* on-board LED copies the pin */}
+          <mesh position={[c.x - 0.2, top + 0.1, c.z + 0.9]}>
+            <boxGeometry args={[0.3, 0.14, 0.2]} />
+            <meshStandardMaterial color="#9fc4ff" emissive="#2f6bff" emissiveIntensity={0.1 + lit * 3} />
+          </mesh>
+          {lit > 0.03 && (
+            <sprite position={[c.x - 0.2, top + 0.25, c.z + 0.9]} scale={[1.6, 1.6, 1]} raycast={() => undefined}>
+              <spriteMaterial map={tex.glow} color="#6aa0ff" blending={THREE.AdditiveBlending} transparent opacity={lit * 0.8} depthWrite={false} />
+            </sprite>
+          )}
+          <mesh visible={false} position={[c.x, top + 0.4, c.z]}>
+            <boxGeometry args={[size.x + 0.4, 1.2, size.z + 0.4]} />
+          </mesh>
+        </group>
+      )}
+      <mesh geometry={geos[0]} material={wireMat('yellow')} castShadow />
+      <mesh geometry={geos[1]} material={wireMat('black')} castShadow />
+      {[header.gpio, header.gnd].map((h, i) => (
+        <mesh key={i} position={h} material={mats.black}>
+          <boxGeometry args={[0.32, 0.6, 0.32]} />
+        </mesh>
+      ))}
+      {part.pins.map((h, i) => {
+        const p = pinPos(h);
+        return (
+          <mesh key={h + i} position={[p.x, 0.12, p.z]} material={mats.metal}>
+            <cylinderGeometry args={[0.15, 0.15, 0.25, 8]} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+const VIEWS: Record<string, React.FC<any>> = {
+  diode: Diode,
+  fuse: Fuse,
+  switch: Switch,
+  ldr: Ldr,
+  motor: Motor,
+  mcu: Mcu,
+  resistor: Resistor, led: Led, button: Button, buzzer: Buzzer, wire: Wire, pot: Pot, cap: Cap, meter: Meter };
 
 // ---- Flowing current ----------------------------------------------------------------------------------
 const MAX_DOTS = 900;
@@ -994,7 +1266,8 @@ const World: React.FC<SceneProps & { pressing: React.MutableRefObject<boolean> }
         .map((b) => {
           const p = parts.find((q) => q.id === b.id);
           if (!p) return null;
-          const pos = p.kind === 'cap' ? capShape(p, layoutOf(p)).top : ledShape(layoutOf(p)).top;
+          const l = layoutOf(p);
+          const pos = p.kind === 'cap' ? capShape(p, l).top : p.kind === 'fuse' ? resistorShape(l).bodyC : ledShape(l).top;
           return <Smoke key={`${b.id}-${b.at}`} at={b.at} pos={pos} />;
         })}
       <CameraRig view={props.view} nonce={props.viewNonce} pressing={pressing} />
@@ -1018,6 +1291,8 @@ export default function BreadboardScene(props: SceneProps) {
   return (
     <Canvas
       shadows
+      // Measure the laid-out size: the window is still zooming open when this mounts.
+      resize={{ offsetSize: true }}
       dpr={props.pixel ? 0.4 : [1, SMALL_SCREEN ? 1.5 : 2]}
       camera={{ fov: FOV, near: 0.5, far: 400, position: [0, 30, 30] }}
       gl={{ antialias: !props.pixel, powerPreference: 'high-performance' }}

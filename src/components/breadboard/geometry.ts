@@ -33,6 +33,7 @@ export const layoutOf = (p: Part): Layout => {
 
 // ---- Resistor ---------------------------------------------------------------------------
 export const RES_H = 0.55;
+/** Any part with its body lying between two bent legs (resistor, diode, fuse). */
 export const resistorShape = (l: Layout) => {
   const vertical = l.span < 1.7;
   if (vertical) {
@@ -161,11 +162,22 @@ export const partPath = (p: Part): THREE.Vector3[] => {
     case 'wire':
       return wireCurve(l).getPoints(Math.max(12, Math.round(l.span * 3)));
     case 'resistor':
+    case 'diode':
+    case 'fuse':
       return resistorShape(l).path;
     case 'led':
       return ledShape(l).path;
     case 'button':
+    case 'switch':
       return bodyShape(l, 0.45).path;
+    case 'motor':
+      return bodyShape(l, 0.8).path;
+    case 'ldr':
+      return ledShape(l).path;
+    case 'mcu': {
+      const { gpio, gnd } = mcuLeads(p);
+      return [...gpio.getPoints(24), ...gnd.getPoints(24).reverse()];
+    }
     case 'buzzer':
       return bodyShape(l, 0.55).path;
     case 'pot':
@@ -215,4 +227,23 @@ export const probeLead = (jack: THREE.Vector3, hole: string) => {
   const top = tip.clone().add(V(0, PROBE_H + 0.1, 0));
   const mid = jack.clone().lerp(top, 0.5).add(V(0, 2.2, 0));
   return new THREE.CatmullRomCurve3([top, top.clone().add(V(0, 0.8, 0)), mid, jack.clone().add(V(0, 0.8, 0)), jack], false, 'centripetal');
+};
+
+// ---- ESP32 board on the desk, beside the multimeter --------------------------------------------------------
+export const MCU_BOARD = { c: V(3.2, DESK_Y + 0.45, -14.4), size: V(8, 0.22, 4.2) };
+/** Leads from the two holes to the board's GPIO 4 and GND header pins. */
+export const mcuLeads = (p: Part) => {
+  const { c, size } = MCU_BOARD;
+  const y = c.y + 0.5;
+  const z = c.z + size.z / 2 - 0.35;
+  const header = { gpio: V(c.x - 1.05, y, z), gnd: V(c.x - 2.45, y, z) };
+  const lead = (hole: string, at: THREE.Vector3) => {
+    const pin = pinPos(hole);
+    return new THREE.CatmullRomCurve3(
+      [pin.clone().add(V(0, -0.05, 0)), pin.clone().add(V(0, 1.1, 0)), at.clone().lerp(pin, 0.5).add(V(0, 2.4, 0)), at.clone().add(V(0, 0.9, 0)), at],
+      false,
+      'centripetal'
+    );
+  };
+  return { gpio: lead(p.pins[0], header.gpio), gnd: lead(p.pins[1], header.gnd), header };
 };

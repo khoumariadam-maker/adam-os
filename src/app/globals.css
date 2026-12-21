@@ -141,6 +141,13 @@ html[lang='ar'] body {
   box-shadow: inset 1px 1px 0 rgb(var(--c-hilite)), inset -1px -1px 0 rgb(var(--c-shade));
 }
 
+/* Cards that float over a WebGL canvas. Without graphics acceleration, Chrome skips painting the
+   part of the canvas an opaque layer hides, but picks the vertically mirrored spot, leaving a hole.
+   A layer that isn't fully opaque is never used that way. */
+.over-canvas {
+  opacity: 0.999;
+}
+
 .win9x-box-recessed {
   background-color: rgb(var(--c-panel2));
   border: 1px solid rgb(var(--c-slate));

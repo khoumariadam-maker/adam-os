@@ -182,3 +182,33 @@ export const lcdTexture = () => {
   t.anisotropy = 4;
   return { canvas: c, texture: t };
 };
+
+// Silkscreen of the ESP32 board: pin names along both edges.
+export const mcuLabel = () => {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 538;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#14161c';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#d9dde6';
+  g.font = 'bold 26px ui-monospace, Menlo, monospace';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const names = ['3V3', 'GND', '4', '5', '18', '19', '21', '22', '23'];
+  names.forEach((n, i) => {
+    const x = 109 + i * 89.6;
+    const own = n === 'GND' || n === '4';
+    g.fillStyle = own ? '#ffd21f' : '#8f97a8';
+    g.fillText(n, x, c.height - 104);
+    g.fillText(['EN', 'VP', '34', '35', '32', '33', '25', '26', '27'][i], x, 104);
+  });
+  g.fillStyle = '#d9dde6';
+  g.font = 'bold 40px ui-monospace, Menlo, monospace';
+  g.textAlign = 'left';
+  g.fillText('ESP32', 120, 270);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+};
