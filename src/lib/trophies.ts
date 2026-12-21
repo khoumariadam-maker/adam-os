@@ -24,7 +24,7 @@ export const TROPHIES: Trophy[] = [
   { id: 'bench', name: { en: 'Bench master', ar: 'سيد الورشة' }, how: { en: 'Solve every Breadboard.exe challenge.', ar: `حل كل تحديات ${fsi('لوحة التجارب.exe')}.` }, skin: 'amber' },
   { id: 'router', name: { en: 'Clean routing', ar: 'توصيل نظيف' }, how: { en: 'Route 5 boards in Router.exe.', ar: `وصّل 5 لوحات في ${fsi('الموصّل.exe')}.` } },
   { id: 'racer', name: { en: 'Tuned in', ar: 'ضبط محكم' }, how: { en: 'Finish a lap on all 3 tracks in LineBot.exe.', ar: `أكمل دورة على المضامير الثلاثة في ${fsi('متتبع الخط.exe')}.` } },
-  { id: 'swinger', name: { en: 'Long thread', ar: 'خيط طويل' }, how: { en: 'Travel 200 m in Threadline.exe.', ar: `اقطع ${lri('200 m')} في ${fsi('خيط العنكبوت.exe')}.` } },
+  { id: 'swinger', name: { en: 'Long thread', ar: 'خيط طويل' }, how: { en: 'Travel 200 m in Threadline.exe.', ar: `اقطع ${lri('200 m')} في ${fsi('الأرجوحة.exe')}.` } },
   { id: 'sweeper', name: { en: 'All clear', ar: 'المنطقة آمنة' }, how: { en: 'Win a game of Minesweeper.exe.', ar: `اربح جولة في ${fsi('كاسحة الألغام.exe')}.` } },
   { id: 'snake', name: { en: 'Long spider', ar: 'عنكبوت طويل' }, how: { en: 'Score 100 in SpiderSnake.exe.', ar: `سجّل 100 نقطة في ${fsi('ثعبان العنكبوت.exe')}.` } },
   { id: 'arcade', name: { en: 'Arcade regular', ar: 'زبون الأركيد' }, how: { en: 'Win any 3 of the game trophies.', ar: 'اربح أي 3 من كؤوس الألعاب.' }, skin: 'handheld' },

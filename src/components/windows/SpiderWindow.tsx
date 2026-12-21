@@ -226,7 +226,7 @@ export const SpiderWindow: React.FC = () => {
                   >
                     <SkinStill skin={s.id} anim="idle" size={64} className={locked ? 'brightness-0 opacity-50' : ''} />
                     <span className="text-[10px] leading-tight text-text">{s.name[lang]}</span>
-                    <span className={`text-[9px] ${on ? 'text-green' : 'text-lavender'}`}>{on ? ui.wearing : locked ? ui.locked : '\u00a0'}</span>
+                    <span className={`text-[9px] ${on ? 'text-text' : 'text-lavender'}`}>{on ? ui.wearing : locked ? ui.locked : '\u00a0'}</span>
                     {locked && <PixelIcon name="trophy" className="absolute top-1 end-1" />}
                   </button>
                 );
