@@ -3,6 +3,12 @@
 // Run: npm run test:circuit
 import { solveCircuit } from '../../src/lib/circuit/solver';
 import type { Part } from '../../src/lib/circuit/parts';
+import { CHALLENGES } from '../../src/lib/circuit/challenges';
+import { PRESETS } from '../../src/lib/circuit/presets';
+import { cleanParts, decodeCircuit, encodeCircuit } from '../../src/lib/circuit/share';
+import { MCU_PROGRAMS, mcuLevel } from '../../src/lib/circuit/mcu';
+import { getHole, holeDistance } from '../../src/lib/circuit/board';
+import { MAX_SPAN } from '../../src/lib/circuit/parts';
 
 let failures = 0;
 const near = (name: string, got: number, want: number, tol: number) => {
@@ -107,6 +113,84 @@ const R_WIRE = 0.02;
 {
   const r = solveCircuit([bat(), res('r1', 'tp5', 'a5', 1000), res('r2', 'b5', 'b9', 1000), wire('w1', 'a9', 'tn9'), { id: 'm', kind: 'meter', pins: ['d5', 'tn14'] }]);
   near('meter reads the midpoint', r.parts.m.drop, (9 * 1000) / (2000 + R_INT_9V + R_WIRE), 1e-4);
+}
+
+// Diode: 0.7 V and 0.5 Ω one way, nothing the other way.
+{
+  const make = (a: string, b: string): Part[] => [bat(), { id: 'd', kind: 'diode', pins: [a, b] }, res('r1', 'b5', 'tn5', 1000)];
+  near('diode forward', solveCircuit(make('tp5', 'a5')).parts.r1.current, (9 - 0.7) / (1000 + 0.5 + R_INT_9V), 1e-6);
+  near('diode reverse', solveCircuit(make('a5', 'tp5')).parts.r1.current, 0, 1e-7);
+}
+// Slide switch, motor, light sensor and fuse.
+{
+  const fan = (on: boolean): Part[] => [bat(), { id: 's', kind: 'switch', pins: ['tp5', 'a5'], on }, { id: 'm', kind: 'motor', pins: ['b5', 'tn5'] }];
+  near('motor current', solveCircuit(fan(true)).parts.m.current, 9 / (36 + 0.05 + R_INT_9V), 1e-6);
+  is('motor turns', solveCircuit(fan(true)).parts.m.on, true);
+  is('motor stops with the switch open', solveCircuit(fan(false)).parts.m.on, false);
+  const ldr = (light: number) => solveCircuit([bat(), { id: 's', kind: 'ldr', pins: ['tp5', 'tn5'], light }]).batteryCurrent;
+  near('light sensor in bright light (200 Ω)', ldr(1), 9 / (200 + R_INT_9V), 1e-5);
+  near('light sensor in the dark (1 MΩ)', ldr(0), 9e-6, 1e-7);
+  const fused = (burnt: boolean): Part[] => [bat(), { id: 'f', kind: 'fuse', pins: ['tp5', 'a5'], burnt }, res('r1', 'b5', 'tn5', 100)];
+  near('good fuse conducts', solveCircuit(fused(false)).batteryCurrent, 9 / (100.1 + R_INT_9V), 1e-6);
+  near('blown fuse is open', solveCircuit(fused(true)).batteryCurrent, 0, 1e-7);
+}
+// ESP32 pin: 3.3 V behind 40 Ω, with the battery switched off (it has its own power).
+{
+  const parts: Part[] = [bat('9v', false), { id: 'e', kind: 'mcu', pins: ['a5', 'tn5'] }, res('r1', 'b5', 'b9', 47), led('l1', 'c9', 'c10'), wire('w1', 'a10', 'tn10')];
+  const high = solveCircuit(parts, new Set(), undefined, 1);
+  const want = (3.3 - 1.8) / (40 + 47 + 12 + R_WIRE);
+  near('GPIO high lights the LED', high.parts.l1.current, want, 1e-6);
+  near('GPIO source current matches', -high.parts.e.current, want, 1e-6);
+  near('GPIO low is dark', solveCircuit(parts, new Set(), undefined, 0).parts.l1.current, 0, 1e-6);
+  near('PWM at 25 % gives a quarter of the light', solveCircuit(parts, new Set(), undefined, 0.25).parts.l1.current, want / 4, 1e-6);
+}
+// Programs never flash faster than three times a second (WCAG 2.3.1).
+for (const program of MCU_PROGRAMS)
+  for (const delay of [250, 500, 1000, 2000]) {
+    const m = { id: 'e', kind: 'mcu', pins: ['a5', 'tn5'], program, delay } as Part;
+    let worst = 0;
+    for (let from = 0; from < 8; from += 0.25) {
+      let rises = 0;
+      for (let t = from; t < from + 1; t += 0.01) if (mcuLevel(m, t) >= 0.5 && mcuLevel(m, t - 0.01) < 0.5) rises++;
+      worst = Math.max(worst, rises);
+    }
+    is(`${program} ${delay} ms: ${worst} flashes a second at most`, worst <= 3, true);
+  }
+
+// Challenges: the reference answer passes, the starting board doesn't, and neither does a dead one.
+for (const c of CHALLENGES) {
+  const b = bat(c.battery);
+  is(`challenge ${c.id}: solution passes`, c.check([b, ...c.solution]), true);
+  is(`challenge ${c.id}: start does not pass`, c.check([b, ...c.start]), false);
+  if (c.id !== 'hello') is(`challenge ${c.id}: needs the battery on`, c.check([{ ...b, on: false }, ...c.solution]), false);
+}
+// ...and common wrong answers are refused.
+{
+  const by = (id: string) => CHALLENGES.find((c) => c.id === id)!;
+  is('no resistor is refused', by('light').check([bat(), wire('w1', 'tp3', 'a3'), led('l', 'c3', 'c4'), wire('w', 'a4', 'tn4')]), false);
+  is('series LEDs are not independent', by('independent').check([bat(), res('r', 'tp3', 'a3', 330), led('l1', 'c3', 'c4'), led('l2', 'd4', 'd5'), wire('w', 'a5', 'tn5')]), false);
+  is('OR answer fails the AND test', by('both').check([bat(), ...by('either').solution]), false);
+  is('AND answer fails the OR test', by('either').check([bat(), ...by('both').solution]), false);
+  is('a lonely pot is refused (no protection at 0 Ω)', by('dimmer').check([bat(), { id: 'p', kind: 'pot', pins: ['tp3', 'a3'], ohms: 10000, pos: 1 }, led('l', 'c3', 'c4'), wire('w', 'a4', 'tn4')]), false);
+}
+
+// Presets and solutions fit the board: legs reach, and no hole is used twice.
+for (const { id, parts } of [...PRESETS, ...CHALLENGES.map((c) => ({ id: c.id, parts: c.solution }))]) {
+  const all: Part[] = [bat(), ...parts];
+  const holes = all.filter((p) => p.kind !== 'meter').flatMap((p) => p.pins);
+  is(`${id}: legal placement`, holes.every(getHole) && new Set(holes).size === holes.length && all.every((p) => holeDistance(p.pins[0], p.pins[1]) <= MAX_SPAN[p.kind]), true);
+  // The same circuit comes back from a link.
+  const back = decodeCircuit(encodeCircuit(all));
+  const strip = (list: Part[] | null) => JSON.stringify(cleanParts((list ?? []).map((p, i) => ({ ...p, id: `x${i}` }))));
+  is(`${id}: survives a share link`, strip(back) === strip(all), true);
+}
+// Links can contain anything: junk must not get through.
+{
+  const junk = (v: unknown) => decodeCircuit(btoa(JSON.stringify(v)));
+  is('junk link: not base64', decodeCircuit('%%%') === null, true);
+  is('junk link: wrong shapes', junk([1, null, 'x', [99, 'a1', 'b1'], [1, 'zz9', 'a1']]) === null, true);
+  const p = junk([[0, 'tp1', 'tn1'], [2, 'a1', 'a5', { r: -5 }], [3, 'b1', 'b2', { c: '<script>' }]]);
+  is('junk link: values are replaced', p?.[1].ohms === 330 && p?.[2].color === 'red', true);
 }
 
 if (failures) {

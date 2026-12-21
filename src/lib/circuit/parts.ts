@@ -1,6 +1,23 @@
 // Part catalogue for Breadboard.exe: what each part is, its electrical model and its looks.
 
-export type PartKind = 'battery' | 'resistor' | 'led' | 'button' | 'buzzer' | 'wire' | 'pot' | 'cap' | 'meter';
+import type { McuProgram } from './mcu';
+
+export type PartKind =
+  | 'battery'
+  | 'resistor'
+  | 'led'
+  | 'button'
+  | 'buzzer'
+  | 'wire'
+  | 'pot'
+  | 'cap'
+  | 'meter'
+  | 'diode'
+  | 'switch'
+  | 'ldr'
+  | 'motor'
+  | 'fuse'
+  | 'mcu';
 export type LedColor = 'red' | 'yellow' | 'green' | 'blue' | 'white';
 export type WireColor = 'red' | 'black' | 'blue' | 'green' | 'yellow' | 'orange' | 'white';
 export type BatteryType = 'aa2' | 'aa3' | '9v';
@@ -8,15 +25,18 @@ export type BatteryType = 'aa2' | 'aa3' | '9v';
 export interface Part {
   id: string;
   kind: PartKind;
-  // pins[0] is + / anode / first leg, pins[1] is − / cathode / second leg. Hole ids.
+  // pins[0] is + / anode / first leg / GPIO, pins[1] is − / cathode / second leg / GND. Hole ids.
   pins: [string, string];
   ohms?: number; // resistor; potentiometer full-scale value
   pos?: number; // potentiometer knob, 0..1
   uf?: number; // capacitor, microfarads
   color?: LedColor | WireColor; // led, wire
-  burnt?: boolean; // led, capacitor (vented)
+  burnt?: boolean; // led, capacitor (vented), fuse (blown)
   battery?: BatteryType;
-  on?: boolean; // battery switch
+  on?: boolean; // battery switch (on unless false), slide switch (off unless true)
+  light?: number; // light sensor: how bright the room is, 0..1
+  program?: McuProgram; // ESP32 board
+  delay?: number; // ESP32 board: the program's delay, ms
 }
 
 export const BATTERIES: Record<BatteryType, { label: string; volts: number; rInt: number }> = {
@@ -36,6 +56,17 @@ export const LED_SPECS: Record<LedColor, { vf: number; rs: number; hex: string; 
 
 // Active buzzer: polarised, needs ~1 V to start, draws ~25 mA at 5 V.
 export const BUZZER = { vf: 1.0, rs: 160, minCurrent: 0.004 };
+
+// Silicon diode (1N4001 style): one-way street, costs ~0.7 V.
+export const DIODE = { vf: 0.7, rs: 0.5 };
+// Small DC motor, simplified to its winding resistance. Friction keeps it still below ~1 V.
+export const MOTOR = { ohms: 36, minVolts: 1 };
+// 500 mA glass fuse.
+export const FUSE = { amps: 0.5, ohms: 0.1 };
+// Light sensor (photoresistor): about 1 MΩ in the dark, 200 Ω in bright light, log scale between.
+export const ldrOhms = (p: Part) => Math.pow(10, 6 - (6 - Math.log10(200)) * (p.light ?? 0.5));
+/** Part kinds of which the desk only has one. */
+export const SINGLE: PartKind[] = ['battery', 'meter', 'mcu'];
 
 export const WIRE_HEX: Record<WireColor, string> = {
   red: '#e8242c',
@@ -106,6 +137,12 @@ export const MAX_SPAN: Record<PartKind, number> = {
   pot: 4.2,
   cap: 3.2,
   meter: Infinity,
+  diode: 8,
+  switch: 4.2,
+  ldr: 3.2,
+  motor: 4.2,
+  fuse: 8,
+  mcu: Infinity,
 };
 
 export const PART_LABEL: Record<PartKind, string> = {
@@ -118,6 +155,12 @@ export const PART_LABEL: Record<PartKind, string> = {
   pot: 'Potentiometer',
   cap: 'Capacitor',
   meter: 'Multimeter',
+  diode: 'Diode',
+  switch: 'Slide switch',
+  ldr: 'Light sensor',
+  motor: 'DC motor',
+  fuse: 'Fuse 500 mA',
+  mcu: 'ESP32 board',
 };
 
 export const partTitle = (p: Part) => {
@@ -136,6 +179,8 @@ export const partTitle = (p: Part) => {
       return `Capacitor ${formatFarads(p.uf ?? 1000)}${p.burnt ? ' (vented!)' : ''}`;
     case 'meter':
       return 'Multimeter (volts)';
+    case 'fuse':
+      return `${PART_LABEL.fuse}${p.burnt ? ' (blown)' : ''}`;
     default:
       return PART_LABEL[p.kind];
   }
