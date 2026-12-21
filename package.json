@@ -10,7 +10,8 @@
     "compress-assets": "node scripts/compress-assets.mjs",
     "test:visual": "playwright test",
     "test:circuit": "tsx scripts/circuit/check-solver.ts",
-    "test:car": "tsx scripts/car/check-obd.ts"
+    "test:car": "tsx scripts/car/check-obd.ts",
+    "test:games": "tsx scripts/games/check-games.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^8.17.10",
