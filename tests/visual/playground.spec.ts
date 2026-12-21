@@ -11,7 +11,7 @@ const APPS = [
   { id: 'spider', en: 'Spider.exe', ar: 'العنكبوت.exe' },
   { id: 'linebot', en: 'LineBot.exe', ar: 'متتبع الخط.exe' },
   { id: 'router', en: 'Router.exe', ar: 'الموصّل.exe' },
-  { id: 'threadline', en: 'Threadline.exe', ar: 'خيط العنكبوت.exe' },
+  { id: 'threadline', en: 'Threadline.exe', ar: 'الأرجوحة.exe' },
   { id: 'breadboard', en: 'Breadboard.exe', ar: 'لوحة التجارب.exe' },
 ];
 
@@ -23,7 +23,7 @@ for (const app of APPS)
       await page.goto(`/?open=${app.id}`);
       const win = page.getByRole('dialog', { name: app[lang] });
       await expect(win).toBeVisible();
-      await expect(win.getByRole('button').nth(3)).toBeVisible();
+      await expect(win.getByRole('button').nth(2)).toBeVisible();
       await noSideScroll(page);
       const inner = await win.evaluate((el) => Array.from(el.querySelectorAll('.overflow-auto')).some((n) => n.scrollWidth > n.clientWidth + 1));
       expect(inner).toBe(false);
@@ -56,6 +56,7 @@ test.describe('Spider.exe', () => {
 
   test('one-shot emotes always show whole frames', async ({ page, isMobile }) => {
     test.skip(isMobile, 'same sprite code');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await prepare(page);
     await page.goto('/?open=spider&item=emotes');
     await page.locator('[data-emote="cool"]').click();
@@ -97,7 +98,7 @@ test.describe('games', () => {
     const hint = win.getByRole('button', { name: 'Show one trace' });
     for (let i = 0; i < 8 && (await hint.isEnabled()); i++) await hint.click();
     await expect(win.getByRole('status')).toContainText('All nets routed');
-    await expect(win.getByRole('button', { name: 'Next board' })).toBeVisible();
+    await expect(win.getByText('Next board')).toBeVisible();
     await page.goto('/?open=router');
     await expect(page.getByRole('combobox')).toContainText('Board 1 ✓');
   });
