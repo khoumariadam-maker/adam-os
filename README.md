@@ -17,14 +17,18 @@ A Windows 98-style desktop you can actually use: draggable windows, a Start menu
 | Skills.exe | Skills mapped to where they were used (no made-up percentages) |
 | Lab.exe | Simulated ESP32 irrigation dashboard: live sparklines, pump logic, wiring diagram, demo video slot |
 | Car.exe | Simulated in-car driver assistant (my final-year project): live OBD-II gauges decoded from raw ELM327 replies, IMU harsh-braking and sharp-turn alerts, a fault-code reader and a block diagram. See below |
-| Breadboard.exe | A 3D breadboard circuit simulator: wires, resistors, LEDs, push buttons, a buzzer, a potentiometer, capacitors and a multimeter, powered by a 9 V or AA battery. See below |
+| Breadboard.exe | A 3D breadboard circuit simulator with 14 parts, an ESP32 board that runs small programs, an oscilloscope, 12 challenges and shareable circuits. See below |
 | Resume.exe | CV download (EN/AR PDF) with a little spider animation |
 | Contact.exe | Email, copy address, GitHub, and a message form that opens your own mail app |
 | Terminal.exe | `help`, `neofetch`, `ls`/`cd`/`cat`, `open <app>`, `sudo hire-adam`, tab completion and history |
 | GitHub.exe | Live public GitHub activity: repos, recent pushes and a 7-week heatmap (no backend) |
 | Paint.exe | Pixel-art editor: drag to draw (finger, pen or mouse), pencil, eraser, fill, eyedropper, line, mirror, undo/redo, 16 or 32 px canvas, autosave, PNG export |
 | Explorer, Jukebox, Settings | Classic accessories. Settings has the theme, wallpapers, living wallpaper, CRT bloom, screensaver and cursor |
-| SpiderSnake, Minesweeper | Games, with best scores saved locally |
+| Spider.exe | The mascot's wardrobe: 11 skins, 25+ emotes to play, and a trophy shelf. See below |
+| LineBot.exe | Tune a PID controller (Kp, Ki, Kd, speed) and race a line-following robot on 3 tracks, against the ghost of your best lap |
+| Router.exe | A circuit-board puzzle: join the pads without crossing traces, using as little copper as you can. 24 boards plus a board of the day |
+| Threadline.exe | An endless swinging game: hold to shoot a thread, let go to fly. You play in the skin you're wearing |
+| SpiderSnake, Minesweeper | Two more games. All best scores are saved locally |
 
 **Car.exe** is a simulation of my final-year project: an ESP32-S3 that reads the car through an ELM327 OBD-II adapter over Bluetooth Low Energy, with GPS, an IMU, a screen and voice. Nothing talks to a real car, and the window says so. It uses the real protocol formats, though (`src/lib/car/obd.ts`, checked by `npm run test:car`):
 - **Dashboard:** speed (`01 0D`), RPM (`01 0C`, (256·A + B) / 4), coolant (`01 05`, A − 40) and battery voltage (`AT RV`). Each number is decoded from the raw reply shown under it, and the PIDs are polled round-robin like firmware would, with RPM most often. A made-up drive cycle feeds them. Connecting replays the adapter's init sequence (`ATZ`, `ATE0`, `ATH0`, `ATSP0`, `0100`); *Disconnect* shows what happens when the link drops.
@@ -45,9 +49,15 @@ It pauses while hidden, and with reduced motion the needles jump instead of swee
 - yellow dots show the current flowing (conventional direction, faster for more current)
 - drag a potentiometer's knob to dim an LED
 - capacitors charge and discharge in real time (the solver steps through time with a backward-Euler model), so an LED can fade out after you let go of a button; plug one in backwards and it vents with a bang
-- the multimeter's red and black probes go in any two holes and its LCD shows the voltage between them
+- the multimeter's red and black probes go in any two holes and its LCD shows the voltage between them; **Scope** plots the last 5 seconds
+- an **ESP32 board** drives a GPIO pin with a blink, PWM fade, heartbeat or SOS program (3.3 V behind the pin's output resistance). Tap it to change the program and see the Arduino sketch that does the same on a real board
+- motors spin faster with more voltage, a 500 mA fuse melts before the LED does, diodes pass one way, a light sensor reacts to a light slider, slide switches slide
 
-It has eight example circuits, undo, Move (pick a part back up), keyboard shortcuts (V select, W wire, R resistor, L LED, B button, Z buzzer, P pot, C capacitor, M meter, X delete, Ctrl+Z undo), a top view, a retro pixel mode and an inspector showing current, voltage and tips for the selected part. Phones get a top view for placing parts, the board turned lengthwise and tap-to-place. The 3D engine (three.js via react-three-fiber) only downloads when the app is opened.
+**Challenges** (12) give a goal, from "light an LED safely" to "a lamp that turns on in the dark". Any circuit that works is accepted: the solver runs yours with buttons held, the room dark or the knob at both ends (`src/lib/circuit/challenges.ts`). **Share** copies a link with the whole circuit inside it; nothing is stored on a server, and links are checked field by field before they're used.
+
+<p align="center"><img src="docs/screenshots/breadboard-esp32-desktop.webp" alt="The ESP32 board blinking an LED, with the scope open" width="520"> <img src="docs/screenshots/breadboard-fan-phone.webp" alt="A motor and switch on a phone" width="180"></p>
+
+It has 13 example circuits, undo, Move (pick a part back up), keyboard shortcuts (V select, W wire, R resistor, L LED, B button, Z buzzer, P pot, C capacitor, M meter, S switch, O motor, H light sensor, D diode, F fuse, E ESP32, X delete, Ctrl+Z undo), a top view, a retro pixel mode and an inspector showing current, voltage and tips for the selected part. Phones get a top view for placing parts, the board turned lengthwise and tap-to-place. The 3D engine (three.js via react-three-fiber) only downloads when the app is opened.
 
 Desktop details: snap windows by dragging them to the screen edges, double-click a title bar to maximize, rubber-band select icons, right-click the desktop, use <kbd>Ctrl</kbd>+<kbd>K</kbd> to search everything, and <kbd>Esc</kbd> to close a window. Window positions, the wallpaper and settings are remembered between visits. Returning visitors skip the boot screen (add `?boot` to replay it).
 
@@ -56,7 +66,9 @@ Phones get a home screen with every app, full-screen app sheets and a bottom tab
 **Share a link to one thing.** `/?open=<app>` opens an app straight away, skipping the boot screen, and `&item=` picks something inside it:
 - `/?open=projects&item=race-challenge` opens one case study (ids are in `src/lib/content/projects.ts`; the **Copy link** button builds this for you)
 - `/?open=car&item=codes` opens Car.exe on a tab (`dash`, `codes`, `how`)
-- friendly names work too: `cv`, `resume`, `obd`, `drive`, `settings`, `mines`, `music`, `files`, `circuit`, `irrigation`
+- `/?open=breadboard&item=challenges` opens the challenge list, `item=challenge-night` one challenge, `item=blink` an example
+- `/?open=router&item=daily` opens the board of the day, `/?open=spider&item=emotes` (or `trophies`) a tab
+- friendly names work too: `pid`, `pcb`, `swing`, `skins`, `cv`, `resume`, `obd`, `drive`, `settings`, `mines`, `music`, `files`, `circuit`, `irrigation`
 
 The parameters are removed from the address bar once used, so a reload doesn't reopen closed windows. Unknown values are ignored. <kbd>Ctrl</kbd>+<kbd>K</kbd> also finds projects by name.
 
@@ -69,13 +81,18 @@ The Start menu and `/resume` show a **Last updated** date: the date of the last 
 **Look and feel**
 - Two themes: *Spider Night* (dark cobalt) and *Windows 98* (silver, navy and teal). Switch in Settings or with <kbd>Ctrl</kbd>+<kbd>K</kbd> → "theme".
 - One hand-made pixel icon set (`src/lib/pixel-icons.ts`) used for the app icons and every UI glyph. Icons follow the theme colours.
-- **Pixel Spider**, the mascot, has 31 animations (walk, run, climb, hop, dance, wave, sit, stretch, yawn, scratch, sneeze, kick, shrug, thumbs-up, laugh, shoot-web, typing, sleep, love, dizzy, annoyed, surprised, dangle, fall, land…) and a small physics engine. He always has something to do: every few seconds he walks or runs along the taskbar, jumps onto windows with an aimed physics arc, climbs up and rappels down on his thread, patrols and sits on title bars, chases your cursor and shoots webs at it, or does a little trick.
+- **Pixel Spider**, the mascot, has 44 animations (walk, run, climb, hop, dance, wave, backflip, spin, robot dance, skateboard, juggle parts, solder, drink tea, meditate, flex, facepalm, sunglasses, cry, hang upside down…) and a small physics engine. He always has something to do: every few seconds he walks or runs along the taskbar, jumps onto windows with an aimed physics arc, climbs up and rappels down on his thread, patrols and sits on title bars, chases your cursor and shoots webs at it, or does a little trick.
   - drag him around on his web and throw him: he falls with gravity, bounces, and lands on the floor or on a window's title bar, then rides along when you move that window (and falls off if you close it)
   - wiggle the cursor over him to pet him; click him too often and he gets annoyed, then dizzy
   - he follows the cursor with his eyes, walks along the taskbar, web-swings onto the window you're using, naps when you go idle and wakes up when you come back
   - yank a window he's standing on and he loses his balance; throw him hard and he lands dizzy; hover over him for a reaction, park your cursor near him and he waves
-  - right-click him for a menu (pet, dance, jump, wave, web-swing, shoot web, trick, thumbs up, sit, nap, go home, hide); the terminal has `pet`, `dance`, `nap`, `jump`, `trick`, `web` and `sit`; the Jukebox makes him dance; the Konami code starts a dance break
+  - right-click him for a menu (pet, dance, jump, wave, web-swing, shoot web, trick, thumbs up, sit, nap, go home, hide); *Follow cursor*, backflip, skate and hang are there too; the terminal has `emote <name>`, `skin <name>`, `trophies`, `pet`, `dance`, `nap`, `jump`, `trick`, `web` and `sit`; the Jukebox makes him dance; the Konami code starts a dance break
   - he's drawn at exactly half the 256px art size (pixel-perfect on high-DPI screens); hide him in Settings or with Ctrl+K
+- **Skins** are recoloured in the browser: each part of the art has its own palette slot, so a skin only rewrites the PNG's palette. Eight are open from the start and three are unlocked by trophies. **Trophies** (11) are earned across the desktop: petting the spider, exploring apps, the games and the Breadboard challenges. He also reacts to the app you open.
+
+<p align="center"><img src="docs/screenshots/spider-emotes-desktop.webp" alt="Spider.exe, the emotes tab in the Graduate skin" width="520"> <img src="docs/screenshots/spider-phone-ar.webp" alt="Spider.exe in Arabic on a phone" width="180"></p>
+<p align="center"><img src="docs/screenshots/linebot-desktop.webp" alt="LineBot.exe" width="340"> <img src="docs/screenshots/router-desktop.webp" alt="Router.exe" width="340"></p>
+
 - Windows grow out of their icon when opened and shrink into the taskbar when minimized.
 - A BIOS screen, then an "Adam OS 98" splash on first visit.
 - Living wallpapers: twinkling stars, fireflies and drifting clouds, drawn on a low-res canvas so they stay pixel-crisp.
@@ -92,10 +109,11 @@ npm start          # serve ./out locally
 npm run typecheck
 npm run test:visual   # screenshot tests (run `npm run build` first)
 npm run test:circuit  # checks the circuit solver against hand calculations
+npm run test:games    # plays the games headless: every track and board can be won
 npm run test:car      # checks the OBD-II decoding and the demo drive cycle
 ```
 
-The visual tests compare desktop and phone screenshots (dark, classic, Arabic, Projects, /resume) with the baselines in `tests/visual/__screenshots__/`, and check that phones never scroll sideways. `tests/visual/features.spec.ts` tests deep links, Car.exe, the tour and the last-updated date on desktop and phone, in English and Arabic, and fails on console errors. After an intended visual change, update the baselines with `npm run test:visual -- --update-snapshots`. Baselines were made on Linux Chromium; other systems render fonts slightly differently.
+The visual tests compare desktop and phone screenshots (dark, classic, Arabic, Projects, /resume) with the baselines in `tests/visual/__screenshots__/`, and check that phones never scroll sideways. `tests/visual/features.spec.ts` tests deep links, Car.exe, the tour and the last-updated date on desktop and phone, in English and Arabic, and fails on console errors. `tests/visual/playground.spec.ts` does the same for Spider.exe, the three new games and the Breadboard workshop. After an intended visual change, update the baselines with `npm run test:visual -- --update-snapshots`. Baselines were made on Linux Chromium; other systems render fonts slightly differently.
 
 ## Deploy
 
@@ -122,9 +140,11 @@ Environment variables (both optional):
 | Apps on the desktop / Start menu | `src/lib/apps.ts` |
 | Lab demo video | drop a file at `public/lab/demo.mp4` |
 | Icons | edit `src/lib/pixel-icons.ts`, then `python3 scripts/icons/render_icons.py --force` to refresh the desktop PNGs |
-| Mascot animation frames | `python3 scripts/mascot/build_frames_v2.py` (rebuilds `public/mascot/v2/*.png` and `anims.json` from `idle-01.png`) |
+| Mascot animation frames | `python3 scripts/mascot/build.py` (rebuilds `public/mascot/v2/` and `anims.json` from `idle-01.png`; `--only cool,tea` for a few, `--preview sheet.png` to look at them) |
+| Mascot skins | `src/components/mascot/skins.ts` (colours per part); accessories are drawn in `scripts/mascot/outfits.py` |
+| Trophies | `src/lib/trophies.ts` |
 | Theme colours | CSS variables at the top of `src/app/globals.css` |
-| Breadboard example circuits, parts | `src/lib/circuit/presets.ts`, `src/lib/circuit/parts.ts` |
+| Breadboard example circuits, parts, challenges | `src/lib/circuit/presets.ts`, `src/lib/circuit/parts.ts`, `src/lib/circuit/challenges.ts` |
 
 Any path to a file in `public/` must go through `asset()` from `src/lib/asset.ts`, so the site keeps working under a sub-path.
 
