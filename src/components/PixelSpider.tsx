@@ -12,6 +12,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useWindowManager, type WindowId, type WindowState } from '@/context/WindowManagerContext';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
 import { asset } from '@/lib/asset';
+import { ledgeTop, onLedge } from '@/lib/ledge';
 import { PixelIcon } from './PixelIcon';
 import { useLanguage } from '@/context/LanguageContext';
 import { SPIDER_LINES, type SpiderMenuCommand } from './mascot/lines';
@@ -92,7 +93,8 @@ export const PixelSpider: React.FC = () => {
     const g = geo.current;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const floorTop = vh - (g.isMobile ? 56 : 40) - 2; // top edge of the taskbar / tab bar
+    // The top edge of the taskbar, or on a phone of the tab bar and whatever box stands on it.
+    const floorTop = Math.min(vh - (g.isMobile ? 56 : 40), (g.isMobile && ledgeTop()) || vh) - 2;
     // Home is the free bottom corner: right in English, left in Arabic (RTL puts the desktop icons on the right).
     const margin = g.isMobile ? 8 : 20;
     const rtl = document.documentElement.dir === 'rtl';
@@ -560,6 +562,25 @@ export const PixelSpider: React.FC = () => {
       travelTo(mx.get(), y1, surface, { straight: true, anim: y1 < my.get() ? 'climb' : 'dangle', duration: Math.max(0.5, dist / CLIMB_SPEED) });
     },
     [mx, my, travelTo]
+  );
+
+  // A box came up under him, or the one he stood on is gone.
+  useEffect(
+    () =>
+      onLedge(() => {
+        const e = E.current;
+        // In the air he meets the new floor by himself.
+        if (!geo.current.isMobile || e.mode === 'drag' || e.mode === 'fall') return;
+        const { floorY } = metrics();
+        const gap = floorY - my.get();
+        if (Math.abs(gap) < 2) return;
+        const { atHome } = e;
+        if (reduceMotion) my.set(floorY);
+        else if (gap > 0) startFall(0, 0);
+        else climbTo(floorY, { kind: 'floor' });
+        e.atHome = atHome;
+      }),
+    [climbTo, metrics, my, reduceMotion, startFall]
   );
 
   // Shoot up to the top of the screen, hang upside down for a while, then let go.

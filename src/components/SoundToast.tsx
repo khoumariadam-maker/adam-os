@@ -5,6 +5,7 @@ import { PixelIcon } from '@/components/PixelIcon';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { useSound } from '@/context/SoundContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { moveLedge } from '@/lib/ledge';
 import { readStorage, writeStorage } from '@/lib/storage';
 
 export const SoundToast: React.FC = () => {
@@ -21,6 +22,10 @@ export const SoundToast: React.FC = () => {
     }
   }, []);
 
+  useEffect(() => {
+    if (visible) moveLedge();
+  }, [visible]);
+
   const handleEnable = () => {
     // Enable sound: set muted=false
     if (isMuted) toggleSound();
@@ -34,9 +39,10 @@ export const SoundToast: React.FC = () => {
   };
 
   return (
-    <AnimatePresence>
+    // The box is gone from the page one frame later.
+    <AnimatePresence onExitComplete={() => requestAnimationFrame(moveLedge)}>
       {visible && (
-        <div className="fixed bottom-[68px] inset-x-3 md:bottom-14 z-[900] flex justify-center pointer-events-none">
+        <div data-ledge className="fixed bottom-[68px] inset-x-3 md:bottom-14 z-[900] flex justify-center pointer-events-none">
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
