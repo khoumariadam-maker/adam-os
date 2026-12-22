@@ -11,6 +11,7 @@ from typing import Callable, Dict, List, Tuple
 
 import scenes
 from body import Pose
+from flight import FLIGHT, GRIP
 from props import ART, at_hand, bench, bits, board, bubble, held_heart, iron, laptop, shades, sign, tears
 from timing import EASE, P, S, TAU, add, cos, follow, sin, tween
 
@@ -140,7 +141,6 @@ def land():
     ), False)
 
 
-GRIP = (65, 40)  # where the hand holds the thread, on the canvas (anims.ts mirrors it)
 SWING_ANGLES = range(-32, 33, 8)
 SWING_KICKS = 4
 
@@ -542,10 +542,11 @@ ANIMS: Dict[str, Tuple[Callable[[], List[Pose]], int, bool]] = {
     "backflip": (backflip, 20, False), "spin": (spin, 14, True), "hang": (hang, 8, True), "cool": (cool, 14, False), "cry": (cry, 12, True), "facepalm": (facepalm, 12, False), "flex": (flex, 14, True),
     "solder": (solder, 12, True), "tea": (tea, 10, True), "juggle": (juggle, 18, True), "robot": (robot, 12, True), "meditate": (meditate, 10, True), "skate": (skate, 14, True),
     "basketball": (scenes.basketball, 15, True), "cat": (scenes.cat, 12, True),
+    **FLIGHT,  # only used by Threadline.exe
 }
 
 # Scenes that need more room than the usual 96x96 frame (always centred on him, extra height goes on top).
-SIZES: Dict[str, Tuple[int, int]] = {"kick": (128, 96), "basketball": (136, 128), "cat": (112, 112)}
+SIZES: Dict[str, Tuple[int, int]] = {"rope": (128, 112), "kick": (128, 96), "basketball": (136, 128), "cat": (112, 112)}
 
 # Moves with a beginning and an end: (first, last + 1) of the frames in the middle that repeat.
 LOOPS: Dict[str, Tuple[int, int]] = {"dance": scenes.DANCE_LOOP, "basketball": scenes.BALL_LOOP, "cat": scenes.CAT_LOOP}
