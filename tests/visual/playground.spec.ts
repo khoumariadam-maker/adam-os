@@ -31,6 +31,39 @@ for (const app of APPS)
     });
 
 test.describe('Spider.exe', () => {
+  test('every emote ends the way it began', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await prepare(page);
+    await page.goto('/?open=spider&item=emotes');
+    const onStage = page.getByRole('dialog', { name: 'Spider.exe' }).locator('[data-anim]').first();
+    for (const emote of ['drone', 'power-up', 'hammock', 'wave']) {
+      await page.locator(`[data-emote="${emote}"]`).click();
+      await expect(onStage).toHaveAttribute('data-anim', emote);
+      // Start, middle and end are three runs in a row, and the last one stops.
+      const runs = await onStage.evaluate((el) => getComputedStyle(el).animationIterationCount.split(', '));
+      expect(runs).toHaveLength(3);
+      expect(runs).not.toContain('infinite');
+    }
+    await expect(onStage).toHaveAttribute('data-anim', 'idle', { timeout: 12_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test('he makes room for a wide scene', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'an open app covers him on phones');
+    const errors = watchErrors(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await prepare(page);
+    await page.goto('/?open=spider&item=emotes');
+    await page.locator('[data-emote="hammock"]').click();
+    const sprite = page.locator('[data-mascot="spider"] [data-anim]').first();
+    await expect(sprite).toHaveAttribute('data-anim', 'hammock', { timeout: 8_000 });
+    const [left, right] = await sprite.evaluate((el) => [el.getBoundingClientRect().left, window.innerWidth - el.getBoundingClientRect().right]);
+    expect(left).toBeGreaterThanOrEqual(-1);
+    expect(right).toBeGreaterThanOrEqual(-1);
+    expect(errors).toEqual([]);
+  });
+
   test('a scene plays to its end and leaves him standing', async ({ page, isMobile }) => {
     const errors = watchErrors(page);
     await prepare(page);
@@ -153,6 +186,34 @@ test.describe('games', () => {
     await expect(stage).toHaveAttribute('data-phase', 'playing');
     // Nobody holds the thread, so the spider falls out of the picture.
     await expect(stage).toHaveAttribute('data-phase', 'over', { timeout: 15_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test('every zone of the journey appears', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page);
+    const pictures = new Set<string>();
+    const names = ['Server hall', 'Copper forest', 'Cooling', 'Power supply', 'Processor core'];
+    for (let zone = 0; zone < names.length; zone++) {
+      // The start screen shows the furthest zone your best run got to.
+      await page.addInitScript((best) => localStorage.setItem('adam_os_threadline_best', String(best)), zone * 150 + 10);
+      await page.goto('/?open=threadline');
+      const stage = page.locator('[data-phase]');
+      await expect(stage).toHaveAttribute('data-zone', String(zone));
+      await expect(page.locator('[data-reached="true"]')).toHaveCount(zone + 1);
+      await expect(page.locator('dd', { hasText: names[zone] })).toBeVisible();
+      // Each has its own air: the colour halfway up the picture.
+      const colour = () => stage.locator('canvas').evaluate((el: HTMLCanvasElement) => {
+        const d = el.getContext('2d')!.getImageData(0, 60, el.width, 20).data;
+        const sum = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) for (const k of [0, 1, 2]) sum[k] += d[i + k];
+        return sum.map((v) => Math.round((v * 4) / d.length / 12)).join();
+      });
+      await expect.poll(colour).not.toBe('0,0,0');
+      pictures.add(await colour());
+      await noSideScroll(page);
+    }
+    expect(pictures.size).toBe(5);
     expect(errors).toEqual([]);
   });
 
