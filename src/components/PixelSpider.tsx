@@ -310,8 +310,20 @@ export const PixelSpider: React.FC = () => {
       mx.set(clamp(mx.get(), 0, vw - geo.current.size));
       my.set(floorY);
     };
+    // Phones don't always send a resize: coming back to the tab, a turn, or bars that slide in can change
+    // the screen quietly. So look again then, and step in only when he would be outside it.
+    const lookAgain = () => {
+      if (E.current.mode === 'drag' || E.current.mode === 'fall' || E.current.mode === 'travel') return;
+      const { vw, floorY } = metrics();
+      if (mx.get() < 0 || mx.get() > vw - geo.current.size || my.get() > floorY + 1 || my.get() < -geo.current.size / 2) goHomeInstant();
+    };
+    const quiet: Array<[EventTarget | null, string]> = [[window, 'pageshow'], [window, 'orientationchange'], [document, 'visibilitychange'], [window.visualViewport, 'resize']];
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    quiet.forEach(([on, event]) => on?.addEventListener(event, lookAgain));
+    return () => {
+      window.removeEventListener('resize', onResize);
+      quiet.forEach(([on, event]) => on?.removeEventListener(event, lookAgain));
+    };
   }, [goHomeInstant, metrics, mx, my]);
 
   // ---------------------------------------------------------------- landing & falling
