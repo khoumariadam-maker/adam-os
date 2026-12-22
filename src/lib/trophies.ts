@@ -1,10 +1,10 @@
-// Trophies: small goals spread over the desktop. Kept in localStorage; three of them unlock skins.
+// Trophies: small goals spread over the desktop. Kept in localStorage; four of them unlock skins.
 // Everything that awards one lives in a lazy window, so this module stays out of the first load.
 
 import { readJSON, writeStorage } from './storage';
 
 export type TrophyId =
-  | 'friend' | 'explorer' | 'first-light' | 'bench' | 'router' | 'racer' | 'swinger' | 'sweeper' | 'snake' | 'arcade' | 'collector';
+  | 'friend' | 'explorer' | 'first-light' | 'bench' | 'router' | 'racer' | 'swinger' | 'debugger' | 'sweeper' | 'snake' | 'arcade' | 'collector';
 
 export interface Trophy {
   id: TrophyId;
@@ -25,6 +25,7 @@ export const TROPHIES: Trophy[] = [
   { id: 'router', name: { en: 'Clean routing', ar: 'توصيل نظيف' }, how: { en: 'Route 5 boards in Router.exe.', ar: `وصّل 5 لوحات في ${fsi('الموصّل.exe')}.` } },
   { id: 'racer', name: { en: 'Tuned in', ar: 'ضبط محكم' }, how: { en: 'Finish a lap on all 3 tracks in LineBot.exe.', ar: `أكمل دورة على المضامير الثلاثة في ${fsi('متتبع الخط.exe')}.` } },
   { id: 'swinger', name: { en: 'Long thread', ar: 'خيط طويل' }, how: { en: 'Travel 200 m in Threadline.exe.', ar: `اقطع ${lri('200 m')} في ${fsi('الأرجوحة.exe')}.` } },
+  { id: 'debugger', name: { en: 'Debugger', ar: 'صائد الأخطاء' }, how: { en: 'Catch the Bug at the end of the story in Threadline.exe.', ar: `اصطد الخلل في نهاية قصة ${fsi('الأرجوحة.exe')}.` }, skin: 'overclock' },
   { id: 'sweeper', name: { en: 'All clear', ar: 'المنطقة آمنة' }, how: { en: 'Win a game of Minesweeper.exe.', ar: `اربح جولة في ${fsi('كاسحة الألغام.exe')}.` } },
   { id: 'snake', name: { en: 'Long spider', ar: 'عنكبوت طويل' }, how: { en: 'Score 100 in SpiderSnake.exe.', ar: `سجّل 100 نقطة في ${fsi('ثعبان العنكبوت.exe')}.` } },
   { id: 'arcade', name: { en: 'Arcade regular', ar: 'زبون الأركيد' }, how: { en: 'Win any 3 of the game trophies.', ar: 'اربح أي 3 من كؤوس الألعاب.' }, skin: 'handheld' },

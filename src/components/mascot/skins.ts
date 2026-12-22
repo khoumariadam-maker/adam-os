@@ -134,6 +134,19 @@ export const SKINS: Skin[] = [
     trophy: 'bench',
   },
   {
+    id: 'overclock',
+    name: { en: 'Overclocked', ar: 'كسر السرعة' },
+    note: { en: 'The golden hair stays on.', ar: 'الشعر الذهبي يبقى دائمًا.' },
+    outfit: '',
+    colours: {
+      shoe: 'ffe55c',
+      hair: '8a5a12', hairMid: 'ffe55c', hairLight: 'fff6b8',
+      hood: '212cf4', hoodMid: '1a22c0', hoodDark: '141a90', seam: 'ffe55c', seamDark: 'd8a32a',
+      web: 'ffe55c', webDark: 'd8a32a', eye: 'fff6b8', shirt: 'ffe55c', pants: '1a1922',
+    },
+    trophy: 'debugger',
+  },
+  {
     id: 'gold',
     name: { en: 'Gold Plated', ar: 'مطلي بالذهب' },
     note: { en: 'For finding every trophy.', ar: 'لمن يجمع كل الكؤوس.' },
