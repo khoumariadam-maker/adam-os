@@ -115,6 +115,25 @@ test.describe('Spider.exe', () => {
     await expect(page.locator('[data-skin="amber"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('on phones he stands on the sound question, not behind it', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'the question fills the bottom of a phone');
+    const errors = watchErrors(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await prepare(page);
+    await page.addInitScript(() => localStorage.removeItem('adam_os_muted'));
+    await page.goto('/');
+    const box = page.locator('[data-sound-toast]');
+    await expect(box).toBeVisible({ timeout: 15_000 });
+    const height = () => page.evaluate(() => document.querySelector('[data-mascot="spider"]')!.getBoundingClientRect().top);
+    const top = (await page.locator('[data-ledge]').boundingBox())!.y;
+    // His head and body are above its edge.
+    await expect.poll(height, { timeout: 8_000 }).toBeLessThan(top - 30);
+    await box.getByRole('button').last().tap();
+    await expect(box).toHaveCount(0);
+    await expect.poll(height).toBeGreaterThan(top);
+    expect(errors).toEqual([]);
+  });
+
   test('the mascot is there when the screen gets its size late', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phones only: browser bars, in-app browsers, a turn while loading');
     await prepare(page);
@@ -353,11 +372,77 @@ test.describe('games', () => {
     });
     await expect(stage).toHaveAttribute('data-boss', 'dodge', { timeout: 20_000 });
     await expect(stage).toHaveAttribute('data-boss', 'bound', { timeout: 40_000 });
-    await expect(stage).toHaveAttribute('data-phase', 'won', { timeout: 150_000 });
-    await expect(stage.getByRole('status')).toContainText('Cable Kraken: unplugged!');
-    // It is remembered.
+    // The story goes straight on, and the win is remembered.
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('adam_os_threadline_story')!).beaten[0]), { timeout: 150_000 }).toBe('easy');
+    await expect(stage).toHaveAttribute('data-zone', '1', { timeout: 20_000 });
     await page.goto('/?open=threadline');
     await expect(page.getByText('(beaten: Easy)')).toBeVisible();
+    await expect(page.getByRole('button', { name: '2. Copper forest' })).toHaveAttribute('aria-pressed', 'true');
+    expect(errors).toEqual([]);
+  });
+
+  const story = (at: number) => ({ mode: 'story', skill: 'normal', at, open: 4, met: true, beaten: ['hard', 'normal', 'easy', 'easy', null] });
+  const BOSS = ['kraken', 'wasp', 'turbine', 'surge', 'bug'];
+
+  test('levels open one after the other and can be picked', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page, { storage: { adam_os_threadline_story: { ...story(0), open: 2, beaten: ['hard', 'normal', null] } } });
+    await page.goto('/?open=threadline');
+    const win = page.getByRole('dialog', { name: 'Threadline.exe' });
+    await expect(win.getByRole('button', { name: '4. Power supply' })).toBeDisabled();
+    await win.getByRole('button', { name: '3. Cooling' }).click();
+    await expect(win.locator('[data-phase]')).toHaveAttribute('data-zone', '2');
+    await expect(win.getByText('beat the Turbine')).toBeVisible();
+    await noSideScroll(page);
+    // The choice is still there next time.
+    await page.goto('/?open=threadline');
+    await expect(win.getByRole('button', { name: '3. Cooling' })).toHaveAttribute('aria-pressed', 'true');
+    expect(errors).toEqual([]);
+  });
+
+  BOSS.forEach((boss, level) =>
+    test(`the boss of level ${level + 1} turns up, and only its pictures are fetched`, async ({ page }) => {
+      const errors = watchErrors(page);
+      const fetched = new Set<string>();
+      page.on('response', (r) => {
+        const name = /bosses\/([a-z]+)-(?!webbing)/.exec(r.url());
+        if (name && r.ok()) fetched.add(name[1]);
+      });
+      await prepare(page, { lang: level % 2 ? 'ar' : 'en', storage: { adam_os_threadline_story: story(level) } });
+      await page.goto('/?open=threadline');
+      const stage = page.locator('[data-phase]');
+      await stage.getByRole('button', { name: level % 2 ? 'إلى الزعيم مباشرة' : 'Straight to the boss' }).click();
+      await page.keyboard.press('Space');
+      const canvas = stage.locator('canvas');
+      await expect.poll(() => canvas.evaluate((el: GameCanvas) => {
+        el.world!.hearts = 9;
+        return el.world!.boss?.kind;
+      }), { timeout: 15_000 }).toBe(boss);
+      await expect.poll(() => Array.from(fetched)).toEqual([boss]);
+      await noSideScroll(page);
+      expect(errors).toEqual([]);
+    })
+  );
+
+  test('catching the Bug ends the story and unlocks a skin', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page, { storage: { adam_os_threadline_story: story(4) } });
+    await page.goto('/?open=threadline');
+    const stage = page.locator('[data-phase]');
+    await stage.getByRole('button', { name: 'Straight to the boss' }).click();
+    await page.keyboard.press('Space');
+    // The bots play the whole fight (npm run test:games); this starts where it is won.
+    await expect.poll(() => stage.locator('canvas').evaluate((el: GameCanvas) => {
+      const w = el.world!;
+      w.hearts = 9;
+      if (w.boss && w.boss.state !== 'down') Object.assign(w.boss, { state: 'down', t: 0, round: 3 });
+      return w.boss?.state;
+    }), { timeout: 15_000 }).toBe('down');
+    await expect(stage).toHaveAttribute('data-phase', 'won', { timeout: 15_000 });
+    await expect(stage.getByText('Bug caught. The computer is safe.')).toBeVisible();
+    await page.goto('/?open=spider');
+    await page.locator('[data-skin="overclock"]').click();
+    await expect(page.locator('[data-skin="overclock"]')).toHaveAttribute('aria-pressed', 'true');
     expect(errors).toEqual([]);
   });
 
