@@ -1,8 +1,8 @@
 // One fixed step of the world.
 
-import { bossCatches, BOSSES, isOpen, newBoss, stepBoss } from './bosses';
+import { bossCatches, BOSSES, downTime, isOpen, newBoss, stepBoss } from './bosses';
 import { charge, collect, flair, hurt, OVER_TIME, overclock } from './powers';
-import { BODY, build, FLOOR, forget, legAt, PX_PER_M, STEP, VIEW, ZONE_M, type Input, type World } from './world';
+import { BODY, build, FLOOR, forget, legAt, PX_PER_M, SKILLS, STEP, VIEW, ZONE_M, type Input, type World } from './world';
 
 const G = 760;
 const MAX_V = 600;
@@ -74,10 +74,12 @@ function move(w: World) {
   if (w.rope) {
     // Pumping: a push along the swing, and the thread reels in.
     const speed = Math.hypot(w.vx, w.vy) || 1;
-    const push = w.vx > 0 ? (over ? 420 : 260) : 0;
+    // From a near standstill he kicks harder, so holding on always gets him going again.
+    const push = w.vx > 0 ? (over ? 420 : 260) + Math.max(0, 230 - speed) * 1.6 : 0;
     w.vx += (w.vx / speed) * push * STEP;
     w.vy += (w.vy / speed) * push * STEP;
-    w.rope.len = Math.max(70, w.rope.len - 40 * STEP);
+    // But never so short that a low piece of ceiling next to it would stop him.
+    w.rope.len = Math.max(70, 130 - w.rope.y, w.rope.len - 40 * STEP);
   }
   const v = Math.hypot(w.vx, w.vy);
   const top = over ? MAX_V + 170 : MAX_V;
@@ -223,6 +225,8 @@ function tale(w: World, input: Input) {
   const leg = legAt(w, w.x);
   if (w.gates[leg] > w.levelX && w.x > w.gates[leg]) {
     w.levelX = w.gates[leg];
+    // A new level is a fresh start.
+    w.hearts = Math.max(w.hearts, SKILLS[w.skill].hearts);
     w.events.push('level');
   }
   if (!w.boss && w.gates.length === leg + 1 && w.x > w.levelX + ZONE_M * PX_PER_M) {
@@ -232,15 +236,19 @@ function tale(w: World, input: Input) {
   if (!w.boss) return;
   stepBoss(w, w.boss, input, STEP);
   if (w.boss.state !== 'down') return;
-  if (w.boss.t - STEP <= 1.1 && w.boss.t > 1.1) {
-    // It leaves a heart and a shower of bits.
-    w.gifts.push({ x: w.x + 330, y: 150, kind: 'heart', taken: false });
-    for (let i = 0; i < 12; i++) w.bits.push({ x: w.x + 220 + i * 26, y: 170 - Math.sin((i / 11) * Math.PI) * 60, taken: false });
+  const last = w.boss.kind === BOSSES[BOSSES.length - 1];
+  const treat = last ? 2.2 : 1.1;
+  if (w.boss.t - STEP <= treat && w.boss.t > treat) {
+    // It leaves a heart and a shower of bits; the last one, a lap of honour.
+    if (last) w.emote = { kind: 4, age: 0 };
+    else w.gifts.push({ x: w.x + 330, y: 150, kind: 'heart', taken: false });
+    for (let i = 0; i < (last ? 30 : 12); i++) w.bits.push({ x: w.x + 220 + i * 26, y: 170 - Math.sin((i / 11) * Math.PI) * 60, taken: false });
   }
-  if (w.boss.t > 2.6) {
-    w.boss = null;
-    if (leg + 1 < BOSSES.length) w.gates.push(w.built);
-    else {
+  if (w.boss.t > downTime(w.boss)) {
+    if (!last) {
+      w.boss = null;
+      w.gates.push(w.built);
+    } else {
       w.won = true;
       w.events.push('won');
     }

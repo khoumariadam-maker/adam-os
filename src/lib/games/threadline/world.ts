@@ -94,7 +94,7 @@ export type GameEvent =
   | 'attach' | 'release' | 'perfect' | 'bit' | 'miss' | 'close' | 'bounce' | 'ring' | 'gift'
   | 'shoot' | 'wrap' | 'block' | 'emote'
   | 'hurt' | 'shield' | 'save' | 'smash' | 'charged' | 'overclock' | 'cooldown' | 'dead'
-  | 'boss' | 'warn' | 'strike' | 'open' | 'bossWrap' | 'bound' | 'pull' | 'slip' | 'round' | 'bossDown' | 'level' | 'won';
+  | 'boss' | 'warn' | 'gust' | 'strike' | 'open' | 'bossWrap' | 'bound' | 'pull' | 'slip' | 'round' | 'bossDown' | 'level' | 'won';
 
 export interface World {
   mode: Mode;

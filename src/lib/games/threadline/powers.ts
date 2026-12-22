@@ -33,8 +33,11 @@ export function hurt(w: World, by: NonNullable<World['dead']>): boolean {
   if (w.dead) return false;
   const fell = by === 'fall';
   if (!fell && (w.safe > 0 || w.over > 0)) return false;
+  // A beaten boss is beaten: nothing on the way out can take that back.
+  const done = w.boss?.state === 'down';
+  if (!fell && done) return false;
   w.combo = 0;
-  if (fell && w.over > 0) w.events.push('save');
+  if (fell && (w.over > 0 || done)) w.events.push('save');
   else if (w.shield) {
     w.shield = false;
     w.events.push('shield');

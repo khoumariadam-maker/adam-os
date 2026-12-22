@@ -1,30 +1,14 @@
 // The bosses. Each flies ahead of him while he keeps swinging: it attacks (always with a warning), then
 // drops its guard, and webs wrap it up. Once wrapped, he pulls it down on the beat: three times, three rounds.
 
-import { charge, flair, hurt } from './powers';
-import { BODY, SKILLS, VIEW, type Input, type World } from './world';
+import { announce, diveX, release, stepDive, stepJabs, stepSalvo, stepThrown, type Attack, type Jab, type Thrown } from './attacks';
+import { charge, flair } from './powers';
+import { SKILLS, type Input, type World } from './world';
 
-export type BossKind = 'kraken';
+export type BossKind = 'kraken' | 'wasp' | 'turbine' | 'surge' | 'bug';
 /** In the order of the journey. The story is as long as this list. */
-export const BOSSES: BossKind[] = ['kraken'];
+export const BOSSES: BossKind[] = ['kraken', 'wasp', 'turbine', 'surge', 'bug'];
 
-/** An arm that shoots out along one height. `t` runs from -warn through the strike. */
-export interface Jab {
-  y: number;
-  t: number;
-  hit: boolean;
-}
-/** Something thrown. A web can catch it. */
-export interface Thrown {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  spin: number;
-  wrapped: number;
-  gone: boolean;
-}
-type Attack = 'jab' | 'jabs' | 'throw';
 export interface Boss {
   kind: BossKind;
   /** enter → dodge ⇄ open → bound (pull!) → stun → dodge … → down */
@@ -37,10 +21,17 @@ export interface Boss {
   plan: Attack[];
   /** Seconds until the next attack of the plan. */
   wait: number;
-  /** Attack being wound up: seconds left before a throw. */
+  /** Attack being wound up, and seconds left before it lets go. */
+  next: Attack | null;
   windup: number;
+  salvo: null | { what: Attack; n: number; done: number; t: number; every: number; gap: number };
   jabs: Jab[];
   thrown: Thrown[];
+  dive: null | { y: number; t: number; hit: boolean };
+  /** Seconds it is still on its way back after a dive. */
+  away: number;
+  /** Seconds of wind left. */
+  wind: number;
   wrap: number;
   need: number;
   /** Seconds since a web last hit it. */
@@ -50,29 +41,42 @@ export interface Boss {
 }
 
 export const AHEAD = 235;
-export const JAB = { out: 0.14, stay: 0.32, back: 0.26, reach: 620 };
 export const OPEN_TIME = 5.5;
-export const PULLS = 3;
-const ROUNDS: Attack[][] = [
-  ['jab', 'jab', 'throw'],
-  ['throw', 'jab', 'jabs', 'jab'],
-  ['jabs', 'throw', 'jab', 'jabs', 'throw'],
-];
+export const ROUNDS = 3;
+
+interface Rules {
+  /** What it does in each round before it drops its guard. */
+  rounds: [Attack[], Attack[], Attack[]];
+  pulls: [number, number, number];
+  /** The beat: smaller is faster. */
+  tempo: number;
+  /** How many webs it takes, next to the first boss. */
+  tough: number;
+}
+const RULES: Record<BossKind, Rules> = {
+  kraken: { rounds: [['jab', 'jab', 'throw'], ['throw', 'jab', 'jabs', 'jab'], ['jabs', 'throw', 'jab', 'jabs', 'throw']], pulls: [3, 3, 3], tempo: 1, tough: 1 },
+  wasp: { rounds: [['throw', 'dive'], ['rain', 'dive', 'dive'], ['dive', 'rain', 'dive', 'throw', 'dive']], pulls: [3, 3, 3], tempo: 1, tough: 1 },
+  turbine: { rounds: [['gust', 'wall'], ['wall', 'gust', 'wall'], ['gust', 'wall', 'wall', 'gust']], pulls: [3, 3, 3], tempo: 1.05, tough: 1.15 },
+  surge: { rounds: [['bolts', 'sparks'], ['sparks', 'bolts', 'bolts'], ['bolts', 'sparks', 'bolts', 'bolts']], pulls: [3, 3, 4], tempo: 0.92, tough: 1 },
+  bug: { rounds: [['swarm', 'dive', 'jab'], ['bolts', 'swarm', 'dive', 'jabs'], ['dive', 'swarm', 'bolts', 'gust', 'dive']], pulls: [3, 3, 5], tempo: 0.95, tough: 1.3 },
+};
 
 export const newBoss = (w: World, kind: BossKind): Boss => ({
-  kind, state: 'enter', t: 0, x: w.x + 520, y: 120, round: 0, plan: [...ROUNDS[0]], wait: 0.6, windup: 0, jabs: [], thrown: [],
-  wrap: 0, need: SKILLS[w.skill].wrap, struck: 9, ring: { t: 0, pulls: 0, missed: 9 },
+  kind, state: 'enter', t: 0, x: w.x + 520, y: 120, round: 0, plan: [...RULES[kind].rounds[0]], wait: 0.6, next: null, windup: 0, salvo: null, jabs: [], thrown: [],
+  dive: null, away: 0, wind: 0, wrap: 0, need: Math.round(SKILLS[w.skill].wrap * RULES[kind].tough), struck: 9, ring: { t: 0, pulls: 0, missed: 9 },
 });
 
-/** How far out an arm is, 0 to 1. */
-export const jabOut = (j: Jab) =>
-  j.t < 0 ? 0 : j.t < JAB.out ? j.t / JAB.out : j.t < JAB.out + JAB.stay ? 1 : Math.max(0, 1 - (j.t - JAB.out - JAB.stay) / JAB.back);
+export const pullsNeeded = (b: Boss) => RULES[b.kind].pulls[Math.min(ROUNDS - 1, b.round)];
+/** Seconds the ring takes to close. In a long finish it gets faster with every pull. */
+export const beatTime = (w: World, b: Boss) => SKILLS[w.skill].ring * RULES[b.kind].tempo * (1 - 0.06 * Math.max(0, pullsNeeded(b) - 3) * Math.min(1, b.ring.pulls));
+/** Seconds it takes to go down. The last one is carried off, and that is worth watching. */
+export const downTime = (b: Boss) => (b.kind === 'bug' ? 5 : 2.6);
 /** How wrapped up it is, 0 to 1. */
 export const wrapped = (b: Boss) => Math.min(1, b.wrap / b.need);
 /** Everything it takes to win, for the bar: 1 at the start, 0 when it is beaten. */
 export const bossLife = (b: Boss) => {
-  const rounds = b.round + (b.state === 'stun' || b.state === 'down' ? 0 : wrapped(b) * 0.55 + (b.state === 'bound' ? (b.ring.pulls / PULLS) * 0.45 : 0));
-  return Math.max(0, 1 - rounds / ROUNDS.length);
+  const rounds = b.round + (b.state === 'stun' || b.state === 'down' ? 0 : wrapped(b) * 0.55 + (b.state === 'bound' ? (b.ring.pulls / pullsNeeded(b)) * 0.45 : 0));
+  return Math.max(0, 1 - rounds / ROUNDS);
 };
 /** Webs stick now. */
 export const isOpen = (w: World, b: Boss) => b.state === 'open' || (b.state === 'dodge' && w.over > 0);
@@ -82,35 +86,17 @@ function go(b: Boss, state: Boss['state']) {
   b.t = 0;
 }
 
-const lane = (y: number) => Math.max(95, Math.min(VIEW.h - 60, y));
-
-function attack(w: World, b: Boss, what: Attack) {
-  const warn = SKILLS[w.skill].warn;
-  if (what === 'throw') b.windup = warn;
-  else {
-    // Aimed at where he will be, so standing still in the air is never safe but a change of height is.
-    const y = lane(w.y + w.vy * 0.12);
-    b.jabs.push({ y, t: -warn, hit: false });
-    if (what === 'jabs') b.jabs.push({ y: lane(y > 200 ? y - 105 : y + 105), t: -warn - 0.3, hit: false });
-  }
-  w.events.push('warn');
-}
-
-function fling(w: World, b: Boss) {
-  const n = b.round + 2;
-  for (let i = 0; i < n; i++) {
-    // Lobbed to come down around him, spread out in time.
-    const time = 0.85 + i * 0.28;
-    const tx = w.x + w.vx * time * 0.7 + 30 + i * 26;
-    const ty = w.y - 10 + i * 18;
-    b.thrown.push({ x: b.x - 40, y: b.y - 10, vx: (tx - b.x + 40) / time, vy: (ty - b.y + 10) / time - 0.5 * 420 * time, spin: i * 2, wrapped: 0, gone: false });
-  }
-  w.events.push('strike');
+/** Drops whatever it was doing. */
+function calm(b: Boss) {
+  b.jabs = [];
+  b.salvo = b.dive = b.next = null;
+  b.windup = b.wind = b.away = 0;
 }
 
 /** The beat of the quick time event. A press near the end of the ring pulls; anything else slips. */
 function pull(w: World, b: Boss, input: Input, dt: number) {
-  const { ring, window } = SKILLS[w.skill];
+  const { window } = SKILLS[w.skill];
+  const ring = beatTime(w, b);
   const r = b.ring;
   r.missed += dt;
   r.t += dt;
@@ -127,15 +113,15 @@ function pull(w: World, b: Boss, input: Input, dt: number) {
       b.struck = 0;
       flair(w, 4, 0.05);
       w.events.push('pull');
-      if (r.pulls >= PULLS) {
+      if (r.pulls >= pullsNeeded(b)) {
         b.round++;
         b.wrap = 0;
-        b.jabs = [];
+        calm(b);
         // He lets go and flies on.
         w.vx = 280;
         w.vy = -260;
         w.safe = Math.max(w.safe, 1.2);
-        const down = b.round >= ROUNDS.length;
+        const down = b.round >= ROUNDS;
         go(b, down ? 'down' : 'stun');
         w.events.push(down ? 'bossDown' : 'round');
       }
@@ -147,6 +133,10 @@ function pull(w: World, b: Boss, input: Input, dt: number) {
 export function bossCatches(w: World, b: Boss, x: number, y: number): boolean {
   for (const p of b.thrown)
     if (!p.gone && !p.wrapped && Math.hypot(p.x - x, p.y - y) < 24) {
+      if (--p.hp > 0) {
+        w.events.push('block');
+        return true;
+      }
       p.wrapped = 0.001;
       w.style += 2;
       charge(w, 0.04);
@@ -165,7 +155,7 @@ export function bossCatches(w: World, b: Boss, x: number, y: number): boolean {
   if (b.wrap >= b.need) {
     go(b, 'bound');
     b.ring = { t: -0.7, pulls: 0, missed: 9 };
-    b.jabs = [];
+    calm(b);
     b.thrown = b.thrown.filter((p) => p.wrapped);
     w.rope = null;
     w.events.push('bound');
@@ -173,33 +163,68 @@ export function bossCatches(w: World, b: Boss, x: number, y: number): boolean {
   return true;
 }
 
+/** Where each one likes to be, from him, and how it moves about there. */
+function home(w: World, b: Boss): [number, number] {
+  const t = w.time;
+  if (b.state === 'bound') return [AHEAD - (100 / pullsNeeded(b)) * b.ring.pulls, 150];
+  // Up high while it rains.
+  if (b.next === 'rain' || b.salvo?.what === 'rain') return [165, 62];
+  const slow = b.state === 'open' ? 0.4 : 1;
+  switch (b.kind) {
+    case 'wasp': return [AHEAD + Math.sin(t * 1.7) * 18 * slow, 126 + Math.sin(t * 2.6) * 34 * slow];
+    case 'turbine': return [AHEAD, 146 + Math.sin(t * 0.9) * 22];
+    // Jumps from place to place.
+    case 'surge': return [AHEAD + (Math.floor(t / 0.9) % 2 ? 12 : -10) * slow, 146 + [-46, 20, -14, 44][Math.floor(t / 0.9) % 4] * slow];
+    case 'bug': return [AHEAD + Math.sin(t * 0.8) * 10, 142 + Math.sin(t * 1.5) * 26 * slow];
+    default: return [AHEAD, 128 + Math.sin(t * 1.3) * 34];
+  }
+}
+
+function fly(w: World, b: Boss, dt: number) {
+  if (b.state === 'down') {
+    if (b.kind === 'bug') {
+      // Wrapped up for good, it is dragged along behind him on a thread.
+      const k = Math.min(1, dt * (b.t < 1.4 ? 1.2 : 4.5));
+      b.x += w.vx * dt + (w.x - (b.t < 1.4 ? -150 : 84) - b.x) * k;
+      b.y += ((b.t < 1.4 ? 150 : Math.min(250, w.y + 46)) - b.y) * k;
+    } else {
+      b.x += w.vx * 0.72 * dt;
+      b.y += (170 - b.y) * Math.min(1, dt * 1.5);
+    }
+    return;
+  }
+  const at = b.dive && diveX(b.dive.t);
+  if (b.dive && typeof at === 'number') {
+    b.x = w.x + at;
+    b.y += (b.dive.y - b.y) * Math.min(1, dt * 14);
+    return;
+  }
+  let [dx, ty] = home(w, b);
+  // Draws back before it charges.
+  if (b.dive) [dx, ty] = [AHEAD + 40, b.dive.y];
+  b.away = Math.max(0, b.away - dt);
+  b.x += (w.x + dx - b.x) * Math.min(1, dt * (b.state === 'enter' ? 3.2 : b.away ? 4.5 : 9));
+  b.y += (ty - b.y) * Math.min(1, dt * (b.kind === 'surge' ? 9 : b.dive ? 7 : 4));
+}
+
 export function stepBoss(w: World, b: Boss, input: Input, dt: number) {
   b.t += dt;
   b.struck += dt;
-  // It keeps ahead of him, bobbing.
-  if (b.state !== 'down') {
-    const ty = b.state === 'bound' ? 150 : 128 + Math.sin(w.time * 1.3) * 34;
-    const tx = w.x + AHEAD + (b.state === 'bound' ? -34 * b.ring.pulls : 0);
-    b.x += (tx - b.x) * Math.min(1, dt * (b.state === 'enter' ? 3.2 : 9));
-    b.y += (ty - b.y) * Math.min(1, dt * 4);
-  } else {
-    b.x += w.vx * 0.72 * dt;
-    b.y += (170 - b.y) * Math.min(1, dt * 1.5);
-  }
+  fly(w, b, dt);
 
   if (b.state === 'enter' && b.t > 1.7) go(b, 'dodge');
   else if (b.state === 'dodge') {
     if (b.windup > 0) {
       b.windup -= dt;
-      if (b.windup <= 0) fling(w, b);
-    } else if (!b.jabs.length) {
+      if (b.windup <= 0) release(w, b);
+    } else if (!b.jabs.length && !b.salvo && !b.dive && !b.away) {
       b.wait -= dt;
       if (b.wait <= 0) {
         const next = b.plan.shift();
         if (next) {
-          attack(w, b, next);
+          announce(w, b, next);
           b.wait = SKILLS[w.skill].rest;
-        } else {
+        } else if (!b.thrown.some((p) => p.rides && !p.wrapped && p.x > w.x)) {
           go(b, 'open');
           w.events.push('open');
         }
@@ -207,36 +232,22 @@ export function stepBoss(w: World, b: Boss, input: Input, dt: number) {
     }
   } else if (b.state === 'open' && b.t > OPEN_TIME) {
     // Not wrapped in time: it shakes itself awake, but keeps the webs it already has.
-    b.plan = ROUNDS[b.round].slice(-2);
+    b.plan = RULES[b.kind].rounds[b.round].slice(-2);
     b.wait = 0.5;
     go(b, 'dodge');
   } else if (b.state === 'bound') pull(w, b, input, dt);
   else if (b.state === 'stun' && b.t > 1.5) {
-    b.plan = [...ROUNDS[b.round]];
+    b.plan = [...RULES[b.kind].rounds[b.round]];
     b.wait = 0.5;
     go(b, 'dodge');
   }
 
-  for (const j of b.jabs) {
-    const before = j.t;
-    j.t += dt;
-    if (before < 0 && j.t >= 0) w.events.push('strike');
-    const out = jabOut(j);
-    if (!j.hit && out > 0.45 && Math.abs(j.y - w.y) < BODY + 8) j.hit = hurt(w, 'boss');
+  if (b.wind > 0) {
+    b.wind -= dt;
+    if (w.vx > 130 && !w.over) w.vx -= 230 * dt;
   }
-  b.jabs = b.jabs.filter((j) => j.t < JAB.out + JAB.stay + JAB.back);
-
-  for (const p of b.thrown) {
-    p.vy += (p.wrapped ? 700 : 420) * dt;
-    p.x += (p.wrapped ? p.vx * 0.3 : p.vx) * dt;
-    p.y += p.vy * dt;
-    p.spin += dt * 9;
-    if (p.wrapped) p.wrapped += dt;
-    else if (Math.hypot(p.x - w.x, p.y - w.y) < BODY + 9) {
-      hurt(w, 'boss');
-      p.gone = true;
-    }
-    if (p.y > VIEW.h + 30) p.gone = true;
-  }
-  b.thrown = b.thrown.filter((p) => !p.gone);
+  stepSalvo(w, b, dt);
+  stepDive(w, b, dt);
+  stepJabs(w, b, dt);
+  stepThrown(w, b, dt);
 }
