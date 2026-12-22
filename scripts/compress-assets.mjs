@@ -28,7 +28,7 @@ async function processIcons() {
 async function processMascot() {
   console.log('--- Crushing Mascot Frames to 256x256 PNG-8 ---');
   if (!fs.existsSync(MASCOT_DIR)) return;
-  const files = fs.readdirSync(MASCOT_DIR).filter(f => f.endsWith('.png')); // v2/ animation strips live in a subfolder and are skipped
+  const files = fs.readdirSync(MASCOT_DIR).filter(f => f.endsWith('.png') && !['idle-01.png', 'face.png'].includes(f)); // drawn by scripts/mascot/build.py, like v3/
 
   for (const file of files) {
     const filePath = path.join(MASCOT_DIR, file);
