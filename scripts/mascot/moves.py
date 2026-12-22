@@ -15,7 +15,7 @@ import overclock
 import stunts
 from body import Pose
 from bookends import CROUCH, READY, SMILE, TADA, bare, get_up, puffs, sit_down, staged, swish
-from flight import FLIGHT, GRIP
+from flight import FLIGHT, GRIP, WIDE
 from props import ART, arc, at_hand, behind, bench, bits, board, bubble, dust, glow, held_heart, iron, laptop, rising, shades, sign, tears
 from timing import EASE, P, S, TAU, add, cos, follow, sin, tween
 
@@ -682,7 +682,7 @@ ANIMS: Dict[str, Tuple[Callable[[], List[Pose]], int, bool]] = {
 }
 
 # Scenes that need more room than the usual 96x96 frame (always centred on him, extra height goes on top).
-SIZES: Dict[str, Tuple[int, int]] = {"rope": (128, 112), "kick": (128, 96), "basketball": (136, 128), "cat": (112, 112), "drone": (128, 128), "power-up": (128, 112), "hammock": (160, 112), "overclock": (128, 144)}
+SIZES: Dict[str, Tuple[int, int]] = {**WIDE, "kick": (128, 96), "basketball": (136, 128), "cat": (112, 112), "drone": (128, 128), "power-up": (128, 112), "hammock": (160, 112), "overclock": (128, 144)}
 
 # Moves with a beginning and an end: (first, last + 1) of the frames in the middle that repeat.
 LOOPS: Dict[str, Tuple[int, int]] = {"dance": scenes.DANCE_LOOP, "basketball": scenes.BALL_LOOP, "cat": scenes.CAT_LOOP, "drone": stunts.DRONE_LOOP, "power-up": stunts.POWER_LOOP, "hammock": stunts.HAMMOCK_LOOP, "overclock": overclock.LOOP,

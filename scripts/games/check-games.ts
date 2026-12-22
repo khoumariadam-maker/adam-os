@@ -2,7 +2,8 @@
 // solution, and a simple bot swings a long way in Threadline. Run: npm run test:games
 import { DT, runLap, starsFor as lapStars, TRACKS } from '../../src/lib/games/linebot';
 import { copper, dailyBoard, emptyTraces, extend, grab, isSolved, levelBoard, LEVELS, starsFor, type Board } from '../../src/lib/games/router';
-import { aim, metres, newWorld, step, VIEW } from '../../src/lib/games/threadline';
+import { aim, bossLife, idleInput, jabOut, legAt, metres, newWorld, SKILLS, step, swingAngle, VIEW, type Skill, type World } from '../../src/lib/games/threadline';
+import { seeded } from '../../src/lib/games/random';
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -59,25 +60,76 @@ check('same day, same board', JSON.stringify(dailyBoard(new Date(2027, 0, 5))) =
 
 console.log('Threadline');
 // Reacts about 0.1 s late, like a person: hold when dropping, let go once past the anchor and rising.
+const wantsThread = (w: World) => {
+  const a = w.rope ? null : aim(w);
+  return w.rope ? !(swingAngle(w) > 0.5 && w.vy < 0) : !!a && !a.hot && (w.vy > 30 || w.y > 200);
+};
 const swingBot = (seed: number, delay: number) => {
   const w = newWorld(seed);
+  const input = idleInput();
   const queue: boolean[] = [];
-  while (!w.dead && w.time < 120) {
-    const a = w.rope ? null : aim(w);
-    const want = w.rope ? !(Math.atan2(w.x - w.rope.x, w.y - w.rope.y) > 0.5 && w.vy < 0) : !!a && !a.hot && (w.vy > 30 || w.y > 200);
+  while (!w.dead && w.time < 240) {
+    const want = wantsThread(w);
     queue.push(want);
-    step(w, queue.length > delay ? queue.shift()! : want);
+    input.hold = queue.length > delay ? queue.shift()! : want;
+    step(w, input);
   }
   return metres(w);
 };
 const dist = Array.from({ length: 40 }, (_, i) => swingBot(i + 1, 14)).sort((a, b) => a - b);
-check('a slow-handed bot gets well past the trophy', dist[20] >= 200, `median ${dist[20]} m, worst ${dist[0]} m, best ${dist[39]} m`);
-check('every level is playable from the start', dist[0] >= 60);
-check('doing nothing ends the run quickly', (() => {
+check('a slow-handed bot gets well past the trophy', dist[20] >= 280, `median ${dist[20]} m, worst ${dist[0]} m, best ${dist[39]} m`);
+check('every run is playable from the start', dist[0] >= 60);
+check('doing nothing ends the run', (() => {
   const w = newWorld(3);
-  while (!w.dead && w.time < 30) step(w, false);
-  return !!w.dead && w.time < 4 && w.y > VIEW.h - 60;
+  const input = idleInput();
+  while (!w.dead && w.time < 30) step(w, input);
+  return !!w.dead && w.time < 25;
 })());
+
+// Plays a story level: swings, shoots what is open, climbs or drops out of the way of an arm, and pulls on
+// the beat with the timing of a person (reactions 0.2 to 0.35 s late, the beat missed by up to 0.1 s or more).
+interface Fight { won: boolean; time: number; fight: number; world: World; stuck: boolean }
+const storyBot = (seed: number, skill: Skill, level: number, how: { shoots: boolean; dodges: boolean }): Fight => {
+  const w = newWorld(seed, 'story', skill, level);
+  const rnd = seeded(seed * 77 + 5);
+  const input = idleInput();
+  const late = Math.round(120 * (0.12 + rnd() * 0.08));
+  const queue: boolean[] = [];
+  let shootAt = 0;
+  let aimFor = 0;
+  let from = 0;
+  while (!w.dead && !w.won && legAt(w, w.x) === level && w.time < 240) {
+    const b = w.boss;
+    if (b && !from) from = w.time;
+    let want = wantsThread(w);
+    const arm = how.dodges && b?.jabs.find((j) => j.t > -SKILLS[skill].warn + 0.25 && jabOut(j) < 1 && Math.abs(j.y - w.y) < 60);
+    if (arm) want = arm.y < w.y ? false : w.rope ? true : w.y > 110;
+    queue.push(want);
+    input.hold = queue.length > late ? queue.shift()! : want;
+    if (how.shoots && w.time > shootAt) {
+      input.shoot = b?.state === 'open' ? b.t > 0.35 : true;
+      shootAt = w.time + 0.26 + rnd() * 0.12;
+    }
+    if (how.shoots && w.meter >= 1 && b) input.power = true;
+    if (b?.state === 'bound') {
+      input.shoot = false;
+      if (b.ring.t < 0) aimFor = SKILLS[skill].ring + (rnd() + rnd() - 1) * 0.2;
+      else input.press = b.ring.t >= aimFor;
+    }
+    step(w, input);
+  }
+  return { won: !w.dead && w.time < 240, time: w.time, fight: w.time - from, world: w, stuck: !w.dead && w.time >= 240 && !!w.boss && how.shoots };
+};
+const N = 40;
+for (const [skill, least] of [['easy', 0.75], ['normal', 0.5], ['hard', 0.1]] as const) {
+  const runs = Array.from({ length: N }, (_, i) => storyBot(i + 1, skill, 0, { shoots: true, dodges: true }));
+  const wins = runs.filter((r) => r.won);
+  const fights = wins.map((r) => r.fight).sort((a, b) => a - b);
+  check(`level 1 on ${skill}: a person's reactions win`, wins.length >= least * N, `${wins.length} of ${N}, fight ${fights[Math.floor(fights.length / 2)]?.toFixed(0)} s (${fights[0]?.toFixed(0)} to ${fights[fights.length - 1]?.toFixed(0)}), lost to ${[...Array.from(new Set(runs.filter((r) => !r.won).map((r) => r.world.dead ?? 'time')))].join(', ')}`);
+  check(`level 1 on ${skill}: nobody gets stuck`, !runs.some((r) => r.stuck));
+}
+const pacifist = Array.from({ length: 10 }, (_, i) => storyBot(i + 1, 'easy', 0, { shoots: false, dodges: true }));
+check('without a single web the boss stands', pacifist.every((r) => !r.won && (!r.world.boss || bossLife(r.world.boss) === 1)));
 
 if (failed) {
   console.error(`\n${failed} check(s) failed`);

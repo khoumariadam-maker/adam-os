@@ -34,6 +34,7 @@ sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image
 
+import flight
 import moves
 import outfits
 import px
@@ -97,6 +98,18 @@ def frames_of(job):
     return [draw(p, outfits.OUTFITS[outfit]) for p in moves.ANIMS[name][0]()]
 
 
+def gold_of(job):
+    """What changes on him while he is overclocked, as a layer to lay over the plain strip."""
+    name, outfit = job
+    px.canvas(*moves.SIZES.get(name, (px.SIZE, px.SIZE)))
+    wear = outfits.OUTFITS[outfit]
+    out = []
+    for p, q in zip(moves.ANIMS[name][0](), flight.golden(name)):
+        plain, gold = draw(p, wear), draw(q, wear)
+        out.append(np.where(plain != gold, gold, px.CLEAR).astype(np.int16))
+    return out
+
+
 def meta(name: str) -> dict:
     """What the player needs to know about a strip (mirrored in src/components/mascot/anims.ts)."""
     fn, fps, loop = moves.ANIMS[name]
@@ -130,7 +143,10 @@ def main() -> None:
     with ProcessPoolExecutor() as pool:
         rows = list(pool.map(frames_of, jobs))
     total = 0
-    for (name, outfit), frames in zip(jobs, rows):
+    gold = [(n, o) for n, o in jobs if n in flight.GOLDEN]
+    with ProcessPoolExecutor() as pool:
+        layers = list(pool.map(gold_of, gold))
+    for (name, outfit), frames in zip(jobs + [(f"gold-{n}", o) for n, o in gold], rows + layers):
         if not args.dry:
             os.makedirs(os.path.join(OUT, outfit), exist_ok=True)
             total += save(np.concatenate(frames, axis=1), os.path.join(OUT, outfit, f"{name}.png"))
