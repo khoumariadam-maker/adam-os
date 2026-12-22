@@ -56,6 +56,7 @@ export type AnimName =
   | 'cat'
   | 'drone'
   | 'power-up'
+  | 'overclock'
   | 'hammock';
 
 export interface AnimMeta {
@@ -75,7 +76,7 @@ export const ANIM_NAMES: AnimName[] = [
   'love', 'dizzy', 'surprised', 'annoyed', 'dangle', 'fall', 'land', 'celebrate', 'loading',
   'run', 'climb', 'sit', 'stretch', 'yawn', 'scratch', 'shoot-web', 'thumbs-up', 'laugh', 'shrug', 'kick', 'sneeze',
   'backflip', 'spin', 'hang', 'cool', 'cry', 'facepalm', 'flex', 'solder', 'tea', 'juggle', 'robot', 'meditate', 'skate', 'swing', 'tumble', 'talk',
-  'basketball', 'cat', 'drone', 'power-up', 'hammock',
+  'basketball', 'cat', 'drone', 'power-up', 'hammock', 'overclock',
 ];
 
 // What he needs to move about; loaded first. The emotes follow once the page has settled.
@@ -84,7 +85,7 @@ export const CORE_ANIMS: AnimName[] = [
 ];
 
 // Long scenes: fetched the first time somebody asks for one.
-export const ON_DEMAND: ReadonlySet<AnimName> = new Set<AnimName>(['basketball', 'cat', 'drone', 'power-up', 'hammock']);
+export const ON_DEMAND: ReadonlySet<AnimName> = new Set<AnimName>(['basketball', 'cat', 'drone', 'power-up', 'hammock', 'overclock']);
 
 // Mirrors public/mascot/v3/anims.json; the component loads that file and falls back to this copy.
 export const DEFAULT_ANIMS: Record<AnimName, AnimMeta> = {
@@ -139,6 +140,7 @@ export const DEFAULT_ANIMS: Record<AnimName, AnimMeta> = {
   cat: { frames: 86, fps: 12, loop: true, w: 112, h: 112, from: 30, to: 54 },
   drone: { frames: 78, fps: 14, loop: true, w: 128, h: 128, from: 20, to: 52 },
   'power-up': { frames: 78, fps: 15, loop: true, w: 128, h: 112, from: 10, to: 34 },
+  overclock: { frames: 78, fps: 14, loop: true, w: 128, h: 144, from: 42, to: 62 },
   hammock: { frames: 62, fps: 12, loop: true, w: 160, h: 112, from: 26, to: 50 },
 };
 

@@ -11,6 +11,7 @@ from typing import Callable, Dict, List, Tuple
 
 import px
 import scenes
+import overclock
 import stunts
 from body import Pose
 from bookends import CROUCH, READY, SMILE, TADA, bare, get_up, puffs, sit_down, staged, swish
@@ -676,15 +677,15 @@ ANIMS: Dict[str, Tuple[Callable[[], List[Pose]], int, bool]] = {
     "backflip": (backflip, 20, False), "spin": (spin, 14, True), "hang": (hang, 8, True), "cool": (cool, 14, False), "cry": (cry, 12, True), "facepalm": (facepalm, 12, False), "flex": (flex, 14, True),
     "solder": (solder, 12, True), "tea": (tea, 10, True), "juggle": (juggle, 18, True), "robot": (robot, 12, True), "meditate": (meditate, 10, True), "skate": (skate, 14, True),
     "basketball": (scenes.basketball, 15, True), "cat": (scenes.cat, 12, True),
-    "drone": (stunts.pilot, 14, True), "power-up": (stunts.power_up, 15, True), "hammock": (stunts.nap_in_web, 12, True),
+    "drone": (stunts.pilot, 14, True), "power-up": (stunts.power_up, 15, True), "hammock": (stunts.nap_in_web, 12, True), "overclock": (overclock.overclock, 14, True),
     **FLIGHT,  # only used by Threadline.exe
 }
 
 # Scenes that need more room than the usual 96x96 frame (always centred on him, extra height goes on top).
-SIZES: Dict[str, Tuple[int, int]] = {"rope": (128, 112), "kick": (128, 96), "basketball": (136, 128), "cat": (112, 112), "drone": (128, 128), "power-up": (128, 112), "hammock": (160, 112)}
+SIZES: Dict[str, Tuple[int, int]] = {"rope": (128, 112), "kick": (128, 96), "basketball": (136, 128), "cat": (112, 112), "drone": (128, 128), "power-up": (128, 112), "hammock": (160, 112), "overclock": (128, 144)}
 
 # Moves with a beginning and an end: (first, last + 1) of the frames in the middle that repeat.
-LOOPS: Dict[str, Tuple[int, int]] = {"dance": scenes.DANCE_LOOP, "basketball": scenes.BALL_LOOP, "cat": scenes.CAT_LOOP, "drone": stunts.DRONE_LOOP, "power-up": stunts.POWER_LOOP, "hammock": stunts.HAMMOCK_LOOP,
+LOOPS: Dict[str, Tuple[int, int]] = {"dance": scenes.DANCE_LOOP, "basketball": scenes.BALL_LOOP, "cat": scenes.CAT_LOOP, "drone": stunts.DRONE_LOOP, "power-up": stunts.POWER_LOOP, "hammock": stunts.HAMMOCK_LOOP, "overclock": overclock.LOOP,
     "wave": (5, 17), "robot": (6, 30), "celebrate": (5, 17), "love": (7, 23), "dizzy": (6, 18), "annoyed": (5, 17), "laugh": (7, 15), "cry": (8, 20), "flex": (6, 22), "scratch": (4, 12),
     "spin": (5, 13), "typing": (11, 27), "sleep": (16, 40), "sit": (8, 32), "solder": (9, 25), "tea": (8, 40), "juggle": (15, 33), "meditate": (17, 41),
 }

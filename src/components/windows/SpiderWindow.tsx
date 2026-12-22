@@ -34,6 +34,7 @@ const EMOTES: Array<{ id: string; en: string; ar: string; items: Emote[] }> = [
   {
     id: 'scenes', en: 'Little scenes', ar: 'مشاهد قصيرة',
     items: [
+      { anim: 'overclock', still: 47, en: 'Overclock', ar: 'كسر السرعة' },
       { anim: 'basketball', still: 45, aside: 6, en: 'Basketball', ar: 'كرة السلة' },
       { anim: 'cat', still: 36, aside: 12, en: 'The cat', ar: 'القطة' },
       { anim: 'drone', still: 8, aside: 14, en: 'Drone pilot', ar: 'طيّار الدرون' },

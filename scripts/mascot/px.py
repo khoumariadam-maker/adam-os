@@ -24,6 +24,7 @@ PALETTE: Dict[str, str] = {
     "white": "ffffff", "red": "ff3a66", "pink": "ff8fb1", "yellow": "ffe55c", "lav": "c3c6ed", "cobalt": "212cf4",
     "slate": "5c6080", "steel": "9aa0bb", "green": "2faa6c", "amber": "e08a2c", "wood": "a5683a", "cyan": "8fd8ff",
     "amberLight": "ffb765", "amberDark": "a3541f", "cream": "fff3dc", "rose": "d9727f",
+    "volt": "fff6b8", "voltDark": "d8a32a", "voltDeep": "8a5a12",  # overclocked hair; its middle tone is "yellow"
 }
 NAMES = list(PALETTE)
 ID = {n: i for i, n in enumerate(NAMES)}

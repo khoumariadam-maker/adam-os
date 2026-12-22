@@ -6,6 +6,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+import crest
 import px
 from px import CX, GROUND, ID, Layer, Pt, paint, put, stamp
 
@@ -27,6 +28,10 @@ class Pose:
     yaw: float = 0.0  # face turned, px (front view)
     pitch: float = 0.0  # face down (+) / up (-), px
     hair: Tuple[float, float] = (0.0, 0.0)  # curls lag behind the head
+    crest: float = 0.0  # overclocked: how far his hair has risen (1 = full, more = overshoot)
+    flow: float = 0.0  # where the flame in it is, in turns
+    wind: Tuple[float, float] = (0.0, 0.0)  # the locks stream this way
+    wick: Tuple[float, float] = (0.0, 0.0)  # one gold curl standing up: how far it bends, how high it is
     hem: Tuple[float, float] = (0.0, 0.0)  # the jacket's hem lags behind the chest
     sq: float = 0.0  # squash (+) or stretch (-) of the head, px; it gets wider as it gets shorter
     eyes: str = "open"
@@ -249,6 +254,7 @@ EYES: Dict[str, List[str]] = {  # screen-left eye, 10x10; W white, v shade
     "x": ["..........", ".WW...WW..", ".WWW.WWW..", "..WWWWW...", "...WWW....", "..WWWWW...", ".WWW.WWW..", ".WW...WW..", "..........", ".........."],
     "heart": ["..........", ".RRR.RRR..", "RPRRRRRRR.", "RPRRRRRRR.", "RRRRRRRRR.", ".RRRRRRR..", "..RRRRR...", "...RRR....", "....R.....", ".........."],
     "star": ["....Y.....", "....Y.....", "...YYY....", "YYYYYYYYY.", ".YYYYYYY..", "..YYYYY...", ".YYYYYYY..", ".YY...YY..", ".Y.....Y..", ".........."],
+    "power": ["....WW....", ".WW.WW.WW.", "WW..WW..WW", "WW..WW..WW", "W...WW...W", "W........W", "WW......WW", ".WW....WW.", "..WWWWWW..", "...WWWW..."],
     "spiral": [".WWWWWWW..", "W.......W.", "W.WWWWW.W.", "W.W...W.W.", "W.W.W.W.W.", "W.W.WWW.W.", "W.W.....W.", "W..WWWWW..", ".W........", "..WWWWWW.."],
 }
 _E = {"W": "eye", "v": "eyeShade", "R": "red", "P": "pink", "Y": "yellow"}
@@ -261,6 +267,7 @@ MOUTHS: Dict[str, List[str]] = {  # the opening in the mask: moustache, lips, go
     "laugh": [".ssssss.", "ss####ss", "kttttttk", "kmmmmmmk", "skmrrmks", ".skkkks.", "..####.."],
     "o": [".ssssss.", "ss####ss", "sskkkkss", "sskmmkss", ".skkkks.", "..####.."],
     "yawn": [".ssssss.", "ss####ss", "skkkkkks", "skmmmmks", "skmrrmks", ".skkkks.", "..####.."],
+    "scream": ["..ssssss..", ".ss####ss.", "skkkkkkkks", "kttttttttk", "kmmmmmmmmk", "kmmmrrmmmk", "skmrrrrmks", ".skkkkkks.", "..s####s.."],
     "frown": [".ssssss.", "ss####ss", "sskkkkss", "skssssks", ".s####s.", "..####.."],
     "flat": [".ssssss.", "ss####ss", "skkkkkks", ".s####s.", "..####.."],
     "wobble": [".ssssss.", "ss####ss", "sksskssk", "kskksksk", ".s####s.", "..####.."],
@@ -290,10 +297,15 @@ CURLS_BACK = CURLS_FRONT[:9] + [
 ]
 
 
-def _hair(layer: Layer, c: Pt, curls, lag: Pt) -> None:
+def _hair(layer: Layer, c: Pt, curls, lag: Pt, p: Pose) -> None:
+    if p.crest > 0.02:
+        crest.crest(layer, c, p.view, p.crest, p.flow, lag, p.wind)
     for x, y, r in curls:
         k = min(1.0, max(0.0, (2 - y) / 17))  # the higher the curl, the more it lags
         cx, cy = round((c[0] + x + lag[0] * k) * 2) / 2, round((c[1] + y + lag[1] * k) * 2) / 2
+        if crest.gold(y, p.crest):
+            crest.golden_curl(layer, cx, cy, r)
+            continue
         blob = px.ellipse(cx, cy, r, r)
         ring = px.grow(blob) & ~blob
         layer[ring & (layer != px.CLEAR)] = ID["ink"]
@@ -303,6 +315,7 @@ def _hair(layer: Layer, c: Pt, curls, lag: Pt) -> None:
         arc = blob & (d > r - 1.9) & (d <= r - 0.6)
         paint(layer, arc & (px.YY < cy + 1) & (px.XX < cx + r * 0.7), "hairMid")
         paint(layer, arc & (px.YY < cy - 0.2) & (px.XX < cx + 1), "hairLight")
+    crest.wick(layer, (c[0] + lag[0], c[1] + lag[1]), *p.wick)
 
 
 def _web(layer: Layer, m: np.ndarray, nose: Pt) -> None:
@@ -328,7 +341,7 @@ def head(p: Pose, c: Pt, accessory: Optional[Callable] = None) -> Layer:
     skull = px.ellipse(c[0], c[1] + p.sq * 0.4, 14.0 + p.sq * 0.6, 12.4 - p.sq * 0.6) | px.ellipse(c[0], c[1] + 3.5, 11.0 + p.sq * 0.5, 9.6)
     if p.view == "back":
         paint(layer, skull, "mask")
-        _hair(layer, c, CURLS_BACK, lag)
+        _hair(layer, c, CURLS_BACK, lag, p)
         if accessory:
             accessory(layer, c, p)
         return layer
@@ -344,7 +357,7 @@ def head(p: Pose, c: Pt, accessory: Optional[Callable] = None) -> Layer:
         a = px.art(EYES[shape], _E)
         if not is_left and shape not in ("spiral",):
             a = a[:, ::-1]
-        sock = px.art(EYES["wide" if shape in ("wide", "star") else "open"], _E)
+        sock = px.art(EYES["wide" if shape in ("wide", "star", "power") else "open"], _E)
         sock = sock if is_left else sock[:, ::-1]
         x = fx - 12 if is_left else fx + 2
         far = (side and not is_left) or p.yaw >= 2 and not is_left or p.yaw <= -2 and is_left
@@ -373,7 +386,7 @@ def head(p: Pose, c: Pt, accessory: Optional[Callable] = None) -> Layer:
         ring = px.grow(on) & ~on & (layer != px.CLEAR)
         layer[ring] = ID["ink"]
         layer[on] = m[on]
-    _hair(layer, c, CURLS_SIDE if side else CURLS_FRONT, lag)
+    _hair(layer, c, CURLS_SIDE if side else CURLS_FRONT, lag, p)
     for f in p.face:
         f(layer, fx, fy)
     if accessory:

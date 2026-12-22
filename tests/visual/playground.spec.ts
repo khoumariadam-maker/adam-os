@@ -37,7 +37,7 @@ test.describe('Spider.exe', () => {
     await prepare(page);
     await page.goto('/?open=spider&item=emotes');
     const onStage = page.getByRole('dialog', { name: 'Spider.exe' }).locator('[data-anim]').first();
-    for (const emote of ['drone', 'power-up', 'hammock', 'wave']) {
+    for (const emote of ['drone', 'power-up', 'hammock', 'overclock', 'wave']) {
       await page.locator(`[data-emote="${emote}"]`).click();
       await expect(onStage).toHaveAttribute('data-anim', emote);
       // Start, middle and end are three runs in a row, and the last one stops.
