@@ -3,6 +3,7 @@
 // The pixels are never decoded or touched, which keeps them exact and makes a change instant.
 
 import { asset } from '@/lib/asset';
+import type { FlightAnim } from '@/components/threadline/actor';
 import type { AnimName } from './anims';
 import { DEFAULT_SKIN, PART_RGB, skinById, type Part, type Skin } from './skins';
 
@@ -79,12 +80,15 @@ export function recolourPng(src: ArrayBuffer, map: (rgb: string) => string): Uin
   throw new Error('not a palette PNG');
 }
 
-export const stripPath = (skin: Skin, anim: AnimName) => asset(`/mascot/v3/${skin.outfit ? `${skin.outfit}/` : ''}${anim}.png`);
+/** A strip by name: one of the mascot's moves, or one only a game uses. */
+type StripName = AnimName | FlightAnim;
+
+export const stripPath = (skin: Skin, anim: StripName) => asset(`/mascot/v3/${skin.outfit ? `${skin.outfit}/` : ''}${anim}.png`);
 
 const cache: Record<string, Promise<string>> = {};
 
 /** URL of one animation strip in a skin; a plain file for the original look, else a recoloured blob. */
-export function skinStrip(skinId: string, anim: AnimName): Promise<string> {
+export function skinStrip(skinId: string, anim: StripName): Promise<string> {
   const skin = skinById(skinId);
   const key = `${skin.id}/${anim}`;
   cache[key] ??= (async () => {

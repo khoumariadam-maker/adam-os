@@ -31,6 +31,33 @@ for (const app of APPS)
     });
 
 test.describe('Spider.exe', () => {
+  test('a scene plays to its end and leaves him standing', async ({ page, isMobile }) => {
+    const errors = watchErrors(page);
+    await prepare(page);
+    await page.goto('/?open=spider&item=emotes');
+    await page.locator('[data-emote="basketball"]').click();
+    const onStage = page.getByRole('dialog', { name: 'Spider.exe' }).locator('[data-anim]').first();
+    await expect(onStage).toHaveAttribute('data-anim', 'basketball');
+    if (!isMobile) {
+      // On the desktop he plays it too, and the hoop opens toward the middle of the screen.
+      const sprite = page.locator('[data-mascot="spider"] [data-anim]').first();
+      await expect(sprite).toHaveAttribute('data-anim', 'basketball');
+      const { hoop, width } = await sprite.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        let flipped = false;
+        for (let n: Element | null = el; n; n = n.parentElement) if (new DOMMatrix(getComputedStyle(n).transform).a < 0) flipped = !flipped;
+        // The backboard is 118 px into a 136 px frame.
+        return { hoop: r.left + r.width * (flipped ? 1 - 118 / 136 : 118 / 136), width: window.innerWidth };
+      });
+      expect(hoop).toBeGreaterThan(0);
+      expect(hoop).toBeLessThan(width);
+      await expect(sprite).not.toHaveAttribute('data-anim', 'basketball', { timeout: 9_000 });
+    }
+    await expect(onStage).toHaveAttribute('data-anim', 'idle', { timeout: 9_000 });
+    await noSideScroll(page);
+    expect(errors).toEqual([]);
+  });
+
   test('a skin is worn, remembered and recoloured in the browser', async ({ page }) => {
     const errors = watchErrors(page);
     await prepare(page);
@@ -127,6 +154,20 @@ test.describe('games', () => {
     // Nobody holds the thread, so the spider falls out of the picture.
     await expect(stage).toHaveAttribute('data-phase', 'over', { timeout: 15_000 });
     expect(errors).toEqual([]);
+  });
+
+  test('draws one art pixel on a whole number of screen pixels', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/?open=threadline');
+    const canvas = page.locator('[data-phase] canvas');
+    await expect(canvas).toBeVisible();
+    const { across, down, height } = await canvas.evaluate((el: HTMLCanvasElement) => {
+      const r = el.getBoundingClientRect();
+      return { across: (r.width * devicePixelRatio) / el.width, down: (r.height * devicePixelRatio) / el.height, height: el.height };
+    });
+    expect(height).toBe(240);
+    expect(Math.abs(across - Math.round(across))).toBeLessThan(0.03);
+    expect(Math.abs(across - down)).toBeLessThan(0.03);
   });
 });
 
