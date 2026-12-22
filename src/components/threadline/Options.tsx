@@ -37,25 +37,35 @@ export const Options: React.FC<OptionsProps> = ({ ui, lang, px, save, reached, p
       <div className={`flex flex-wrap gap-2 ${small ? 'justify-center' : ''}`}>
         <Switch<Mode> label={ui.mode} value={save.mode} options={[['story', ui.story], ['endless', ui.endless]]} onPick={(mode) => pick({ mode })} px={px} />
         {story && <Switch<Skill> label={ui.skill} value={save.skill} options={SKILL_ORDER.map((s) => [s, ui[s]])} onPick={(skill) => pick({ skill })} px={px} />}
+        {small && story && save.open > 0 && <Switch<string> label={ui.level} value={String(save.at)} options={BOSSES.slice(0, save.open + 1).map((_, i) => [String(i), String(i + 1)])} onPick={(v) => pick({ at: Number(v) })} px={px} />}
         {children}
       </div>
       {!small && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
-          <ol aria-label={story ? ui.level : ui.zones} className="flex flex-wrap gap-x-4 gap-y-1">
+          <ol aria-label={story ? ui.level : ui.zones} className={`flex flex-wrap ${story ? 'gap-2' : 'gap-x-4 gap-y-1'}`}>
             {ZONES.map((z, i) => {
               const on = story ? i <= save.open : i <= reached;
               const won = story && save.beaten[i];
-              const note = !story ? (on ? '' : ui.from(i * ZONE_M)) : i >= BOSSES.length ? '' : won ? `${ui.beaten}: ${ui[won]}` : on ? '' : ui.locked;
+              const mark = <span aria-hidden="true" className={`w-2 h-2 shrink-0 ${won ? 'bg-yellow' : !on ? 'win9x-box-recessed' : story && i === save.at ? 'bg-white' : 'bg-spidey'}`} />;
+              const note = !story ? (on ? '' : ui.from(i * ZONE_M)) : won ? `${ui.beaten}: ${ui[won]}` : on ? '' : ui.locked;
+              if (!story)
+                return (
+                  <li key={z.en} data-reached={on} className={`flex items-center gap-1.5 ${on ? '' : 'text-textDim'}`}>
+                    {mark}
+                    {on ? z[lang] : note}
+                  </li>
+                );
               return (
-                <li key={z.en} data-reached={on} className={`flex items-center gap-1.5 ${on ? '' : 'text-textDim'}`}>
-                  <span aria-hidden="true" className={`w-2 h-2 shrink-0 ${won ? 'bg-yellow' : on ? 'bg-spidey' : 'win9x-box-recessed'}`} />
-                  {story ? `${i + 1}. ${z[lang]}` : on ? z[lang] : note}
-                  {story && note && <span className="text-textDim">({note})</span>}
+                <li key={z.en} data-reached={on}>
+                  <button type="button" disabled={!on} aria-pressed={i === save.at} onClick={() => pick({ at: i })} className={`${i === save.at ? 'win9x-button-spidey' : 'win9x-button'} flex items-center gap-1.5 px-2 min-h-8 tap text-[12px] disabled:text-textDim`}>
+                    {mark}
+                    {`${i + 1}. ${z[lang]}`}
+                    {note && <span>({note})</span>}
+                  </button>
                 </li>
               );
             })}
           </ol>
-          {story && BOSSES.length < ZONES.length && <p className="text-textDim">{ui.soon(BOSSES.length + 1, ZONES.length)}</p>}
         </div>
       )}
     </div>

@@ -6,6 +6,7 @@ import { BOSS_NAMES } from './boss';
 import type { Tone } from './cues';
 import { Options } from './Options';
 import { ART_H } from './scene';
+import { knowsBoss } from './save';
 import type { Text } from './text';
 import { ThumbButtons } from './ThumbButtons';
 import type { Controls } from './useControls';
@@ -46,8 +47,8 @@ export const Stage: React.FC<StageProps> = ({ run, ui, lang, px, look, controls,
   const running = phase === 'playing';
   const story = save.mode === 'story';
   const level = w ? Math.min(BOSSES.length - 1, legAt(w, w.x)) : 0;
-  const boss = BOSS_NAMES[BOSSES[story ? Math.min(save.open, BOSSES.length - 1) : 0]][lang];
-  const metBoss = story && save.met && phase !== 'won';
+  const boss = BOSS_NAMES[BOSSES[save.at]][lang];
+  const metBoss = knowsBoss(save);
   const why = w?.dead === 'crash' ? ui.crash : w?.dead === 'bunny' ? ui.bunny : w?.dead === 'boss' ? ui.boss(BOSS_NAMES[BOSSES[level]][lang]) : ui.fall;
   const main = `win9x-button-spidey px-5 min-h-11 ${px} text-[12px]`;
   const other = `win9x-button px-4 min-h-11 ${px} text-[11px]`;
@@ -136,8 +137,8 @@ export const Stage: React.FC<StageProps> = ({ run, ui, lang, px, look, controls,
               )}
               {phase === 'won' && (
                 <>
-                  <p className={`${px} text-[13px] text-yellow`}>{ui.won(BOSS_NAMES[BOSSES[level]][lang])}</p>
-                  <p className="text-[13px]">{ui.wonNext}</p>
+                  <p className={`${px} text-[13px] text-yellow`}>{ui.won}</p>
+                  <p className="text-[13px] max-w-md">{ui.wonNext(ui[save.skill])}</p>
                 </>
               )}
             </div>

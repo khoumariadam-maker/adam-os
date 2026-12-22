@@ -3,7 +3,8 @@
 
 import { aim, FLOOR, isPerfect, legAt, PX_PER_M, START_X, VIEW, type World } from '@/lib/games/threadline';
 import { GRIP, hangs, MIDDLE, pose, ropeAngle, STRIPS, type FlightAnim, type Show } from './actor';
-import { armPics, drawBeat, drawBoss, type ArmPics, type BossSprites } from './boss';
+import { ammo, type Ammo } from './ammo';
+import { armPics, drawBeat, drawBoss, drawWind, type ArmPics, type BossSprites } from './boss';
 import { discs, fire, type Discs } from './fire';
 import { drawHud, hud, type Hud } from './hud';
 import { Scenery, ZONES } from './journey';
@@ -36,6 +37,7 @@ export interface Art {
   rim: Pic;
   things: Things;
   arms: ArmPics;
+  ammo: Ammo;
   discs: Discs;
   hud: Hud;
 }
@@ -46,6 +48,7 @@ export const makeArt = (): Art => ({
   rim: picture(Math.max(...Object.values(STRIPS).map((t) => t.w)), Math.max(...Object.values(STRIPS).map((t) => t.h)), () => {}),
   things: things(),
   arms: armPics(),
+  ammo: ammo(),
   discs: discs(),
   hud: hud(),
   coins: coins(),
@@ -297,7 +300,12 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, look
 
   // The boss is behind him, its arms in front of the world.
   const bound = w.boss?.state === 'bound';
-  if (w.boss) drawBoss(g, w, w.boss, cam, viewW, look.boss, a.arms, a.things.plugs, a.things.parcel, calm);
+  if (w.boss) {
+    drawWind(g, w, viewW, H, calm);
+    drawBoss(g, w, w.boss, cam, viewW, { sprites: look.boss, arms: a.arms, ammo: a.ammo, parcel: a.things.parcel }, calm);
+    // The last one goes home with him.
+    if (w.boss.kind === 'bug' && w.boss.state === 'down' && w.boss.t > 1) thread(g, midX - 4, midY + 6, art(w.boss.x) - cam + 26, art(w.boss.y) - 14, 5, w.boss.t, calm);
+  }
   if (w.boss && bound) {
     // One thread up to the ceiling, one to the boss.
     const by = art(w.boss.y);

@@ -3,7 +3,7 @@ import { readStorage, writeStorage } from '@/lib/storage';
 
 export type GameCue =
   | 'thread' | 'release' | 'perfect' | 'bit' | 'good' | 'bounce' | 'shoot' | 'wrap' | 'block' | 'hurt' | 'shield' | 'smash' | 'gift'
-  | 'charged' | 'overclock' | 'cooldown' | 'roar' | 'warn' | 'strike' | 'open' | 'pull' | 'slip';
+  | 'charged' | 'overclock' | 'cooldown' | 'roar' | 'warn' | 'strike' | 'gust' | 'zap' | 'open' | 'pull' | 'slip';
 
 class SoundSynth {
   private ctx: AudioContext | null = null;
@@ -371,6 +371,8 @@ class SoundSynth {
       case 'roar': this.sweep('sawtooth', 130, 48, 0.8, 0.11); this.noise(500, 120, 0.8, 0.16); break;
       case 'warn': this.sweep('square', 880, 880, 0.07, 0.035); break;
       case 'strike': this.noise(700, 3000, 0.14, 0.13); break;
+      case 'gust': this.noise(260, 1300, 0.9, 0.12); this.noise(1300, 300, 1.8, 0.07); break;
+      case 'zap': this.sweep('sawtooth', 1700, 120, 0.16, 0.07); this.noise(5200, 1200, 0.2, 0.13); this.sweep('square', 90, 60, 0.2, 0.05); break;
       case 'open': this.sweep('sine', 520, 1040, 0.22, 0.07); break;
       case 'pull': this.sweep('sawtooth', 160 + n * 60, 620 + n * 160, 0.24, 0.08); this.noise(900, 300, 0.16, 0.1); break;
       case 'slip': this.sweep('square', 300, 180, 0.16, 0.05); break;

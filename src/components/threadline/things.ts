@@ -128,32 +128,12 @@ const parcel = (): Pic =>
     box(g, 13, 9, 2, 2, INK);
   });
 
-/** A network plug in the air, in four turns. */
-const connector = (turn: number): Pic => {
-  const flat = picture(18, 18, (g) => {
-    box(g, 4, 5, 11, 8, '#b8e8ff');
-    box(g, 4, 5, 11, 1, '#ffffff');
-    box(g, 4, 11, 11, 2, '#9aa0bb');
-    box(g, 6, 3, 6, 2, '#9aa0bb');
-    box(g, 10, 6, 5, 5, '#c9a227');
-    for (const y of [6, 8, 10]) box(g, 10, y, 5, 1, '#ffe55c');
-    box(g, 1, 6, 3, 6, '#ff3a66');
-    box(g, 1, 6, 3, 1, '#ff8fb1');
-  });
-  return inked(18, 18, (g) => {
-    g.translate(9, 9);
-    g.rotate((turn * Math.PI) / 2);
-    g.drawImage(flat, -9, -9);
-  });
-};
-
 export interface Things {
   keys: Array<{ up: Pic; down: Pic }>;
   loops: Record<'back' | 'front', { off: Pic; on: Pic }>;
   gifts: Record<GiftKind, Pic[]>;
   bunnies: Pic[];
   parcel: Pic;
-  plugs: Pic[];
 }
 export const things = (): Things => ({
   keys: LETTERS.map((_, i) => ({ up: key(i, false), down: key(i, true) })),
@@ -161,5 +141,4 @@ export const things = (): Things => ({
   gifts: { heart: [0, 1].map((b) => gift('heart', b)), shield: [0, 1].map((b) => gift('shield', b)), magnet: [0, 1].map((b) => gift('magnet', b)), gloves: [0, 1].map((b) => gift('gloves', b)) },
   bunnies: [0, 1, 2, 3].map(bunny),
   parcel: parcel(),
-  plugs: [0, 1, 2, 3].map(connector),
 });

@@ -12,6 +12,7 @@ import { award } from '@/lib/trophies';
 import { endingTime, FIRST_ANIMS, follow, GOLD_ANIMS, newShow, type FlightAnim, type Show } from './actor';
 import { BOSS_NAMES, loadBoss, type BossSprites } from './boss';
 import { BUZZ, cue, words, type Toast } from './cues';
+import { ZONES } from './journey';
 import { beat, readBest, readSave, writeBest, writeSave, type Save } from './save';
 import { drawScene, makeArt, type Art, type Sprites } from './scene';
 import { TEXT } from './text';
@@ -47,7 +48,7 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
   // Endless opens on the furthest zone reached; the story on the level that comes next.
   const reached = Math.min(ZONE_COUNT - 1, Math.floor(best / ZONE_M));
   const world = useRef<World>();
-  world.current ??= save.mode === 'story' ? preview(7, save.open * ZONE_M + 60) : preview(7, reached * ZONE_M + (reached ? 60 : 0));
+  world.current ??= save.mode === 'story' ? preview(7, save.at * ZONE_M + 60) : preview(7, reached * ZONE_M + (reached ? 60 : 0));
   const [hud, setHud] = useState<Hud>(() => readStart(world.current as World));
 
   const input = useRef(idleInput());
@@ -95,9 +96,10 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
   }, [settings.mascotSkin, started]);
 
   const story = save.mode === 'story';
+  const next = story && started ? BOSSES[hud.zone] : null;
   useEffect(() => {
-    if (started && story && !boss.current.idle) boss.current = loadBoss(BOSSES[save.open], () => redraw.current());
-  }, [started, story, save.open]);
+    if (next && boss.current.kind !== next) boss.current = loadBoss(next, () => redraw.current());
+  }, [next]);
 
   // The zones further on are painted a picture at a time while nothing else is going on.
   useEffect(() => {
@@ -121,14 +123,14 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
   const pick = useCallback(
     (next: Partial<Save>) => {
       change(next);
-      if (!next.mode) return;
+      if (!next.mode && next.at === undefined) return;
       show.current = newShow();
-      world.current = next.mode === 'story' ? preview(7, save.open * ZONE_M + 60) : preview(7, reached * ZONE_M + (reached ? 60 : 0));
+      world.current = (next.mode ?? save.mode) === 'story' ? preview(7, (next.at ?? save.at) * ZONE_M + 60) : preview(7, reached * ZONE_M + (reached ? 60 : 0));
       setHud(readStart(world.current));
       setPhase('ready');
       redraw.current();
     },
-    [change, reached, save.open]
+    [change, reached, save.at, save.mode]
   );
 
   const toastRef = useRef<Toast | null>(null);
@@ -143,6 +145,7 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
   const finish = (w: World) => {
     input.current = idleInput();
     if (metres(w) >= TROPHY_M) award('swinger');
+    if (w.won) award('debugger');
     const isRecord = w.mode === 'endless' && metres(w) > best;
     setRecord(isRecord);
     if (isRecord) {
@@ -191,8 +194,9 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
         const buzz = BUZZ[e];
         if (buzz && !calm && window.matchMedia('(pointer: coarse)').matches) navigator.vibrate?.(buzz);
         if (e === 'boss') say({ text: BOSS_NAMES[BOSSES[legAt(w, w.x)]][lang], tone: 'red', rank: 9 });
+        else if (e === 'level') say({ text: TEXT[lang].say.level(legAt(w, w.x) + 1, ZONES[legAt(w, w.x)][lang]), tone: 'gold', rank: 8 });
         else say(words(e, w, TEXT[lang].say));
-        if (e === 'boss') change({ met: true });
+        if (e === 'boss' && legAt(w, w.x) === save.open) change({ met: true });
         else if (e === 'bossDown') setSave((old) => {
           const next = beat(old, legAt(w, w.x));
           writeSave(next);
@@ -230,7 +234,7 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
 
   const start = useCallback(
     (atBoss = false) => {
-      const w = newWorld(Math.floor(Math.random() * 1e9), save.mode, save.skill, save.open, atBoss);
+      const w = newWorld(Math.floor(Math.random() * 1e9), save.mode, save.skill, save.at, atBoss);
       world.current = w;
       show.current = newShow();
       lead.current = 0.3;
@@ -242,7 +246,7 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
       setWaiting(false);
       setPhase('playing');
     },
-    [save.mode, save.skill, save.open]
+    [save.mode, save.skill, save.at]
   );
   const resume = useCallback(() => {
     input.current = idleInput();
@@ -251,10 +255,10 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
   }, []);
   const menu = useCallback(() => {
     show.current = newShow();
-    world.current = save.mode === 'story' ? preview(7, save.open * ZONE_M + 60) : preview(7, reached * ZONE_M + (reached ? 60 : 0));
+    world.current = save.mode === 'story' ? preview(7, save.at * ZONE_M + 60) : preview(7, reached * ZONE_M + (reached ? 60 : 0));
     setHud(readStart(world.current));
     setPhase('ready');
-  }, [reached, save.mode, save.open]);
+  }, [reached, save.mode, save.at]);
 
   return { phase, hud, best, record, reached, save, pick, toast, waiting, input, canvas, world, start, resume, pause, menu };
 }
