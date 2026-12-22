@@ -93,6 +93,7 @@ The Start menu and `/resume` show a **Last updated** date: the date of the last 
 <p align="center"><img src="docs/screenshots/spider-moves.gif" alt="Pixel Spider walking, doing a backflip, dancing, skating, drinking tea and swinging" width="576"></p>
 <p align="center"><img src="docs/screenshots/spider-emotes-desktop.webp" alt="Spider.exe, the emotes tab with the power-up playing" width="520"> <img src="docs/screenshots/spider-phone-ar.webp" alt="Spider.exe in Arabic on a phone" width="180"></p>
 
+<p align="center"><img src="docs/screenshots/threadline-boss.webp" alt="Threadline.exe: Overclock mode, the Cable Kraken striking, the pull on the beat, and the end of the fight" width="720"></p>
 <p align="center"><img src="docs/screenshots/threadline-zones.webp" alt="Threadline.exe: the five zones side by side" width="720"></p>
 <p align="center"><img src="docs/screenshots/linebot-desktop.webp" alt="LineBot.exe" width="340"> <img src="docs/screenshots/router-desktop.webp" alt="Router.exe" width="340"></p>
 

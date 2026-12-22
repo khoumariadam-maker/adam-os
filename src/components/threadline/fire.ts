@@ -30,13 +30,15 @@ export function fire(g: Ctx, d: Discs, x: number, y: number, wx: number, wy: num
   let [dx, dy] = [wx, wy - 130];
   const n = Math.hypot(dx, dy) || 1;
   [dx, dy] = [dx / n, dy / n];
-  const reach = (19 + Math.min(1, v / 400) * 42) * power;
+  // Hanging still, it climbs: the tongues leave from the top of his hair, not from his sides.
+  const up = Math.max(0, -dy) ** 3;
+  const reach = (19 + Math.min(1, v / 400) * 42 + up * 9) * power;
   const tongues = Array.from({ length: TONGUES }, (_, i) => {
     const u = calm ? (i / TONGUES + 0.15) % 1 : (time * (1.7 + hash(i) * 1.1) + hash(i + 31)) % 1;
     // Each leaves from somewhere on his back and drifts toward the middle of the stream.
     const side = (hash(i + 57) * 2 - 1) * 19 * (1 - u * 0.6);
     const wag = calm ? 0 : Math.sin(time * 11 + i * 2.1) * 3.5 * u;
-    const out = u * reach + 6 - Math.abs(side) * 0.45;
+    const out = u * reach + 6 + up * 20 - Math.abs(side) * 0.45;
     return { x: x + dx * out - dy * (side + wag), y: y + dy * out + dx * (side + wag), r: (1 - u) ** 0.8 * (3.4 + hash(i + 9) * 2.6) * (0.4 + 0.6 * power) };
   });
   COLOURS.forEach((colour, pass) => {
