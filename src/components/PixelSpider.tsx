@@ -145,7 +145,7 @@ export const PixelSpider: React.FC = () => {
   const threadHeight = useTransform(pxY, (v) => Math.max(0, v + geo.current.gripY));
 
   const [mode, setModeState] = useState<Mode>('stand');
-  const [mood, setMoodState] = useState<{ anim: AnimName; id: number; loops?: number } | null>(null);
+  const [mood, setMoodState] = useState<{ anim: AnimName; id: number; loops?: number; ending?: boolean } | null>(null);
   const [sleeping, setSleeping] = useState(false);
   const [look, setLook] = useState<'left' | 'right' | null>(null);
   const [talking, setTalking] = useState(false);
@@ -233,7 +233,18 @@ export const PixelSpider: React.FC = () => {
       return;
     }
     const meta = animsRef.current[anim];
-    const plan = playPlan(meta, ms);
+    if (anim === 'typing') {
+      // Every key keeps him at the laptop; he packs it up once you stop.
+      const packUp = ((meta.frames - (meta.to ?? meta.frames)) / meta.fps) * 1000;
+      setMoodState((m) => (m?.anim === 'typing' && !m.ending ? m : { anim, id: Date.now() }));
+      e.moodTimer = setTimeout(() => {
+        setMoodState((m) => (m ? { ...m, ending: true } : m));
+        e.moodTimer = setTimeout(() => setMoodState(null), packUp);
+      }, ms);
+      return;
+    }
+    // A move that plays once gets the time to reach its end (a gasp may be cut short by what comes next).
+    const plan = playPlan(meta, meta.loop || anim === 'surprised' ? ms : Math.max(ms, (meta.frames / meta.fps) * 1000));
     // A wide scene opens toward the middle of the screen, so its hoop is never off the edge.
     if (meta.from !== undefined && DIRECTIONAL_ANIMS.has(anim)) setFlip(mx.get() + geo.current.cx > window.innerWidth / 2);
     setMoodState({ anim, id: Date.now(), loops: plan.loops });
@@ -828,7 +839,7 @@ export const PixelSpider: React.FC = () => {
          'flex', 'cool', 'juggle', 'tea', 'solder', 'spin', 'meditate'];
     const a = pick(options);
     if (DIRECTIONAL_ANIMS.has(a)) setFlip(Math.random() < 0.5);
-    const ms = a === 'scratch' || a === 'laugh' ? 2200 : a === 'look-left' || a === 'look-right' ? 1100 : a === 'wave' ? 2000 : a === 'sit' || a === 'tea' || a === 'meditate' ? rand(5000, 8000) : a === 'juggle' || a === 'solder' || a === 'flex' ? 3000 : a === 'spin' ? 1250 : a === 'cool' ? 2600 : animMs(a);
+    const ms = a === 'scratch' || a === 'laugh' ? 2200 : a === 'look-left' || a === 'look-right' ? 1100 : a === 'wave' ? 2000 : a === 'sit' || a === 'tea' || a === 'meditate' ? rand(5000, 8000) : a === 'juggle' || a === 'solder' || a === 'flex' ? 3000 : a === 'spin' ? 2600 : animMs(a);
     setMood(a, ms);
   }, [animMs, setFlip, setMood]);
 
@@ -967,7 +978,7 @@ export const PixelSpider: React.FC = () => {
     prevVisible.current = visible;
     if (e.mode !== 'stand' || moodRef.current || e.sleeping) return;
     if (hidAll) {
-      setMood('shrug', animMs('shrug') + 400);
+      setMood('shrug', animMs('shrug'));
       return;
     }
     if (opened && activeWindowId) {
@@ -1065,7 +1076,7 @@ export const PixelSpider: React.FC = () => {
       }
       case 'thumbs':
         wake();
-        setMood('thumbs-up', animMs('thumbs-up') + 600);
+        setMood('thumbs-up', animMs('thumbs-up'));
         break;
       case 'laugh':
         wake();
@@ -1113,7 +1124,12 @@ export const PixelSpider: React.FC = () => {
         if (emote === 'backflip' || emote === 'hop') hop(emote === 'hop' ? 60 : 96, emote);
         else {
           const play = () => setMood(emote, anims[emote].loop ? 5200 : animMs(emote) + 700);
-          ensure(emote).then(play, () => undefined);
+          // A scene that spreads out on both sides needs room: he steps away from the edge of the screen first.
+          const { vw } = metrics();
+          const side = DIRECTIONAL_ANIMS.has(emote) ? 0 : ((anims[emote].w ?? 96) / 128) * geo.current.size;
+          const x = clamp(mx.get(), side - geo.current.cx, vw - side - geo.current.cx);
+          const step = Math.abs(x - mx.get()) > 4 && (anims[emote].w ?? 96) > 96 && e.surface.kind === 'floor' && e.mode === 'stand' && !reduceMotion;
+          ensure(emote).then(() => (step ? walkTo(x, { run: true, then: play }) : play()), () => undefined);
         }
         break;
       }
@@ -1137,7 +1153,7 @@ export const PixelSpider: React.FC = () => {
         updateSettings({ mascot: true });
         break;
     }
-  }, [animMs, anims, ensure, goHome, hangOut, hop, mascot.command, metrics, mx, my, pet, say, setMood, shootWebAt, travelTo, updateSettings, wake, walkTo]);
+  }, [animMs, anims, ensure, goHome, hangOut, hop, mascot.command, metrics, mx, my, pet, reduceMotion, say, setMood, shootWebAt, travelTo, updateSettings, wake, walkTo]);
 
   // Keep the bubble side in sync with where the spider ends up.
   useEffect(() => {
@@ -1303,7 +1319,7 @@ export const PixelSpider: React.FC = () => {
             if (ev.pointerType === 'touch' || e.mode !== 'stand' || moodRef.current || e.sleeping || Date.now() < e.hoverCooldownUntil) return;
             e.hoverCooldownUntil = Date.now() + 9000;
             const a = pick<AnimName>(['thumbs-up', 'laugh', 'wave']);
-            setMood(a, a === 'thumbs-up' ? animMs(a) + 500 : 1800);
+            setMood(a, a === 'thumbs-up' ? animMs(a) : 1800);
           }}
           onKeyDown={(ev) => {
             if (ev.key === 'Enter' || ev.key === ' ') {
@@ -1331,6 +1347,7 @@ export const PixelSpider: React.FC = () => {
             paused={reduceMotion}
             playId={oneShotKey}
             loops={shown === mood?.anim ? mood.loops : undefined}
+            ending={shown === mood?.anim ? mood.ending : undefined}
             fallbackSrc={!strips.has(shown) ? asset('/mascot/idle-01.png') : undefined}
           />
         </motion.button>

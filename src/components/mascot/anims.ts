@@ -53,7 +53,10 @@ export type AnimName =
   | 'tumble'
   | 'talk'
   | 'basketball'
-  | 'cat';
+  | 'cat'
+  | 'drone'
+  | 'power-up'
+  | 'hammock';
 
 export interface AnimMeta {
   frames: number;
@@ -71,7 +74,8 @@ export const ANIM_NAMES: AnimName[] = [
   'idle', 'blink', 'look-left', 'look-right', 'walk', 'hop', 'dance', 'wave', 'typing', 'sleep',
   'love', 'dizzy', 'surprised', 'annoyed', 'dangle', 'fall', 'land', 'celebrate', 'loading',
   'run', 'climb', 'sit', 'stretch', 'yawn', 'scratch', 'shoot-web', 'thumbs-up', 'laugh', 'shrug', 'kick', 'sneeze',
-  'backflip', 'spin', 'hang', 'cool', 'cry', 'facepalm', 'flex', 'solder', 'tea', 'juggle', 'robot', 'meditate', 'skate', 'swing', 'tumble', 'talk', 'basketball', 'cat',
+  'backflip', 'spin', 'hang', 'cool', 'cry', 'facepalm', 'flex', 'solder', 'tea', 'juggle', 'robot', 'meditate', 'skate', 'swing', 'tumble', 'talk',
+  'basketball', 'cat', 'drone', 'power-up', 'hammock',
 ];
 
 // What he needs to move about; loaded first. The emotes follow once the page has settled.
@@ -80,7 +84,7 @@ export const CORE_ANIMS: AnimName[] = [
 ];
 
 // Long scenes: fetched the first time somebody asks for one.
-export const ON_DEMAND: ReadonlySet<AnimName> = new Set<AnimName>(['basketball', 'cat']);
+export const ON_DEMAND: ReadonlySet<AnimName> = new Set<AnimName>(['basketball', 'cat', 'drone', 'power-up', 'hammock']);
 
 // Mirrors public/mascot/v3/anims.json; the component loads that file and falls back to this copy.
 export const DEFAULT_ANIMS: Record<AnimName, AnimMeta> = {
@@ -91,53 +95,56 @@ export const DEFAULT_ANIMS: Record<AnimName, AnimMeta> = {
   walk: { frames: 8, fps: 12, loop: true },
   hop: { frames: 9, fps: 16, loop: false },
   dance: { frames: 62, fps: 14, loop: true, from: 4, to: 52 },
-  wave: { frames: 12, fps: 14, loop: true },
-  typing: { frames: 16, fps: 14, loop: true },
-  sleep: { frames: 24, fps: 8, loop: true },
-  love: { frames: 16, fps: 12, loop: true },
-  dizzy: { frames: 12, fps: 12, loop: true },
-  surprised: { frames: 10, fps: 16, loop: false },
-  annoyed: { frames: 12, fps: 12, loop: true },
+  wave: { frames: 23, fps: 14, loop: true, from: 5, to: 17 },
+  typing: { frames: 40, fps: 14, loop: true, from: 11, to: 27 },
+  sleep: { frames: 52, fps: 8, loop: true, from: 16, to: 40 },
+  love: { frames: 37, fps: 12, loop: true, from: 7, to: 23 },
+  dizzy: { frames: 31, fps: 12, loop: true, from: 6, to: 18 },
+  surprised: { frames: 21, fps: 16, loop: false },
+  annoyed: { frames: 26, fps: 12, loop: true, from: 5, to: 17 },
   dangle: { frames: 12, fps: 12, loop: true },
   swing: { frames: 36, fps: 8, loop: true },
   talk: { frames: 24, fps: 12, loop: true },
   tumble: { frames: 8, fps: 18, loop: true },
   fall: { frames: 6, fps: 14, loop: true },
   land: { frames: 6, fps: 20, loop: false },
-  celebrate: { frames: 12, fps: 16, loop: true },
+  celebrate: { frames: 29, fps: 16, loop: true, from: 5, to: 17 },
   loading: { frames: 16, fps: 12, loop: true },
   run: { frames: 8, fps: 16, loop: true },
   climb: { frames: 8, fps: 14, loop: true },
-  sit: { frames: 24, fps: 10, loop: true },
+  sit: { frames: 42, fps: 10, loop: true, from: 8, to: 32 },
   stretch: { frames: 20, fps: 12, loop: false },
   yawn: { frames: 20, fps: 12, loop: false },
-  scratch: { frames: 8, fps: 12, loop: true },
-  'shoot-web': { frames: 14, fps: 18, loop: false },
-  'thumbs-up': { frames: 14, fps: 14, loop: false },
-  laugh: { frames: 8, fps: 14, loop: true },
+  scratch: { frames: 19, fps: 12, loop: true, from: 4, to: 12 },
+  'shoot-web': { frames: 20, fps: 18, loop: false },
+  'thumbs-up': { frames: 26, fps: 14, loop: false },
+  laugh: { frames: 27, fps: 14, loop: true, from: 7, to: 15 },
   shrug: { frames: 12, fps: 14, loop: false },
-  kick: { frames: 16, fps: 16, loop: false, w: 128, h: 96 },
+  kick: { frames: 28, fps: 16, loop: false, w: 128, h: 96 },
   sneeze: { frames: 18, fps: 14, loop: false },
-  backflip: { frames: 14, fps: 20, loop: false },
-  spin: { frames: 8, fps: 14, loop: true },
+  backflip: { frames: 26, fps: 20, loop: false },
+  spin: { frames: 27, fps: 14, loop: true, from: 5, to: 13 },
   hang: { frames: 16, fps: 8, loop: true },
-  cool: { frames: 20, fps: 14, loop: false },
-  cry: { frames: 12, fps: 12, loop: true },
-  facepalm: { frames: 16, fps: 12, loop: false },
-  flex: { frames: 16, fps: 14, loop: true },
-  solder: { frames: 16, fps: 12, loop: true },
-  tea: { frames: 32, fps: 10, loop: true },
-  juggle: { frames: 18, fps: 18, loop: true },
-  robot: { frames: 24, fps: 12, loop: true },
-  meditate: { frames: 24, fps: 10, loop: true },
+  cool: { frames: 39, fps: 14, loop: false },
+  cry: { frames: 34, fps: 12, loop: true, from: 8, to: 20 },
+  facepalm: { frames: 27, fps: 12, loop: false },
+  flex: { frames: 34, fps: 14, loop: true, from: 6, to: 22 },
+  solder: { frames: 43, fps: 12, loop: true, from: 9, to: 25 },
+  tea: { frames: 52, fps: 10, loop: true, from: 8, to: 40 },
+  juggle: { frames: 53, fps: 18, loop: true, from: 15, to: 33 },
+  robot: { frames: 48, fps: 12, loop: true, from: 6, to: 30 },
+  meditate: { frames: 57, fps: 10, loop: true, from: 17, to: 41 },
   skate: { frames: 12, fps: 14, loop: true },
   basketball: { frames: 72, fps: 15, loop: true, w: 136, h: 128, from: 14, to: 38 },
   cat: { frames: 86, fps: 12, loop: true, w: 112, h: 112, from: 30, to: 54 },
+  drone: { frames: 78, fps: 14, loop: true, w: 128, h: 128, from: 20, to: 52 },
+  'power-up': { frames: 78, fps: 15, loop: true, w: 128, h: 112, from: 10, to: 34 },
+  hammock: { frames: 62, fps: 12, loop: true, w: 160, h: 112, from: 26, to: 50 },
 };
 
 // Animations whose art faces right; the player mirrors them to face left.
 export const DIRECTIONAL_ANIMS: ReadonlySet<AnimName> = new Set<AnimName>([
-  'walk', 'run', 'shoot-web', 'kick', 'skate', 'climb', 'dangle', 'swing', 'tumble', 'backflip', 'basketball', 'cat',
+  'walk', 'run', 'shoot-web', 'kick', 'skate', 'climb', 'dangle', 'swing', 'tumble', 'backflip', 'basketball', 'cat', 'drone',
 ]);
 
 // Moods other parts of the OS can ask for through MascotContext (setFrame / react).

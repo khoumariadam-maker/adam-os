@@ -18,6 +18,8 @@ interface SpiderSpriteProps {
   playId?: number;
   /** For moves with a start and an end: how often the middle repeats before the end plays (default: forever). */
   loops?: number;
+  /** Play only the end (he was in the endless middle and has to get up). */
+  ending?: boolean;
   onEnd?: () => void;
   // Strip failed to load: show the single still image instead.
   fallbackSrc?: string;
@@ -31,8 +33,9 @@ interface Run {
   times: number | 'infinite';
 }
 
-const runsOf = ({ frames, loop, from, to }: AnimMeta, loops?: number): Run[] => {
+const runsOf = ({ frames, loop, from, to }: AnimMeta, loops?: number, ending = false): Run[] => {
   if (from === undefined || to === undefined) return [{ from: 0, to: frames, times: loop ? 'infinite' : 1 }];
+  if (ending && to < frames) return [{ from: to, to: frames, times: 1 }];
   const middle: Run = { from, to, times: loops ?? 'infinite' };
   const start: Run[] = from > 0 ? [{ from: 0, to: from, times: 1 }] : [];
   return loops && to < frames ? [...start, middle, { from: to, to: frames, times: 1 }] : [...start, middle];
@@ -57,9 +60,9 @@ export const spriteKeyframes = (metas: AnimMeta[], size: number) => {
     .join('');
 };
 
-const animationOf = (meta: AnimMeta, width: number, loops?: number) => {
+const animationOf = (meta: AnimMeta, width: number, loops?: number, ending?: boolean) => {
   let at = 0;
-  return runsOf(meta, loops)
+  return runsOf(meta, loops, ending)
     .map((r) => {
       const n = r.to - r.from;
       const secs = n / meta.fps;
@@ -73,7 +76,7 @@ const animationOf = (meta: AnimMeta, width: number, loops?: number) => {
 // Plays one horizontal strip with CSS steps(). `size` is the 64px character box on screen: 128px on
 // a desktop (every art pixel is 2x2) and 64px on a phone (1:1). The frame is larger than the box and
 // hangs over its edges, so big moves need no extra layout room; only the box takes the pointer.
-export const SpiderSprite: React.FC<SpiderSpriteProps> = ({ anim, meta, size, frame, src, flip, paused, playId = 0, loops, onEnd, fallbackSrc }) => {
+export const SpiderSprite: React.FC<SpiderSpriteProps> = ({ anim, meta, size, frame, src, flip, paused, playId = 0, loops, ending, onEnd, fallbackSrc }) => {
   const box = frameBox(meta, size);
   const animated = meta.frames > 1 && !paused && frame === undefined;
   const style: React.CSSProperties = fallbackSrc
@@ -84,13 +87,13 @@ export const SpiderSprite: React.FC<SpiderSpriteProps> = ({ anim, meta, size, fr
         backgroundSize: `${meta.frames * box.width}px ${box.height}px`,
         // Standing still (reduced motion) shows the middle of a scene, not him about to start.
         backgroundPosition: `${-(frame ?? meta.from ?? 0) * box.width}px 0`,
-        animation: animated ? animationOf(meta, box.width, loops) : 'none',
+        animation: animated ? animationOf(meta, box.width, loops, ending) : 'none',
       };
 
   return (
     <div aria-hidden="true" className="relative" style={{ width: size, height: size, transform: flip ? 'scaleX(-1)' : undefined }}>
       <div
-        key={`${anim}-${playId}`}
+        key={`${anim}-${playId}${ending ? '-end' : ''}`}
         data-anim={anim}
         onAnimationEnd={onEnd}
         className="absolute pointer-events-none pixel-art bg-no-repeat"
