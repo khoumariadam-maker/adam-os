@@ -338,7 +338,7 @@ export const Screensaver: React.FC<ScreensaverProps> = ({ enabled, idleMs = 9000
         width={MASCOT_SIZE}
         height={MASCOT_SIZE}
         draggable={false}
-        className="absolute top-0 left-0 will-change-transform pointer-events-none"
+        className="pixel-art absolute top-0 left-0 will-change-transform pointer-events-none"
         style={{ width: MASCOT_SIZE, height: MASCOT_SIZE, filter: 'drop-shadow(0 0 8px rgba(33,44,244,0.8))' }}
       />
       <div className="absolute bottom-6 left-0 right-0 text-center font-pixel text-[10px] text-lavender/80 tracking-wider pointer-events-none px-4">

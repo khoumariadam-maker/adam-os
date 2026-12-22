@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { animate, AnimatePresence, m as motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { animate, AnimatePresence, m as motion, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import type { AnimationPlaybackControls } from 'framer-motion';
 import { SpeechBubble, type BubbleTail } from './SpeechBubble';
 import { SpiderSprite, spriteKeyframes } from './mascot/SpiderSprite';
-import { ANIM_NAMES, DEFAULT_ANIMS, DIRECTIONAL_ANIMS, isAnimMeta, MOOD_TO_ANIM, SPRITE_GEOMETRY, type AnimMeta, type AnimName } from './mascot/anims';
+import { ANIM_NAMES, DEFAULT_ANIMS, DIRECTIONAL_ANIMS, isAnimMeta, MOOD_TO_ANIM, SPRITE_GEOMETRY, SWING, swingFrame, type AnimMeta, type AnimName } from './mascot/anims';
 import { useMascot } from '@/context/MascotContext';
 import { useSound } from '@/context/SoundContext';
 import { useSettings } from '@/context/SettingsContext';
@@ -24,14 +24,18 @@ export type { SpiderFrame } from './mascot/anims';
 const GRAVITY = 2600; // px/s²
 const MAX_THROW = 1900; // px/s
 // Speeds are for the 128px desktop sprite and scale with it. Walking matches the stride of
-// the walk strip (about 32px per 8-frame cycle at 12 fps), so his feet no longer skate.
-const WALK_SPEED = 48; // px/s
-const RUN_SPEED = 180; // px/s
+// the walk and run strips (a planted foot slides back at exactly this speed), so his feet never skate.
+const WALK_SPEED = 71; // px/s
+const RUN_SPEED = 160; // px/s
 const CLIMB_SPEED = 120; // px/s
 const SKATE_SPEED = 300; // px/s
 const HANG_MS = 6500;
 const EXPLORER_APPS = 8;
-const DRAG_THREAD = 34; // px of web between the cursor and the spider's head while carried
+const DRAG_THREAD = 34; // px of web between the cursor and his hand while carried
+const TUMBLE_SPEED = 900; // px/s: thrown harder than this, he rolls
+const LAND_MS = 300; // length of the land strip
+// When his feet leave the ground, peak and touch down again, as fractions of the strip.
+const JUMP_BEATS: Partial<Record<AnimName, number[]>> = { hop: [0, 0.3, 0.52, 0.6, 0.78, 1], backflip: [0, 0.21, 0.5, 0.58, 0.86, 1] };
 const SLEEP_AFTER_MS = 90_000; // 45s late at night (he gets sleepy)
 const TITLEBAR_BUTTONS_PX = 100; // keep clear of _ □ ✕ when perching
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
@@ -79,8 +83,10 @@ export const PixelSpider: React.FC = () => {
   const feet = Math.round(size * SPRITE_GEOMETRY.feet);
   const head = Math.round(size * SPRITE_GEOMETRY.headTop);
   const cx = Math.round(size * SPRITE_GEOMETRY.centerX);
-  const geo = useRef({ size, feet, head, cx, isMobile });
-  geo.current = { size, feet, head, cx, isMobile };
+  const gripX = Math.round(size * SPRITE_GEOMETRY.gripX);
+  const gripY = Math.round(size * SPRITE_GEOMETRY.gripY);
+  const geo = useRef({ size, feet, head, cx, isMobile, gripX, gripY });
+  geo.current = { size, feet, head, cx, isMobile, gripX, gripY };
 
   const metrics = useCallback(() => {
     const g = geo.current;
@@ -98,7 +104,7 @@ export const PixelSpider: React.FC = () => {
   const strips = useSkinStrips(settings.mascotSkin);
   useEffect(() => {
     const ctrl = new AbortController();
-    fetch(asset('/mascot/v2/anims.json'), { signal: ctrl.signal })
+    fetch(asset('/mascot/v3/anims.json'), { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((json: unknown) => {
         if (!json || typeof json !== 'object') return;
@@ -123,17 +129,31 @@ export const PixelSpider: React.FC = () => {
   const my = useMotionValue(typeof window === 'undefined' ? -999 : metrics().floorY);
   const rotTarget = useMotionValue(0);
   const rot = useSpring(rotTarget, { stiffness: 180, damping: 14 });
-  const threadLeft = useTransform(mx, (v) => v + geo.current.cx - 1);
-  const threadHeight = useTransform(my, (v) => Math.max(0, v + geo.current.head + 4));
+  // His lean while hanging is a frame of the swing strip, not a CSS rotation: the pixels stay square.
+  const [lean, setLean] = useState(0);
+  useMotionValueEvent(rot, 'change', (v) => setLean(Math.round(v / SWING.step) * SWING.step));
+  const [kick, setKick] = useState(0);
+  const flipRef = useRef(false);
+  const grip = () => (flipRef.current ? geo.current.size - geo.current.gripX : geo.current.gripX);
+  // Drawn on whole pixels, or the browser smears the art between two of them.
+  const pxX = useTransform(mx, Math.round);
+  const pxY = useTransform(my, Math.round);
+  const threadLeft = useTransform(pxX, (v) => v + grip() - 1);
+  const threadHeight = useTransform(pxY, (v) => Math.max(0, v + geo.current.gripY));
 
   const [mode, setModeState] = useState<Mode>('stand');
   const [mood, setMoodState] = useState<{ anim: AnimName; id: number } | null>(null);
   const [sleeping, setSleeping] = useState(false);
   const [look, setLook] = useState<'left' | 'right' | null>(null);
-  const [blink, setBlink] = useState(false);
-  const [flip, setFlip] = useState(false);
+  const [talking, setTalking] = useState(false);
+  const [flip, setFlipState] = useState(false);
+  const setFlip = useCallback((v: boolean) => {
+    flipRef.current = v;
+    setFlipState(v);
+  }, []);
+  const [tumbling, setTumbling] = useState(false);
   const [running, setRunning] = useState(false);
-  const [travelAnim, setTravelAnim] = useState<AnimName>('dangle');
+  const [travelAnim, setTravelAnim] = useState<AnimName>('swing');
   const [hopAnim, setHopAnim] = useState<AnimName>('hop');
   const [skating, setSkating] = useState(false);
   const [webShot, setWebShot] = useState<{ id: number; x1: number; y1: number; x2: number; y2: number } | null>(null);
@@ -166,6 +186,7 @@ export const PixelSpider: React.FC = () => {
     rideFrom: null as null | { x: number; y: number },
     petToggle: false,
     follow: false,
+    stillTimer: undefined as ReturnType<typeof setTimeout> | undefined,
   });
   const windowsRef = useRef(windows);
   windowsRef.current = windows;
@@ -280,7 +301,7 @@ export const PixelSpider: React.FC = () => {
           setMood('dizzy', 1800);
           if (Math.random() < 0.5) mascotRef.current.setSpeechText(linesRef.current.ow);
         }
-      }, 260);
+      }, LAND_MS);
       e.nextActionAt = Date.now() + rand(3_500, 7_000);
     },
     [later, playThud, rotTarget, setMode, setMood, stand, stopMotion]
@@ -294,6 +315,8 @@ export const PixelSpider: React.FC = () => {
       e.vx = clamp(vx, -MAX_THROW, MAX_THROW);
       e.vy = clamp(vy, -MAX_THROW, MAX_THROW);
       e.bounced = false;
+      setTumbling(Math.hypot(e.vx, e.vy) > TUMBLE_SPEED);
+      if (Math.abs(e.vx) > 60) setFlip(e.vx < 0);
       setMode('fall');
       let last = performance.now();
       const step = (now: number) => {
@@ -315,7 +338,6 @@ export const PixelSpider: React.FC = () => {
           y = -g.size;
           e.vy = Math.max(0, e.vy);
         }
-        rotTarget.set(clamp(e.vx * 0.02, -25, 25));
         const feetY = y + g.feet;
         // Land on the title bar of a visible window (topmost first)...
         if (e.vy > 0) {
@@ -338,6 +360,7 @@ export const PixelSpider: React.FC = () => {
           if (e.vy > 1100 && !e.bounced) {
             e.bounced = true;
             e.vy = -e.vy * 0.32;
+            setTumbling(false);
             y = floorY;
             playThud();
           } else {
@@ -353,7 +376,7 @@ export const PixelSpider: React.FC = () => {
       };
       e.raf = requestAnimationFrame(step);
     },
-    [land, metrics, mx, my, rotTarget, setMode, stopMotion]
+    [land, metrics, mx, my, setFlip, setMode, stopMotion]
   );
 
   // ---------------------------------------------------------------- moves
@@ -367,7 +390,11 @@ export const PixelSpider: React.FC = () => {
       playBoing();
       const y0 = my.get();
       const dur = anims[anim].frames / anims[anim].fps;
-      const c = animate(my, [y0, y0, y0 - height, y0 - height * 0.9, y0], { duration: dur, times: [0, 0.18, 0.48, 0.62, 1], ease: 'easeOut' });
+      const c = animate(my, [y0, y0, y0 - height, y0 - height * 0.96, y0, y0], {
+        duration: dur,
+        times: JUMP_BEATS[anim] ?? JUMP_BEATS.hop,
+        ease: ['linear', 'easeOut', 'linear', 'easeIn', 'linear'],
+      });
       e.controls = [c];
       c.then(() => {
         if (E.current.mode === 'hop') stand(E.current.surface);
@@ -424,7 +451,7 @@ export const PixelSpider: React.FC = () => {
         opts.then?.();
       });
     },
-    [metrics, mx, reduceMotion, setMode, stand, stopMotion]
+    [metrics, mx, reduceMotion, setFlip, setMode, stand, stopMotion]
   );
 
   // Swing on a web line (from the top of the screen) to a point, then land there.
@@ -437,12 +464,20 @@ export const PixelSpider: React.FC = () => {
       const x0 = mx.get();
       const y0 = my.get();
       const peak = opts.straight ? (y0 + y1) / 2 : Math.max(-geo.current.head + 12, Math.min(y0, y1) - (opts.arc ?? 140));
-      setTravelAnim(opts.anim ?? 'dangle');
+      setTravelAnim(opts.anim ?? 'swing');
+      if (Math.abs(x1 - x0) > 2) setFlip(x1 < x0);
       setMode('travel');
       if (!opts.straight) playSwing();
       const duration = opts.duration ?? clamp(Math.hypot(x1 - x0, y1 - y0) / 700, 0.9, 1.6);
       const t = { duration, times: [0, 0.5, 1], ease: opts.straight ? ('linear' as const) : ('easeInOut' as const) };
-      rotTarget.set(opts.straight ? 0 : clamp((x1 - x0) * -0.03, -20, 20));
+      // A pendulum: his legs trail behind on the way down and swing out in front on the way up.
+      const reach = opts.straight ? 0 : clamp((x1 - x0) * 0.08, -SWING.max, SWING.max);
+      rotTarget.set(reach);
+      if (reach) {
+        later(() => {
+          if (E.current.mode === 'travel') rotTarget.set(-reach);
+        }, duration * 480);
+      }
       const cx1 = animate(mx, [x0, (x0 + x1) / 2, x1], t);
       const cy1 = animate(my, [y0, peak, y1], t);
       e.controls = [cx1, cy1];
@@ -454,7 +489,7 @@ export const PixelSpider: React.FC = () => {
         else land(surface);
       });
     },
-    [land, mx, my, playSwing, reduceMotion, rotTarget, setMode, stand, stopMotion]
+    [land, later, mx, my, playSwing, reduceMotion, rotTarget, setFlip, setMode, stand, stopMotion]
   );
 
   // Jump with a real physics arc toward (x1, y1): crouch, then launch into the fall integrator,
@@ -480,10 +515,10 @@ export const PixelSpider: React.FC = () => {
       playBoing();
       later(() => {
         if (E.current.mode === 'hop') startFall(vx, vy);
-      }, 130);
+      }, 170);
       return true;
     },
-    [later, mx, my, playBoing, reduceMotion, setMode, startFall]
+    [later, mx, my, playBoing, reduceMotion, setFlip, setMode, startFall]
   );
 
   // Climb straight up a thread onto a title bar, or rappel down to the taskbar.
@@ -608,20 +643,24 @@ export const PixelSpider: React.FC = () => {
       setMode('drag');
     }
     const g = geo.current;
-    const x = ev.clientX - g.cx;
-    const y = ev.clientY + DRAG_THREAD - g.head;
+    const x = ev.clientX - grip();
+    const y = ev.clientY + DRAG_THREAD - g.gripY;
     const now = performance.now();
     d.samples = [...d.samples.filter((s) => now - s.t < 90), { x: ev.clientX, y: ev.clientY, t: now }];
     const prevX = mx.get();
     mx.set(x);
     my.set(y);
-    rotTarget.set(clamp((prevX - x) * 1.6, -32, 32));
+    // Legs trail behind the hand, and swing back down when it stops.
+    rotTarget.set(clamp((x - prevX) * 1.8, -SWING.max, SWING.max));
+    clearTimeout(e.stillTimer);
+    e.stillTimer = setTimeout(() => rotTarget.set(0), 60);
   };
 
   const onPointerUp = (ev: React.PointerEvent<HTMLButtonElement>) => {
     const e = E.current;
     const d = e.drag;
     e.drag = null;
+    clearTimeout(e.stillTimer);
     if (!d || d.id !== ev.pointerId) return;
     if (!d.active) {
       handleClick();
@@ -735,15 +774,24 @@ export const PixelSpider: React.FC = () => {
     if (!moodRef.current || moodRef.current.anim === 'typing') setMood(anim, ms);
   });
 
-  // Blink every few seconds while idle.
+  // Legs kick while he hangs from a thread.
+  const swinging = mode === 'drag' || (mode === 'travel' && travelAnim === 'swing');
   useEffect(() => {
-    if (reduceMotion) return;
-    const id = setInterval(() => {
-      setBlink(true);
-      setTimeout(() => setBlink(false), 150);
-    }, 4200);
+    if (!swinging || reduceMotion) return;
+    const id = setInterval(() => setKick((k) => k + 1), 130);
     return () => clearInterval(id);
-  }, [reduceMotion]);
+  }, [swinging, reduceMotion]);
+
+  // His mouth moves for as long as the bubble is typing.
+  useEffect(() => {
+    if (!mascot.speechText) {
+      setTalking(false);
+      return;
+    }
+    setTalking(true);
+    const t = setTimeout(() => setTalking(false), clamp(mascot.speechText.length * 38, 900, 4200));
+    return () => clearTimeout(t);
+  }, [mascot.speechText, mascot.speechAt]);
 
   const animMs = useCallback((a: AnimName) => (anims[a].frames / anims[a].fps) * 1000 + 250, [anims]);
 
@@ -757,12 +805,12 @@ export const PixelSpider: React.FC = () => {
       setFlip(left);
       setMood('shoot-web', animMs('shoot-web'));
       playSwing();
-      const hx = sx + (left ? g.size * 0.18 : g.size * 0.82);
+      const hx = sx + (left ? g.size * 0.14 : g.size * 0.86);
       const hy = sy + g.size * 0.52;
-      later(() => setWebShot({ id: Date.now(), x1: hx, y1: hy, x2: tx, y2: ty }), 140);
+      later(() => setWebShot({ id: Date.now(), x1: hx, y1: hy, x2: tx, y2: ty }), 230);
       later(() => setWebShot(null), 1100);
     },
-    [animMs, later, mx, my, playSwing, setMood]
+    [animMs, later, mx, my, playSwing, setFlip, setMood]
   );
 
   const fidget = useCallback(() => {
@@ -775,7 +823,7 @@ export const PixelSpider: React.FC = () => {
     if (DIRECTIONAL_ANIMS.has(a)) setFlip(Math.random() < 0.5);
     const ms = a === 'scratch' || a === 'laugh' ? 2200 : a === 'look-left' || a === 'look-right' ? 1100 : a === 'wave' ? 2000 : a === 'sit' || a === 'tea' || a === 'meditate' ? rand(5000, 8000) : a === 'juggle' || a === 'solder' || a === 'flex' ? 3000 : a === 'spin' ? 1250 : a === 'cool' ? 2600 : animMs(a);
     setMood(a, ms);
-  }, [animMs, setMood]);
+  }, [animMs, setFlip, setMood]);
 
   // Windows he could jump or climb onto from where he is.
   const reachableWindows = useCallback(() => {
@@ -1090,12 +1138,12 @@ export const PixelSpider: React.FC = () => {
   if (!settings.mascot || (isMobile && anyWindowVisible)) return null;
 
   const contextAnim = mascot.frame !== 'idle' && mascot.frame !== 'swinging' ? MOOD_TO_ANIM[mascot.frame] : null;
-  const physical: Partial<Record<Mode, AnimName>> = { drag: 'dangle', fall: 'fall', land: 'land', hop: hopAnim, walk: skating ? 'skate' : running ? 'run' : 'walk', travel: travelAnim, hang: 'hang' };
+  const physical: Partial<Record<Mode, AnimName>> = { drag: 'swing', fall: tumbling ? 'tumble' : 'fall', land: 'land', hop: hopAnim, walk: skating ? 'skate' : running ? 'run' : 'walk', travel: travelAnim, hang: 'hang' };
   const anim: AnimName =
     physical[mode] ??
     mood?.anim ??
     contextAnim ??
-    (sleeping ? 'sleep' : look ? (look === 'left' ? 'look-left' : 'look-right') : blink ? 'blink' : 'idle');
+    (sleeping ? 'sleep' : talking ? 'talk' : look ? (look === 'left' ? 'look-left' : 'look-right') : 'idle');
   // A strip that hasn't arrived (or failed) falls back to the idle pose.
   const shown = strips.has(anim) ? anim : 'idle';
   const oneShotKey = mode === 'hop' || mode === 'land' ? playId : mood?.id ?? 0;
@@ -1161,20 +1209,21 @@ export const PixelSpider: React.FC = () => {
         <motion.div
           aria-hidden="true"
           className="fixed top-0 w-[2px] bg-lavender/70 z-[749] pointer-events-none"
-          style={{ left: threadLeft, height: threadHeight }}
+          // Swinging or climbing it runs to his hand; upside down it is tied to his feet.
+          style={mode === 'hang' ? { left: sx + cx - 1, height: Math.max(0, sy + head + 8) } : { left: threadLeft, height: threadHeight }}
         />
       )}
 
       <motion.div
         className="fixed left-0 top-0 z-[750] pointer-events-none"
-        style={{ x: mx, y: my, width: size, height: size }}
+        style={{ x: pxX, y: pxY, width: size, height: size }}
       >
         {/* Web line from the cursor while carried */}
         {mode === 'drag' && (
-          <div aria-hidden="true" className="absolute w-[2px] bg-lavender/80" style={{ left: cx - 1, top: head - DRAG_THREAD, height: DRAG_THREAD + 6 }} />
+          <div aria-hidden="true" className="absolute w-[2px] bg-lavender/80" style={{ left: grip() - 1, top: gripY - DRAG_THREAD, height: DRAG_THREAD }} />
         )}
 
-        {mascot.speechText && (standing || mode === 'hang') && (
+        {mascot.speechText && (standing || mode === 'hang') && shown !== 'backflip' && (
           <div
             className={`absolute flex w-[min(16rem,calc(100vw-24px))] md:w-[240px] ${bubbleLeft ? 'justify-start' : 'justify-end'}`}
             style={
@@ -1256,7 +1305,7 @@ export const PixelSpider: React.FC = () => {
             ev.stopPropagation();
             setMenu({ x: ev.clientX, y: ev.clientY });
           }}
-          style={{ rotate: rot, transformOrigin: `${cx}px ${head}px`, touchAction: 'none' }}
+          style={{ touchAction: 'none' }}
           className={`relative block pointer-events-auto select-none outline-none focus-visible:outline-dotted focus-visible:outline-2 focus-visible:outline-lavender ${
             mode === 'drag' ? 'cursor-grabbing' : 'cursor-grab'
           }`}
@@ -1266,6 +1315,7 @@ export const PixelSpider: React.FC = () => {
             meta={anims[shown]}
             src={strips.url(shown)}
             size={size}
+            frame={shown === 'swing' ? swingFrame(flip ? -lean : lean, kick) : undefined}
             flip={DIRECTIONAL_ANIMS.has(anim) && flip}
             paused={reduceMotion}
             playId={oneShotKey}
@@ -1282,6 +1332,8 @@ export const PixelSpider: React.FC = () => {
           onClose={() => setMenu(null)}
           onPick={(cmd) => {
             setMenu(null);
+            // The mouse is on top of him now: don't let the hover reaction cut the move short.
+            E.current.hoverCooldownUntil = Date.now() + 6000;
             mascot.sendCommand(cmd);
           }}
           onWardrobe={() => {

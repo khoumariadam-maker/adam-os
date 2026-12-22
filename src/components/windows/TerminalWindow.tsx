@@ -200,7 +200,7 @@ const HELP: { group: HelpGroup; usage: string; desc: string }[] = [
 ];
 
 // Strips that only make sense while he is moving.
-const NOT_EMOTES: AnimName[] = ['idle', 'blink', 'look-left', 'look-right', 'walk', 'run', 'skate', 'fall', 'land', 'climb', 'dangle', 'hang', 'loading'];
+const NOT_EMOTES: AnimName[] = ['idle', 'blink', 'look-left', 'look-right', 'walk', 'run', 'skate', 'fall', 'land', 'climb', 'dangle', 'hang', 'loading', 'swing', 'tumble', 'talk'];
 
 const COMMAND_NAMES: string[] = [
   'help', 'about', 'bio', 'projects', 'skills', 'neofetch', 'apps', 'open', 'start', 'contact', 'email', 'tour',

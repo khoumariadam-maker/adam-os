@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { DEFAULT_ANIMS, type AnimName } from '@/components/mascot/anims';
+import { DEFAULT_ANIMS, SPRITE_GEOMETRY, swingFrame, type AnimName } from '@/components/mascot/anims';
 import { skinStrip } from '@/components/mascot/recolour';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMascot } from '@/context/MascotContext';
@@ -18,7 +18,9 @@ import { Window } from '../Window';
 
 const KEY = 'adam_os_threadline_best';
 const TROPHY_M = 200;
-const SPRITE = 84;
+const UNIT = 1.5; // canvas px per art pixel
+const FRAME = 96;
+const REACH = 22;
 const ltr = (s: string) => `\u2066${s}\u2069`;
 
 // The game is a scene inside a machine at night: the same colours in both themes.
@@ -177,12 +179,16 @@ function drawScene(ctx: CanvasRenderingContext2D, w: World, viewW: number, sprit
   ctx.globalAlpha = 1;
 
   const X = w.x - cam;
+  // On the thread, his hand is REACH before the point the game swings around (his belly).
+  const angle = w.rope ? Math.atan2(w.x - w.rope.x, w.y - w.rope.y) : 0;
+  const handX = Math.round(X - Math.sin(angle) * REACH);
+  const handY = Math.round(w.y - Math.cos(angle) * REACH);
   if (w.rope) {
     ctx.strokeStyle = COL.lav;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(w.rope.x - cam, w.rope.y);
-    ctx.lineTo(X, w.y);
+    ctx.lineTo(handX, handY);
     ctx.stroke();
     ctx.fillStyle = COL.white;
     ctx.fillRect(w.rope.x - cam - 4, w.rope.y - 3, 8, 6);
@@ -198,21 +204,24 @@ function drawScene(ctx: CanvasRenderingContext2D, w: World, viewW: number, sprit
     }
   }
 
-  // The spider: on the thread he turns with it; in the air he flips, then falls.
+  // The spider: on the thread he leans with it (a frame per angle, so his pixels stay square);
+  // in the air he flips, then falls.
   const flipT = flying * 14;
-  const anim: AnimName = w.rope ? 'dangle' : w.dead ? 'dizzy' : flipT < 5 ? 'backflip' : 'fall';
+  const anim: AnimName = w.rope ? 'swing' : w.dead ? 'dizzy' : flipT < 5 ? 'backflip' : 'fall';
   const img = sprites[anim];
-  const { frames } = DEFAULT_ANIMS[anim];
-  const frame = anim === 'backflip' ? 2 + Math.floor(flipT) : Math.floor(w.time * (anim === 'dangle' ? 5 : 8)) % frames;
-  ctx.save();
-  ctx.translate(X, w.y);
-  if (w.rope) ctx.rotate(Math.atan2(w.x - w.rope.x, w.y - w.rope.y) * -1);
-  if (img?.complete && img.naturalWidth) ctx.drawImage(img, mod(frame, frames) * 256, 0, 256, 256, -SPRITE / 2, -SPRITE * 0.42, SPRITE, SPRITE);
-  else {
+  const { frames, fps } = DEFAULT_ANIMS[anim];
+  const tick = Math.floor(w.time * fps);
+  const frame = w.rope ? swingFrame((-angle * 180) / Math.PI, tick) : anim === 'backflip' ? 4 + Math.floor(flipT) : tick % frames;
+  if (img?.complete && img.naturalWidth) {
+    const left = w.rope ? handX - (16 + SPRITE_GEOMETRY.gripX * 64) * UNIT : Math.round(X) - (FRAME / 2) * UNIT;
+    const top = w.rope ? handY - (16 + SPRITE_GEOMETRY.gripY * 64) * UNIT : Math.round(w.y) - (FRAME / 2 - 2) * UNIT;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, frame * FRAME, 0, FRAME, FRAME, left, top, FRAME * UNIT, FRAME * UNIT);
+    ctx.imageSmoothingEnabled = true;
+  } else {
     ctx.fillStyle = COL.lav;
-    ctx.fillRect(-14, -14, 28, 28);
+    ctx.fillRect(X - 14, w.y - 14, 28, 28);
   }
-  ctx.restore();
 }
 
 export const ThreadlineWindow: React.FC = () => {
@@ -254,7 +263,7 @@ export const ThreadlineWindow: React.FC = () => {
   // He plays in whatever he is wearing.
   useEffect(() => {
     let live = true;
-    (['dangle', 'fall', 'backflip', 'dizzy'] as const).forEach((a) =>
+    (['swing', 'fall', 'backflip', 'dizzy'] as const).forEach((a) =>
       skinStrip(settings.mascotSkin, a).then(
         (src) => {
           const img = new Image();

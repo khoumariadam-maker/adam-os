@@ -24,6 +24,11 @@ const crc32 = (b: Uint8Array, from: number, to: number) => {
 
 const hex = (n: number) => n.toString(16).padStart(6, '0');
 
+const mix = (a: string, b: string, t: number) => {
+  const [x, y] = [parseInt(a, 16), parseInt(b, 16)];
+  return hex([16, 8, 0].reduce((n, s) => n | (Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t) << s), 0));
+};
+
 /** What each palette colour becomes under a skin. */
 export function colourMap(skin: Skin): (rgb: string) => string {
   if (skin.mono) {
@@ -37,8 +42,16 @@ export function colourMap(skin: Skin): (rgb: string) => string {
     };
   }
   const table: Record<string, string> = {};
-  (Object.keys(skin.colours ?? {}) as Part[]).forEach((part) => {
-    table[PART_RGB[part]] = skin.colours![part]!;
+  const set = { ...skin.colours };
+  // Highlights and shades a skin doesn't name follow from its base colour.
+  if (set.pants) {
+    set.pantsLight ??= mix(set.pants, 'ffffff', 0.16);
+    set.pantsDark ??= mix(set.pants, '000000', 0.38);
+  }
+  if (set.eye) set.eyeShade ??= mix(set.eye, set.mask ?? PART_RGB.mask, 0.22);
+  if (set.shoe) set.shoeDark ??= mix(set.shoe, '000000', 0.32);
+  (Object.keys(set) as Part[]).forEach((part) => {
+    table[PART_RGB[part]] = set[part]!;
   });
   return (rgb) => table[rgb] ?? rgb;
 }
@@ -66,7 +79,7 @@ export function recolourPng(src: ArrayBuffer, map: (rgb: string) => string): Uin
   throw new Error('not a palette PNG');
 }
 
-export const stripPath = (skin: Skin, anim: AnimName) => asset(`/mascot/v2/${skin.outfit ? `${skin.outfit}/` : ''}${anim}.png`);
+export const stripPath = (skin: Skin, anim: AnimName) => asset(`/mascot/v3/${skin.outfit ? `${skin.outfit}/` : ''}${anim}.png`);
 
 const cache: Record<string, Promise<string>> = {};
 

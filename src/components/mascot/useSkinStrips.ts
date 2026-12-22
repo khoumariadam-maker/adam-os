@@ -6,7 +6,7 @@ import { ANIM_NAMES, CORE_ANIMS, type AnimName } from './anims';
 
 type Urls = Partial<Record<AnimName, string>>;
 
-const plain = (a: AnimName) => asset(`/mascot/v2/${a}.png`);
+const plain = (a: AnimName) => asset(`/mascot/v3/${a}.png`);
 
 /**
  * Strip URLs for the current skin. The original look is served straight from the files; other skins

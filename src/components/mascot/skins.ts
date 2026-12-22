@@ -1,18 +1,18 @@
 // Pixel Spider's wardrobe. A skin is a set of colours for the parts of the character, plus an
 // optional accessory. The colours are swapped inside the PNG palette in the browser
 // (recolour.ts), so every skin works with every animation without extra image files;
-// accessories change the outline, so those have their own strips (public/mascot/v2/<outfit>/).
+// accessories change the outline, so those have their own strips (public/mascot/v3/<outfit>/).
 
 import type { TrophyId } from '@/lib/trophies';
 
 export type Outfit = '' | 'headphones' | 'gradcap' | 'goggles' | 'crown';
 
-// Must match the tag colours in scripts/mascot/build_frames_v2.py and outfits.py.
+// Must match the first block of PALETTE in scripts/mascot/px.py.
 export const PART_RGB = {
-  mask: '131219', maskNavy: '1e1f38', web: '2730b7', webDark: '1d227a',
-  hair: '141218', hairNavy: '1e1f39', hairMid: '28282e', hairLight: '3f3d46',
-  hood: 'eee7d6', hoodMid: 'd5ccbd', hoodDark: 'bcb2a3', seam: 'b58e79', seamDark: '806e67',
-  shirt: '13121a', pants: '121218', eye: 'fefefe',
+  mask: '131219', maskNavy: '23264a', web: '3a45dc', webDark: '232a86', hair: '17161d',
+  hairMid: '2d2d38', hairLight: '514f5f', hood: 'eee7d6', hoodMid: 'd5ccbd', hoodDark: 'a89d8d',
+  seam: 'b58e79', seamDark: '806e67', shirt: '1a1922', pants: '262a48', pantsLight: '39406a',
+  pantsDark: '191b30', eye: 'fefefe', eyeShade: 'c9cdee', shoe: 'f4f1ea', shoeDark: 'a9a6b8',
   acc: '212cf5', accDark: '161d9a', accLight: 'c3c6ee', gold: 'ffe55d', goldDark: 'c9a227',
 } as const;
 
@@ -45,6 +45,7 @@ export const SKINS: Skin[] = [
     note: { en: 'For debugging after midnight.', ar: 'لتصحيح الأخطاء بعد منتصف الليل.' },
     outfit: '',
     colours: {
+      shoe: 'c3c6ed',
       hood: '2b3064', hoodMid: '21254f', hoodDark: '181b3b', seam: '727bf0', seamDark: '3f47b0',
       web: 'c3c6ed', webDark: '727bd0', eye: 'dfe2ff', shirt: '212cf4', pants: '0d0f24',
     },
@@ -55,6 +56,7 @@ export const SKINS: Skin[] = [
     note: { en: 'Green solder mask, copper traces.', ar: 'طلاء أخضر ومسارات نحاسية.' },
     outfit: '',
     colours: {
+      shoe: 'e0a050',
       hood: '1f8f5c', hoodMid: '187449', hoodDark: '115637', seam: 'f0b860', seamDark: 'c98a3a',
       mask: '0c2a1d', maskNavy: '0f3b28', web: 'e0a050', webDark: '9a6428', eye: 'ffe55c', shirt: '0c2a1d', pants: '123524',
     },
@@ -65,6 +67,7 @@ export const SKINS: Skin[] = [
     note: { en: 'Goggles up, soldering iron warm.', ar: 'النظارات مرفوعة وكاوية اللحام ساخنة.' },
     outfit: 'goggles',
     colours: {
+      shoe: 'e8b23c',
       hood: 'e8b23c', hoodMid: 'cf9628', hoodDark: 'a87518', seam: '5e3b28', seamDark: '4a2c1c',
       web: 'e8b23c', webDark: '8a641c', shirt: '4a4a5a', pants: '2c3450', acc: '4a4a5a', accDark: '2c2c38', accLight: 'b0b3bc', gold: '72ffb4', goldDark: '3cc486',
     },
@@ -75,6 +78,7 @@ export const SKINS: Skin[] = [
     note: { en: 'Pink headphones, black jacket.', ar: 'سماعات وردية وسترة سوداء.' },
     outfit: 'headphones',
     colours: {
+      shoe: 'ff3a66',
       hood: '34303f', hoodMid: '29262f', hoodDark: '1e1c24', seam: 'ff3a66', seamDark: 'b0284a',
       web: 'c3c6ed', webDark: '6d70a0', shirt: 'ff8fb1', pants: '1b1a24', acc: 'ff3a66', accDark: 'b0284a', accLight: 'ffb3c6',
     },
@@ -85,6 +89,7 @@ export const SKINS: Skin[] = [
     note: { en: 'Cap, gown and a gold tassel.', ar: 'قبعة وثوب وشرّابة ذهبية.' },
     outfit: 'gradcap',
     colours: {
+      shoe: '2a2a36',
       hood: '1d2496', hoodMid: '181d78', hoodDark: '12165a', seam: 'ffe55c', seamDark: 'c9a227',
       web: '727bf0', webDark: '3f47b0', shirt: 'eee7d6', pants: '12165a', acc: '1d2496', accDark: '12165a', accLight: '727bf0',
     },
@@ -95,6 +100,7 @@ export const SKINS: Skin[] = [
     note: { en: 'Green and white, from Bouira.', ar: 'أخضر وأبيض، من البويرة.' },
     outfit: '',
     colours: {
+      shoe: 'ffffff',
       hood: 'ffffff', hoodMid: 'dfe6e2', hoodDark: 'b9c7bf', seam: '1f8f5c', seamDark: '14663f',
       mask: '0e4a30', maskNavy: '0a3824', web: 'ffffff', webDark: '9fd0b6', shirt: 'ff3a66', pants: '1f8f5c',
     },
@@ -105,8 +111,9 @@ export const SKINS: Skin[] = [
     note: { en: 'White lines on drafting blue.', ar: 'خطوط بيضاء على أزرق المخططات.' },
     outfit: '',
     colours: {
+      shoe: 'ffffff',
       hood: '3a5fe0', hoodMid: '2f4fc4', hoodDark: '243e9e', seam: 'ffffff', seamDark: 'c3c6ed',
-      mask: '1b2f86', maskNavy: '16276e', web: 'ffffff', webDark: '9db0f5', hair: '16246a', hairNavy: '1f3392', hairMid: '1f3392', hairLight: '6f8bf0',
+      mask: '1b2f86', maskNavy: '16276e', web: 'ffffff', webDark: '9db0f5', hair: '16246a', hairMid: '1f3392', hairLight: '6f8bf0',
       shirt: '16276e', pants: '1b2f86',
     },
   },
@@ -132,6 +139,7 @@ export const SKINS: Skin[] = [
     note: { en: 'For finding every trophy.', ar: 'لمن يجمع كل الكؤوس.' },
     outfit: 'crown',
     colours: {
+      shoe: 'ffd84a',
       hood: 'ffd84a', hoodMid: 'e0b02c', hoodDark: 'b58518', seam: '8a5a10', seamDark: '6b440a',
       mask: '2a1c06', maskNavy: '3b290c', web: 'ffd84a', webDark: 'b58518', eye: 'fff6cf', shirt: '2a1c06', pants: '3b290c',
     },
