@@ -61,7 +61,10 @@ test.describe('Spider.exe', () => {
     await expect(frame).toBeVisible();
     // 96 art pixels a side: exactly 2x on a desktop and 1x on a phone, with no smoothing.
     const side = isMobile ? 96 : 192;
-    expect(await frame.evaluate((el: HTMLElement) => [el.offsetWidth, el.offsetHeight, getComputedStyle(el).imageRendering])).toEqual([side, side, 'pixelated']);
+    // Polled: he is redrawn when he changes moves, so one reading can catch an element on its way out.
+    await expect
+      .poll(() => frame.evaluate((el: HTMLElement) => [el.offsetWidth, el.offsetHeight, getComputedStyle(el).imageRendering]))
+      .toEqual([side, side, 'pixelated']);
   });
 
   test('one-shot emotes always show whole frames', async ({ page, isMobile }) => {

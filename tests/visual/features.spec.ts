@@ -1,8 +1,18 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { noSideScroll, prepare, watchErrors } from './helpers';
 
 // Behaviour tests for the Step 3 features: each one opens, works at phone size, works in Arabic,
 // and doesn't scroll sideways. No screenshots here (screens.spec.ts owns the baselines).
+
+/** The desktop shows a moment before its shortcuts listen, so press again until the palette opens. */
+const openPalette = async (page: Page) => {
+  const palette = page.getByRole('dialog', { name: 'Search apps and actions' });
+  await expect(async () => {
+    if (!(await palette.isVisible())) await page.keyboard.press('Control+k');
+    await expect(palette).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  return palette;
+};
 
 test.describe('deep links', () => {
   test('open a case study from a shared link, skipping the boot', async ({ page }) => {
@@ -56,8 +66,7 @@ test.describe('deep links', () => {
     await prepare(page);
     await page.goto('/');
     await expect(page.locator('[data-icon-id="projects"]')).toBeVisible();
-    await page.keyboard.press('Control+k');
-    await expect(page.getByRole('dialog', { name: 'Search apps and actions' })).toBeVisible();
+    await openPalette(page);
     await page.keyboard.type('race');
     await expect(page.getByRole('option', { name: /Project: Race Challenge/ })).toBeVisible();
     await page.keyboard.press('Enter');
@@ -183,9 +192,7 @@ test.describe('first-visit tour', () => {
     await prepare(page);
     await page.goto('/');
     await expect(page.locator('[data-icon-id="about"]')).toBeVisible();
-    await page.keyboard.press('Control+k');
-    const palette = page.getByRole('dialog', { name: 'Search apps and actions' });
-    await expect(palette).toBeVisible();
+    const palette = await openPalette(page);
     await page.keyboard.type('tour');
     await palette.getByRole('option', { name: /Take the tour/ }).click();
     await expect(page.getByText('Step 1 of 5')).toBeVisible();
