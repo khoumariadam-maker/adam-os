@@ -15,7 +15,7 @@ export function useView(full: boolean) {
     if (!el) return;
     const size = () => {
       const dpr = window.devicePixelRatio || 1;
-      const { w, k } = full ? stageSize(el.clientWidth, el.clientHeight, dpr, WIDEST) : stageSize(el.clientWidth - 8, Math.max(240, window.innerHeight - 300), dpr);
+      const { w, k } = full ? stageSize(el.clientWidth, el.clientHeight, dpr, WIDEST) : stageSize(el.clientWidth - 8, Math.max(240, window.innerHeight - 236), dpr);
       setView((v) => (v.w === w && v.k === k && v.dpr === dpr ? v : { w, k, dpr }));
     };
     size();

@@ -24,7 +24,7 @@ A Windows 98-style desktop you can actually use: draggable windows, a Start menu
 | GitHub.exe | Live public GitHub activity: repos, recent pushes and a 7-week heatmap (no backend) |
 | Paint.exe | Pixel-art editor: drag to draw (finger, pen or mouse), pencil, eraser, fill, eyedropper, line, mirror, undo/redo, 16 or 32 px canvas, autosave, PNG export |
 | Explorer, Jukebox, Settings | Classic accessories. Settings has the theme, wallpapers, living wallpaper, CRT bloom, screensaver and cursor |
-| Spider.exe | The mascot's wardrobe: 11 skins, 33 emotes to play, and a trophy shelf. See below |
+| Spider.exe | The mascot's wardrobe: 11 skins, 32 emotes to play, and a trophy shelf. See below |
 | LineBot.exe | Tune a PID controller (Kp, Ki, Kd, speed) and race a line-following robot on 3 tracks, against the ghost of your best lap |
 | Router.exe | A circuit-board puzzle: join the pads without crossing traces, using as little copper as you can. 24 boards plus a board of the day |
 | Threadline.exe | A swinging game: hold to shoot a thread, let go to fly, shoot webs while you swing. **Story** ends the first level with a boss, the Cable Kraken (dodge, shoot, then pull on the beat); **Endless** is a journey through a PC: server hall, copper forest, cooling, power supply and processor core, 150 m each, then round again. Three difficulties, hearts, power-ups and an Overclock mode. You play in the skin you're wearing. Turn a phone sideways for full screen |
