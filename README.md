@@ -24,10 +24,10 @@ A Windows 98-style desktop you can actually use: draggable windows, a Start menu
 | GitHub.exe | Live public GitHub activity: repos, recent pushes and a 7-week heatmap (no backend) |
 | Paint.exe | Pixel-art editor: drag to draw (finger, pen or mouse), pencil, eraser, fill, eyedropper, line, mirror, undo/redo, 16 or 32 px canvas, autosave, PNG export |
 | Explorer, Jukebox, Settings | Classic accessories. Settings has the theme, wallpapers, living wallpaper, CRT bloom, screensaver and cursor |
-| Spider.exe | The mascot's wardrobe: 11 skins, 32 emotes to play, and a trophy shelf. See below |
+| Spider.exe | The mascot's wardrobe: 12 skins, 32 emotes to play, and a trophy shelf. See below |
 | LineBot.exe | Tune a PID controller (Kp, Ki, Kd, speed) and race a line-following robot on 3 tracks, against the ghost of your best lap |
 | Router.exe | A circuit-board puzzle: join the pads without crossing traces, using as little copper as you can. 24 boards plus a board of the day |
-| Threadline.exe | A swinging game: hold to shoot a thread, let go to fly, shoot webs while you swing. **Story** ends the first level with a boss, the Cable Kraken (dodge, shoot, then pull on the beat); **Endless** is a journey through a PC: server hall, copper forest, cooling, power supply and processor core, 150 m each, then round again. Three difficulties, hearts, power-ups and an Overclock mode. You play in the skin you're wearing. Turn a phone sideways for full screen |
+| Threadline.exe | A swinging game: hold to shoot a thread, let go to fly, shoot webs while you swing. It is a journey through a PC: server hall, copper forest, cooling, power supply and processor core. **Story** ends each of the five with a boss (Cable Kraken, Solder Wasp, Turbine, Surge and the Bug): dodge, wrap it in webs, then pull on the beat. Any level you have reached can be picked again. **Endless** has no bosses, 150 m a zone, then round again. Three difficulties, hearts, power-ups and an Overclock mode. You play in the skin you're wearing. Turn a phone sideways for full screen |
 | SpiderSnake, Minesweeper | Two more games. All best scores are saved locally |
 
 **Car.exe** is a simulation of my final-year project: an ESP32-S3 that reads the car through an ELM327 OBD-II adapter over Bluetooth Low Energy, with GPS, an IMU, a screen and voice. Nothing talks to a real car, and the window says so. It uses the real protocol formats, though (`src/lib/car/obd.ts`, checked by `npm run test:car`):
@@ -88,12 +88,12 @@ The Start menu and `/resume` show a **Last updated** date: the date of the last 
   - yank a window he's standing on and he loses his balance; throw him hard and he lands dizzy; hover over him for a reaction, park your cursor near him and he waves
   - right-click him for a menu (pet, dance, jump, wave, web-swing, shoot web, trick, thumbs up, sit, nap, go home, hide); *Follow cursor*, backflip, skate and hang are there too; the terminal has `emote <name>`, `skin <name>`, `trophies`, `pet`, `dance`, `nap`, `jump`, `trick`, `web` and `sit`; the Jukebox makes him dance; the Konami code starts a dance break
   - he's shown at exactly 2× on a desktop and 1× on a phone, always on whole pixels; hide him in Settings or with Ctrl+K
-- **Skins** are recoloured in the browser: each part of the art has its own palette slot, so a skin only rewrites the PNG's palette. Eight are open from the start and three are unlocked by trophies. **Trophies** (11) are earned across the desktop: petting the spider, exploring apps, the games and the Breadboard challenges. He also reacts to the app you open.
+- **Skins** are recoloured in the browser: each part of the art has its own palette slot, so a skin only rewrites the PNG's palette. Eight are open from the start and four are unlocked by trophies. **Trophies** (12) are earned across the desktop: petting the spider, exploring apps, the games and the Breadboard challenges. He also reacts to the app you open.
 
 <p align="center"><img src="docs/screenshots/spider-moves.gif" alt="Pixel Spider walking, doing a backflip, dancing, skating, drinking tea and swinging" width="576"></p>
 <p align="center"><img src="docs/screenshots/spider-emotes-desktop.webp" alt="Spider.exe, the emotes tab with the power-up playing" width="520"> <img src="docs/screenshots/spider-phone-ar.webp" alt="Spider.exe in Arabic on a phone" width="180"></p>
 
-<p align="center"><img src="docs/screenshots/threadline-boss.webp" alt="Threadline.exe: Overclock mode, the Cable Kraken striking, the pull on the beat, and the end of the fight" width="720"></p>
+<p align="center"><img src="docs/screenshots/threadline-bosses.webp" alt="Threadline.exe: the five bosses, and the Bug wrapped up and carried off at the end" width="720"></p>
 <p align="center"><img src="docs/screenshots/threadline-zones.webp" alt="Threadline.exe: the five zones side by side" width="720"></p>
 <p align="center"><img src="docs/screenshots/linebot-desktop.webp" alt="LineBot.exe" width="340"> <img src="docs/screenshots/router-desktop.webp" alt="Router.exe" width="340"></p>
 
@@ -113,7 +113,7 @@ npm start          # serve ./out locally
 npm run typecheck
 npm run test:visual   # screenshot tests (run `npm run build` first)
 npm run test:circuit  # checks the circuit solver against hand calculations
-npm run test:games    # plays the games headless: every track and board can be won
+npm run test:games    # plays the games headless: every track, board and boss can be won. `npm run test:games -- wasp` plays one boss
 npm run test:car      # checks the OBD-II decoding and the demo drive cycle
 ```
 
@@ -145,8 +145,8 @@ Environment variables (both optional):
 | Lab demo video | drop a file at `public/lab/demo.mp4` |
 | Icons | edit `src/lib/pixel-icons.ts`, then `python3 scripts/icons/render_icons.py --force` to refresh the desktop PNGs |
 | Mascot animation frames | `python3 scripts/mascot/build.py` draws every frame into `public/mascot/v3/` with `anims.json`. He is a jointed puppet (`body.py`), and each move is a list of poses in `moves.py`. To look before writing: `--only walk --dry --sheet sheet.png` or `--gif walk.gif`. Copy changed frame counts from `anims.json` into `src/components/mascot/anims.ts` |
-| Mascot scenes and frame review | `scripts/mascot/scenes.py` holds the long moves that have a start, a part that repeats and an end (basketball, cat, dance), `stunts.py` the drone, the power-up and the hammock with their props in `gear.py`, `overclock.py` the transformation with the golden hair from `crest.py`, `bookends.py` the starts and ends of the older emotes, `flight.py` the ones for Threadline.exe (and the golden hair the game lays on top), and `bosses.py` the game's bosses. `python3 scripts/mascot/review.py --check` tests every frame; `python3 scripts/mascot/review.py page.html` builds a page to step through them. Last step before a commit: `python3 scripts/mascot/build.py --squeeze` makes the files about 15% smaller without changing a pixel (needs `pip install zopfli`, only on your computer) |
-| Threadline.exe | Rules in `src/lib/games/threadline/` (no screen needed, so bots can play them): `world.ts`, `step.ts`, `powers.ts`, `bosses.ts`. The picture in `src/components/threadline/`: `journey.ts` (the zones), one file per zone, `objects.ts` and `things.ts` (ceiling, towers, bits, keys, gifts), `scene.ts` (one picture), `actor.ts` (his pose and the effects), `fire.ts` (the Overclock flames), `boss.ts`, `hud.ts`. `Stage.tsx` is the screen with its menus, `text.ts` every word in both languages |
+| Mascot scenes and frame review | `scripts/mascot/scenes.py` holds the long moves that have a start, a part that repeats and an end (basketball, cat, dance), `stunts.py` the drone, the power-up and the hammock with their props in `gear.py`, `overclock.py` the transformation with the golden hair from `crest.py`, `bookends.py` the starts and ends of the older emotes, `flight.py` the ones for Threadline.exe (and the golden hair the game lays on top), and `bosses.py` the game's bosses (one `boss_*.py` each, `boss_kit.py` for what they share). `python3 scripts/mascot/review.py --check` tests every frame; `python3 scripts/mascot/review.py page.html` builds a page to step through them. Last step before a commit: `python3 scripts/mascot/build.py --squeeze` makes the files about 15% smaller without changing a pixel (needs `pip install zopfli`, only on your computer) |
+| Threadline.exe | Rules in `src/lib/games/threadline/` (no screen needed, so bots can play them): `world.ts`, `step.ts`, `powers.ts`, `bosses.ts` (how a fight goes) and `attacks.ts` (what can hit him). The picture in `src/components/threadline/`: `journey.ts` (the zones), one file per zone, `objects.ts` and `things.ts` (ceiling, towers, bits, keys, gifts), `scene.ts` (one picture), `actor.ts` (his pose and the effects), `fire.ts` (the Overclock flames), `boss.ts`, `ammo.ts` (what bosses throw), `hud.ts`. `Stage.tsx` is the screen with its menus, `text.ts` every word in both languages |
 | Mascot skins | `src/components/mascot/skins.ts` (colours per part); accessories are drawn in `scripts/mascot/outfits.py` |
 | Trophies | `src/lib/trophies.ts` |
 | Theme colours | CSS variables at the top of `src/app/globals.css` |

@@ -103,7 +103,7 @@ another domain, a privacy question and a number that may look small. *Not recomm
 
 | Feature | What | Why it helps | Notes |
 | --- | --- | --- | --- |
-| Mascot skins, emotes, moves | 11 skins, 13 new animations, Spider.exe | A character people remember, and a reason to come back | Original designs only. The skins recolour the PNG palette in the browser |
+| Mascot skins, emotes, moves | 12 skins, 13 new animations, Spider.exe | A character people remember, and a reason to come back | Original designs only. The skins recolour the PNG palette in the browser |
 | Mascot redraw | Pixel Spider drawn again from scratch: 47 animations, real joints, hands and springy hair | The first version stretched one still picture, so his hands and movements looked wrong | Frame-by-frame pixel art from `scripts/mascot/`; no new dependency |
 | Mascot scenes | Basketball, a cat, a drone, a power-up that breaks him into pixels, a web hammock and a new dance, on wider frames. Every emote now has a start and an end. A tool checks and shows every frame | Emotes used to be cut off in the middle and had no room for props | The five long scenes are only downloaded when they are played |
 | Breadboard workshop | 6 new parts, ESP32 programs, scope, 12 challenges, share links | Shows embedded know-how in the visitor's hands | Simplified models: the motor is a resistance, and the light sensor is a log curve |
@@ -111,6 +111,6 @@ another domain, a privacy question and a number that may look small. *Not recomm
 | Router.exe | PCB routing puzzle + board of the day | On theme, two-minute breaks | Boards are generated from a seed; a check solves all of them |
 | Threadline.exe | Endless swinging game | Shares the mascot's skins | Own rules, art and name |
 | Threadline.exe, a journey through a PC | Five pixel art zones with their own ceilings and towers, new swing, four tricks, crash and near miss | The first version was plain rectangles next to a detailed spider | Physics and scoring unchanged, so old records stay fair. The zones are painted by code in the visitor's browser, so they add no image files |
-| Threadline.exe with bosses (first part) | Story with difficulties, hearts, web shooting, power-ups, an Overclock mode and the first boss, the Cable Kraken; full screen when a phone is turned sideways; Endless stays | A game with a goal gets finished and talked about | Bots play every level and the fight at three difficulties before each release. The other four bosses come next |
+| Threadline.exe with bosses | Story of five levels, each with a boss that attacks in its own way, difficulties, hearts, web shooting, power-ups and an Overclock mode; full screen when a phone is turned sideways; Endless stays | A game with a goal gets finished and talked about | Bots play every level and the fight at three difficulties before each release. Pictures of all five bosses come to 240 KB, and only the one you meet is downloaded |
 | Overclock emote | He holds his power button until everything boots at once: golden hair, aura, lightning | The big move visitors want to show each other | Original design. No strobing, and a still picture with reduced motion |
-| Trophies | 11 goals over the whole desktop, 3 unlock skins | Leads visitors to apps they would miss | Stored only in the browser |
+| Trophies | 12 goals over the whole desktop, 4 unlock skins | Leads visitors to apps they would miss | Stored only in the browser |
