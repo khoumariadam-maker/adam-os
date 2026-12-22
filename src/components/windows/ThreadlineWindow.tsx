@@ -4,13 +4,14 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { skinStrip } from '@/components/mascot/recolour';
 import { endingTime, FLIGHT_ANIMS, follow, newShow, type Show } from '@/components/threadline/actor';
-import { ART_H, drawScene, makeArt, makeSprite, stageSize, type Art, type Sprites } from '@/components/threadline/scene';
+import { ZONE_M, ZONES, zoneAt } from '@/components/threadline/journey';
+import { ART_H, drawScene, makeArt, stageSize, type Art, type Sprites } from '@/components/threadline/scene';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMascot } from '@/context/MascotContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useSound } from '@/context/SoundContext';
 import { useWindowManager } from '@/context/WindowManagerContext';
-import { metres, newWorld, score, step, STEP, type World } from '@/lib/games/threadline';
+import { metres, newWorld, preview, score, step, STEP, type World } from '@/lib/games/threadline';
 import { useGameLoop } from '@/lib/hooks/useGameLoop';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { award } from '@/lib/trophies';
@@ -28,6 +29,7 @@ const UI = {
     fall: 'You ran out of thread.', crash: 'Straight into the hardware.',
     dist: 'Distance', bits: 'Bits', score: 'Score', best: 'Best',
     record: 'New record!',
+    zone: 'Zone', zones: 'Zones reached', from: (m: number) => `from ${m} m`,
     canvas: 'Pixel Spider swinging through the inside of a computer',
     over: (m: number, s: number) => `${m} m, score ${s}.`,
   },
@@ -38,6 +40,7 @@ const UI = {
     fall: 'نفد منك الخيط.', crash: 'اصطدمت بالعتاد مباشرة.',
     dist: 'المسافة', bits: 'البتات', score: 'النقاط', best: 'الأفضل',
     record: 'رقم قياسي جديد!',
+    zone: 'المنطقة', zones: 'المناطق التي وصلت إليها', from: (m: number) => `من ${ltr(`${m} m`)}`,
     canvas: 'العنكبوت يتأرجح داخل حاسوب',
     over: (m: number, s: number) => `${ltr(`${m} m`)}، النقاط ${s}.`,
   },
@@ -61,7 +64,10 @@ export const ThreadlineWindow: React.FC = () => {
   const [best, setBest] = useState(() => Math.max(0, Number(readStorage(KEY)) || 0));
   const [record, setRecord] = useState(false);
 
-  const world = useRef<World>(newWorld(7));
+  // The start screen shows the furthest zone you have reached.
+  const reached = Math.min(ZONES.length - 1, Math.floor(best / ZONE_M));
+  const world = useRef<World>();
+  world.current ??= reached ? preview(7, reached * ZONE_M + 60) : newWorld(7);
   const hold = useRef(false);
   const show = useRef<Show>(newShow());
   const art = useRef<Art | null>(null);
@@ -75,7 +81,7 @@ export const ThreadlineWindow: React.FC = () => {
     const g = canvas.current?.getContext('2d');
     if (!g) return;
     art.current ??= makeArt();
-    drawScene(g, art.current, world.current, show.current, view.w, sprites.current, best, calm);
+    world.current && drawScene(g, art.current, world.current, show.current, view.w, sprites.current, best, calm);
   }, [view.w, best, calm]);
   const drawRef = useRef(draw);
   drawRef.current = draw;
@@ -89,7 +95,7 @@ export const ThreadlineWindow: React.FC = () => {
           const img = new Image();
           img.onload = () => {
             if (!live) return;
-            sprites.current[a] = makeSprite(img);
+            sprites.current[a] = img;
             drawRef.current();
           };
           img.src = src;
@@ -121,8 +127,20 @@ export const ThreadlineWindow: React.FC = () => {
   }, []);
   useEffect(() => draw(), [draw, phase]);
 
+  // The zones further on are painted a picture at a time while nothing else is going on.
+  useEffect(() => {
+    let id: ReturnType<typeof setTimeout>;
+    const next = () => {
+      art.current ??= makeArt();
+      if (art.current.scenery.more()) id = setTimeout(next, 60);
+    };
+    id = setTimeout(next, 400);
+    return () => clearTimeout(id);
+  }, []);
+
   const end = () => {
     const w = world.current;
+    if (!w) return;
     const s = score(w);
     const isRecord = metres(w) > best;
     setHud({ m: metres(w), bits: w.bitsTaken });
@@ -149,6 +167,7 @@ export const ThreadlineWindow: React.FC = () => {
     STEP,
     () => {
       const w = world.current;
+      if (!w) return;
       if (w.dead) {
         w.events = [];
         follow(show.current, w, best, calm);
@@ -212,7 +231,9 @@ export const ThreadlineWindow: React.FC = () => {
     };
   }, [front, running, phase, play]);
 
+  const zone = zoneAt(world.current.x);
   const stats: Array<[string, string]> = [
+    [ui.zone, ZONES[zone][lang]],
     [ui.dist, `${hud.m} m`],
     [ui.bits, String(hud.bits)],
     [ui.score, String(hud.m + hud.bits * 2)],
@@ -226,7 +247,7 @@ export const ThreadlineWindow: React.FC = () => {
           {stats.map(([k, v]) => (
             <div key={k} className="flex gap-1.5">
               <dt className="text-lavender">{k}</dt>
-              <dd dir="ltr">{v}</dd>
+              <dd dir={k === ui.zone ? undefined : 'ltr'}>{v}</dd>
             </div>
           ))}
         </dl>
@@ -234,6 +255,7 @@ export const ThreadlineWindow: React.FC = () => {
           ref={stage}
           tabIndex={-1}
           data-phase={phase}
+          data-zone={zone}
           className="win9x-box-recessed p-1 relative theme-dark outline-none flex justify-center bg-[#0b0d26]"
           onContextMenu={(e) => e.preventDefault()}
           onPointerDown={(e) => {
@@ -252,7 +274,7 @@ export const ThreadlineWindow: React.FC = () => {
               <div role="status" className="space-y-1">
                 {phase === 'over' && (
                   <>
-                    <p className="text-[13px]">{world.current.dead === 'crash' ? ui.crash : ui.fall}</p>
+                    <p className="text-[13px]">{world.current?.dead === 'crash' ? ui.crash : ui.fall}</p>
                     <p className={`${px} text-[13px]`}>{ui.over(hud.m, hud.m + hud.bits * 2)}</p>
                     {record && <p className={`${px} text-[11px] text-yellow`}>{ui.record}</p>}
                   </>
@@ -267,6 +289,14 @@ export const ThreadlineWindow: React.FC = () => {
             </div>
           )}
         </div>
+        <ol aria-label={ui.zones} className="flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
+          {ZONES.map((z, i) => (
+            <li key={z.en} data-reached={i <= reached} className={`flex items-center gap-1.5 ${i <= reached ? '' : 'text-textDim'}`}>
+              <span aria-hidden="true" className={`w-2 h-2 shrink-0 ${i <= reached ? 'bg-spidey' : 'win9x-box-recessed'}`} />
+              {i <= reached ? z[lang] : ui.from(i * ZONE_M)}
+            </li>
+          ))}
+        </ol>
         <p className="text-[12px] text-textDim">
           {phase === 'ready' ? '' : `${ui.how} `}
           {ui.keys}

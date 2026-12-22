@@ -1,29 +1,7 @@
 // Zone 1, the server hall: aisles of racks fading into blue haze.
 
-import { box, cable, fade, hash, INK, line, picture, sky, type Ctx, type Pic } from './kit';
-
-/** A light that blinks: where it is on its tile, and its rhythm. */
-export interface Light {
-  x: number;
-  y: number;
-  w: number;
-  colour: string;
-  /** Blinks per second (0 = always on) and where in its cycle it starts. */
-  rate: number;
-  phase: number;
-}
-export interface Layer {
-  /** How fast it moves compared with the ceiling. */
-  speed: number;
-  tile: Pic;
-  lights: Light[];
-}
-export interface Zone {
-  sky: Pic;
-  layers: Layer[];
-  haze: Pic;
-  motes: string[];
-}
+import { box, cable, fade, hash, INK, line, picture, sky, type Ctx } from './kit';
+import { mist, type Layer, type Light, type Paint } from './zone';
 
 const H = 240;
 const GREEN = '#72ffb4';
@@ -175,24 +153,31 @@ function near(): Layer {
   return { speed: 0.62, tile, lights };
 }
 
-export function serverHall(): Zone {
+export const serverHall: Paint = function* () {
+  const back = picture(64, H, (g) =>
+    sky(g, 64, H, [
+      [0, '#0b0d26'],
+      [0.2, '#141848'],
+      [0.38, '#232a7c'],
+      [0.56, '#3b45b4'],
+      [0.72, '#2a3190'],
+      [0.88, '#151a50'],
+    ])
+  );
+  const layers = [far()];
+  yield;
+  layers.push(aisle());
+  yield;
+  layers.push(near());
+  yield;
   return {
-    sky: picture(64, H, (g) =>
-      sky(g, 64, H, [
-        [0, '#0b0d26'],
-        [0.2, '#141848'],
-        [0.38, '#232a7c'],
-        [0.56, '#3b45b4'],
-        [0.72, '#2a3190'],
-        [0.88, '#151a50'],
-      ])
-    ),
-    layers: [far(), aisle(), near()],
+    sky: back,
+    layers,
     // Mist at the bottom: what he falls into.
-    haze: picture(128, 34, (g) => {
-      fade(g, 0, 0, 128, 34, '#4a54d8', (x, y) => (y / 34) ** 1.5 * 0.62 + 0.09 * Math.sin((x / 128) * Math.PI * 4 + y / 5) * (y / 34));
-      fade(g, 0, 16, 128, 18, '#a3aaff', (x, y) => (y / 18) ** 2 * 0.42 + 0.08 * Math.sin((x / 128) * Math.PI * 2) * (y / 18));
-    }),
+    haze: mist('#4a54d8', '#a3aaff'),
     motes: ['#8f97ff', '#c3c6ed', '#5a63d8'],
+    streaks: ['#5a63d8', '#8f97ff'],
+    rim: '#7d87ff',
+    edge: '#6a74f0',
   };
-}
+};

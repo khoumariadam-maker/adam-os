@@ -3,9 +3,10 @@
 
 import { aim, PX_PER_M, VIEW, type World } from '@/lib/games/threadline';
 import { GRIP, MIDDLE, pose, ropeAngle, STRIPS, type FlightAnim, type Show } from './actor';
-import { serverHall, type Zone } from './hall';
+import { legAt, legStart, Scenery, ZONES } from './journey';
 import { box, hash, INK, line, mod, picture, type Ctx, type Pic } from './kit';
 import { ceiling, coins, flag, tower } from './objects';
+import type { Zone } from './zone';
 
 /** World units per art pixel. */
 export const UNIT = 1.5;
@@ -13,32 +14,21 @@ export const ART_H = VIEW.h / UNIT;
 const HAND = 15; // from the gripping hand to his middle, in art pixels
 const START_X = 120;
 
-/** A strip, and the same shapes in one blue: drawn just behind him, it is the light that catches his edge. */
-export interface Sprite {
-  img: HTMLImageElement;
-  rim: Pic;
-}
-export type Sprites = Partial<Record<FlightAnim, Sprite>>;
-
-export const makeSprite = (img: HTMLImageElement): Sprite => ({
-  img,
-  rim: picture(img.naturalWidth, img.naturalHeight, (g) => {
-    g.drawImage(img, 0, 0);
-    g.globalCompositeOperation = 'source-in';
-    box(g, 0, 0, img.naturalWidth, img.naturalHeight, '#7d87ff');
-  }),
-});
+export type Sprites = Partial<Record<FlightAnim, HTMLImageElement>>;
 
 export interface Art {
-  zone: Zone;
+  scenery: Scenery;
   coins: Record<'0' | '1', Pic[]>;
   flags: Pic[];
   shade: Pic;
+  /** One frame of him in a single colour: drawn just behind him, it is the light that catches his edge. */
+  rim: Pic;
 }
 
-/** Paints everything that doesn't depend on the run. Takes a few hundredths of a second, once. */
+/** The pictures every zone shares. The zones themselves are painted by `scenery.more()`, a bit at a time. */
 export const makeArt = (): Art => ({
-  zone: serverHall(),
+  scenery: new Scenery(),
+  rim: picture(Math.max(...Object.values(STRIPS).map((t) => t.w)), Math.max(...Object.values(STRIPS).map((t) => t.h)), () => {}),
   coins: coins(),
   flags: [0, 1, 2, 3].map(flag),
   // The ceiling's shadow on whatever is behind it.
@@ -59,7 +49,7 @@ export function stageSize(cssW: number, maxH: number, dpr: number): { w: number;
 
 function backdrop(g: Ctx, zone: Zone, cam: number, w: number, time: number, calm: boolean) {
   for (let x = 0; x < w; x += zone.sky.width) g.drawImage(zone.sky, x, 0);
-  for (const { tile, speed, lights } of zone.layers) {
+  for (const { tile, speed, lights, live } of zone.layers) {
     const off = Math.round(calm ? 0 : cam * speed);
     for (let x = -mod(off, tile.width); x < w; x += tile.width) {
       g.drawImage(tile, x, 0);
@@ -68,8 +58,50 @@ function backdrop(g: Ctx, zone: Zone, cam: number, w: number, time: number, calm
         if (!calm && l.rate && (time * l.rate + l.phase) % 1 > 0.62) continue;
         box(g, x + l.x, l.y, l.w, 1, l.colour);
       }
+      live?.(g, x, calm ? 0 : time, w);
     }
   }
+}
+
+const GATE = 26;
+const GATE_SPEED = 0.62; // it stands among the things in front, so it never looks like a wall to hit
+
+/** The wall between two zones: each side catches the light of the room it faces. */
+function gate(g: Ctx, x: number, from: Zone, to: Zone, leg: number) {
+  box(g, x, 0, GATE, ART_H, '#0a0b1e');
+  box(g, x, 0, 2, ART_H, from.edge);
+  box(g, x + GATE - 2, 0, 2, ART_H, to.edge);
+  box(g, x + 5, 0, 1, ART_H, '#1e214a');
+  box(g, x + GATE - 6, 0, 1, ART_H, '#1e214a');
+  for (let y = 66; y < ART_H; y += 28) for (const d of [8, GATE - 10]) box(g, x + d, y, 2, 2, '#343974');
+  // One lamp for every zone he has reached.
+  const now = leg % ZONES.length;
+  for (let k = 0; k < ZONES.length; k++) box(g, x + GATE / 2 - 2, 92 + k * 9, 4, 5, k <= now ? to.edge : '#1e214a');
+}
+
+/** The scenery, and the gate if one is in view. Gives back the zones on screen with the part they fill. */
+function places(a: Art, cam: number, viewW: number, calm: boolean) {
+  const middle = cam + viewW / 2;
+  const leg = legAt(middle * UNIT);
+  const zone = (l: number) => a.scenery.get(l % ZONES.length);
+  if (calm) return { parts: [{ zone: zone(leg), x0: 0, x1: viewW }], gate: null };
+  const seam = (l: number) => Math.round(viewW / 2 + (legStart(l) / UNIT - middle) * GATE_SPEED);
+  for (const l of [leg, leg + 1]) {
+    const x = l > 0 ? seam(l) : -999;
+    if (x + GATE / 2 > 0 && x - GATE / 2 < viewW)
+      return { parts: [{ zone: zone(l - 1), x0: 0, x1: x }, { zone: zone(l), x0: x, x1: viewW }], gate: { x: x - GATE / 2, leg: l } };
+  }
+  return { parts: [{ zone: zone(leg), x0: 0, x1: viewW }], gate: null };
+}
+
+function within(g: Ctx, x0: number, x1: number, paint: () => void) {
+  if (x1 <= x0) return;
+  g.save();
+  g.beginPath();
+  g.rect(x0, 0, x1 - x0, ART_H);
+  g.clip();
+  paint();
+  g.restore();
 }
 
 /** A thread that sags when it is slack and hums when it snaps tight. */
@@ -107,7 +139,11 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, spri
   const cam = art(w.x - viewW * UNIT * 0.3) + jolt;
   const seen = (x: number, wide: number) => x < viewW && x + wide > 0;
 
-  backdrop(g, a.zone, cam, viewW, w.time, calm);
+  const at = places(a, cam, viewW, calm);
+  for (const p of at.parts) within(g, p.x0, p.x1, () => backdrop(g, p.zone, cam, viewW, w.time, calm));
+  if (at.gate) gate(g, at.gate.x, at.parts[0].zone, at.parts[1].zone, at.gate.leg);
+  // Dust, light and mist around him belong to the zone he is in.
+  const here = a.scenery.get(legAt(w.x) % ZONES.length);
 
   // Dust in the air, and streaks when he is fast.
   if (!calm) {
@@ -115,7 +151,7 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, spri
       const depth = 0.5 + hash(i) * 0.6;
       const x = mod(hash(i + 40) * 600 - cam * depth, viewW + 20) - 10;
       const y = 50 + mod(hash(i + 80) * 180 + w.time * (3 + hash(i) * 5) + Math.sin(w.time + i) * 3, 180);
-      box(g, x, y, 1, 1, a.zone.motes[i % a.zone.motes.length]);
+      box(g, x, y, 1, 1, here.motes[i % here.motes.length]);
     }
     const v = Math.hypot(w.vx, w.vy);
     if (v > 430 && !w.dead) {
@@ -124,7 +160,7 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, spri
         const x = mod(hash(i + 7) * 700 - cam * 1.7, viewW + 60) - 30;
         const y = 50 + hash(i + 21) * 160;
         const l = 10 + hash(i) * 16;
-        line(g, x, y, x + (w.vx / v) * l, y + (w.vy / v) * l, i % 2 ? '#5a63d8' : '#8f97ff');
+        line(g, x, y, x + (w.vx / v) * l, y + (w.vy / v) * l, here.streaks[i % 2]);
       }
     }
   }
@@ -172,7 +208,10 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, spri
     g.drawImage(a.coins[i % 2 ? '1' : '0'][turn], x, art(b.y) - 6 + bob);
   });
 
-  for (let x = -mod(Math.round(calm ? 0 : cam * 1.1 + w.time * 6), 128); x < viewW; x += 128) g.drawImage(a.zone.haze, x, H - a.zone.haze.height);
+  for (const p of at.parts)
+    within(g, p.x0, p.x1, () => {
+      for (let x = -mod(Math.round(calm ? 0 : cam * 1.1 + w.time * 6), 128); x < viewW; x += 128) g.drawImage(p.zone.haze, x, H - p.zone.haze.height);
+    });
 
   // The ribbon behind him.
   s.trail.forEach((p, i) => {
@@ -236,10 +275,16 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, spri
     const left = w.rope ? handX - GRIP.x : X - MIDDLE.x - back;
     const top = w.rope ? handY - GRIP.y : Y - MIDDLE.y + slide;
     if (sprite) {
-      const copy = (from: CanvasImageSource, x: number, y: number) => g.drawImage(from, frame * strip.w, 0, strip.w, strip.h, x, y, strip.w, strip.h);
-      copy(sprite.rim, left, top - 1);
-      copy(sprite.rim, left - 1, top);
-      copy(sprite.img, left, top);
+      const e = a.rim.getContext('2d');
+      if (e) {
+        e.globalCompositeOperation = 'copy';
+        e.drawImage(sprite, frame * strip.w, 0, strip.w, strip.h, 0, 0, strip.w, strip.h);
+        e.globalCompositeOperation = 'source-in';
+        box(e, 0, 0, a.rim.width, a.rim.height, here.rim);
+        g.drawImage(a.rim, left, top - 1);
+        g.drawImage(a.rim, left - 1, top);
+      }
+      g.drawImage(sprite, frame * strip.w, 0, strip.w, strip.h, left, top, strip.w, strip.h);
     } else box(g, X - 9, Y - 9, 18, 18, '#c3c6ed');
   }
 

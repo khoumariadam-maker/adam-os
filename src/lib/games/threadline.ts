@@ -94,6 +94,14 @@ export function newWorld(seed: number): World {
   return w;
 }
 
+/** A look at the world m metres in, for the start screen. Never used for a run. */
+export function preview(seed: number, m: number): World {
+  const w = newWorld(seed);
+  w.x = START_X + m * PX_PER_M;
+  build(w, w.x + 1400);
+  return w;
+}
+
 export const metres = (w: World) => Math.max(0, Math.floor((w.x - START_X) / PX_PER_M));
 export const score = (w: World) => metres(w) + w.bitsTaken * 2;
 
