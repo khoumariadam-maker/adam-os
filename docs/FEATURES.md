@@ -104,6 +104,7 @@ another domain, a privacy question and a number that may look small. *Not recomm
 | Feature | What | Why it helps | Notes |
 | --- | --- | --- | --- |
 | Mascot skins, emotes, moves | 11 skins, 13 new animations, Spider.exe | A character people remember, and a reason to come back | Original designs only. The skins recolour the PNG palette in the browser |
+| Mascot redraw | Pixel Spider drawn again from scratch: 47 animations, real joints, hands and springy hair | The first version stretched one still picture, so his hands and movements looked wrong | Frame-by-frame pixel art from `scripts/mascot/`; no new dependency |
 | Breadboard workshop | 6 new parts, ESP32 programs, scope, 12 challenges, share links | Shows embedded know-how in the visitor's hands | Simplified models: the motor is a resistance, and the light sensor is a log curve |
 | LineBot.exe | PID tuning as a race | Adam's robot cars used PID controllers, and here a visitor feels what each gain does | Simulation; the numbers are not from Adam's robots |
 | Router.exe | PCB routing puzzle + board of the day | On theme, two-minute breaks | Boards are generated from a seed; a check solves all of them |
