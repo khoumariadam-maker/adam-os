@@ -27,7 +27,7 @@ A Windows 98-style desktop you can actually use: draggable windows, a Start menu
 | Spider.exe | The mascot's wardrobe: 11 skins, 25+ emotes to play, and a trophy shelf. See below |
 | LineBot.exe | Tune a PID controller (Kp, Ki, Kd, speed) and race a line-following robot on 3 tracks, against the ghost of your best lap |
 | Router.exe | A circuit-board puzzle: join the pads without crossing traces, using as little copper as you can. 24 boards plus a board of the day |
-| Threadline.exe | An endless swinging game: hold to shoot a thread, let go to fly. You play in the skin you're wearing |
+| Threadline.exe | An endless swinging game: hold to shoot a thread, let go to fly. You play in the skin you're wearing. Drawn in pixel art on whole pixels: a server hall (the first zone), a swing pose for every angle and four tricks |
 | SpiderSnake, Minesweeper | Two more games. All best scores are saved locally |
 
 **Car.exe** is a simulation of my final-year project: an ESP32-S3 that reads the car through an ELM327 OBD-II adapter over Bluetooth Low Energy, with GPS, an IMU, a screen and voice. Nothing talks to a real car, and the window says so. It uses the real protocol formats, though (`src/lib/car/obd.ts`, checked by `npm run test:car`):
@@ -142,6 +142,8 @@ Environment variables (both optional):
 | Lab demo video | drop a file at `public/lab/demo.mp4` |
 | Icons | edit `src/lib/pixel-icons.ts`, then `python3 scripts/icons/render_icons.py --force` to refresh the desktop PNGs |
 | Mascot animation frames | `python3 scripts/mascot/build.py` draws every frame into `public/mascot/v3/` with `anims.json`. He is a jointed puppet (`body.py`), and each move is a list of poses in `moves.py`. To look before writing: `--only walk --dry --sheet sheet.png` or `--gif walk.gif`. Copy changed frame counts from `anims.json` into `src/components/mascot/anims.ts` |
+| Mascot scenes and frame review | `scripts/mascot/scenes.py` holds the long moves that have a start, a part that repeats and an end (basketball, cat, dance), `flight.py` the ones for Threadline.exe. `python3 scripts/mascot/review.py --check` tests every frame; `python3 scripts/mascot/review.py page.html` builds a page to step through them |
+| Threadline.exe scenery | `src/components/threadline/`: `hall.ts` (background), `objects.ts` (ceiling, towers, bits), `scene.ts` (one picture), `actor.ts` (his pose and the effects). Rules stay in `src/lib/games/threadline.ts` |
 | Mascot skins | `src/components/mascot/skins.ts` (colours per part); accessories are drawn in `scripts/mascot/outfits.py` |
 | Trophies | `src/lib/trophies.ts` |
 | Theme colours | CSS variables at the top of `src/app/globals.css` |
