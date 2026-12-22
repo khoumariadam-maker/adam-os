@@ -7,6 +7,7 @@ import { ZONES } from '@/components/threadline/journey';
 import { Options } from '@/components/threadline/Options';
 import { FullIcon, Stage } from '@/components/threadline/Stage';
 import { TEXT } from '@/components/threadline/text';
+import { ThumbButtons } from '@/components/threadline/ThumbButtons';
 import { useControls } from '@/components/threadline/useControls';
 import { useFullScreen } from '@/components/threadline/useFullScreen';
 import { useRun } from '@/components/threadline/useRun';
@@ -40,7 +41,7 @@ export const ThreadlineWindow: React.FC = () => {
   // Turning the phone pauses first, so no run is lost to it. `run` exists by the time it can happen.
   const [onTurn] = useState(() => ({ pause: () => undefined as void }));
   const { host, slot, full, enter, leave, ask } = useFullScreen(front, () => onTurn.pause());
-  const look = useView(full);
+  const look = useView(full, touch);
   const run = useRun(front, calm, look.view.w);
   onTurn.pause = run.pause;
 
@@ -79,31 +80,32 @@ export const ThreadlineWindow: React.FC = () => {
     </button>
   );
 
+  const numbers = (
+    <dl className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[12px]">
+      {stats.map(([k, v]) => (
+        <div key={k} className="flex gap-1.5">
+          <dt className="text-lavender">{k}</dt>
+          <dd dir={k === ui.zone ? undefined : 'ltr'}>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+
   return (
     <Window id="threadline">
       <div className="flex flex-col gap-3">
-        <dl className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[12px]">
-          {stats.map(([k, v]) => (
-            <div key={k} className="flex gap-1.5">
-              <dt className="text-lavender">{k}</dt>
-              <dd dir={k === ui.zone ? undefined : 'ltr'}>{v}</dd>
-            </div>
-          ))}
-        </dl>
+        {!touch && numbers}
         <div ref={slot} className="contents" />
         {host && createPortal(<Stage {...{ run, ui, lang, px, look, controls, full, touch, calm, begin, toggleFull }} />, host)}
 
-        {touch && running && (
-          <div className="flex flex-col gap-2 select-none" style={{ touchAction: 'none' }}>
-            <div dir="ltr" className="grid grid-cols-2 gap-2">
-              <button type="button" {...controls.pad('shoot')} className={`win9x-button min-h-20 ${px} text-[13px]`}>{ui.shoot}</button>
-              <button type="button" {...controls.pad('swing')} className={`win9x-button-spidey min-h-20 ${px} text-[13px]`}>{ui.swing}</button>
+        {touch && running && !full && (
+          // One thumb each: the left one taps (web, Overclock, emote), the right one holds the thread.
+          <div dir="ltr" className="grid grid-cols-2 gap-2 select-none" style={{ touchAction: 'none' }}>
+            <div className="flex flex-col gap-2">
+              <button type="button" {...controls.pad('shoot')} className={`win9x-button h-20 ${px} text-[13px]`}>{ui.shoot}</button>
+              <ThumbButtons {...{ ui, px, hud, controls, calm }} className="grid grid-cols-2 gap-2" />
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button type="button" onClick={() => controls.act('power')} disabled={!hud.charged} className={`${hud.charged ? 'win9x-button-spidey' : 'win9x-button opacity-60'} min-h-11 ${px} text-[11px]`}>{ui.power}</button>
-              <button type="button" onClick={() => controls.act('emote')} className={`win9x-button min-h-11 ${px} text-[11px]`}>{ui.emote}</button>
-              <button type="button" onClick={toggleFull} className={`win9x-button min-h-11 ${px} text-[11px]`}>{ui.full}</button>
-            </div>
+            <button type="button" {...controls.pad('swing')} className={`win9x-button-spidey ${px} text-[13px]`}>{ui.swing}</button>
           </div>
         )}
         {!running &&
@@ -126,6 +128,8 @@ export const ThreadlineWindow: React.FC = () => {
             <p>{ui.howMore}</p>
           </div>
         )}
+        {/* A phone needs the room for the buttons; the picture itself shows hearts and score. */}
+        {touch && !running && numbers}
       </div>
     </Window>
   );

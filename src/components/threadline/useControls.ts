@@ -107,6 +107,17 @@ export function useControls(run: Run, front: boolean, full: boolean, toggleFull:
     onPointerUp: lift,
     onPointerCancel: lift,
   });
-  return { act, surface, pad };
+  /**
+   * Overclock and emote. Browsers send no click for a second finger while the first one holds the thread,
+   * so these answer to the touch itself; the click is for the keyboard and screen readers.
+   */
+  const tap = (what: 'power' | 'emote') => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      e.preventDefault();
+      act(what);
+    },
+    onClick: (e: React.MouseEvent) => e.detail === 0 && act(what),
+  });
+  return { act, surface, pad, tap };
 }
 export type Controls = ReturnType<typeof useControls>;

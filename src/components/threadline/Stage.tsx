@@ -7,6 +7,7 @@ import type { Tone } from './cues';
 import { Options } from './Options';
 import { ART_H } from './scene';
 import type { Text } from './text';
+import { ThumbButtons } from './ThumbButtons';
 import type { Controls } from './useControls';
 import type { Run } from './useRun';
 import type { useView } from './useView';
@@ -84,8 +85,8 @@ export const Stage: React.FC<StageProps> = ({ run, ui, lang, px, look, controls,
         </p>
       )}
 
-      {full && phase !== 'ready' && (
-        <p dir={story ? undefined : 'ltr'} className={`${over} bottom-2 left-1/2 -translate-x-1/2 ${touch ? 'hidden' : ''} ${px} text-[12px]`} style={{ textShadow: INK }}>
+      {(full || touch) && phase !== 'ready' && (
+        <p dir={story ? undefined : 'ltr'} className={`${over} bottom-2 left-1/2 -translate-x-1/2 ${touch && full ? 'hidden' : ''} ${px} text-[12px]`} style={{ textShadow: INK }}>
           {tally}
         </p>
       )}
@@ -93,11 +94,9 @@ export const Stage: React.FC<StageProps> = ({ run, ui, lang, px, look, controls,
       {running && (
         <div className="absolute top-1.5 right-1.5 flex gap-1.5">
           {full && touch && <span dir={story ? undefined : 'ltr'} className={`${over} right-full top-3 mr-3 whitespace-nowrap ${px} text-[12px]`} style={{ textShadow: INK }}>{tally}</span>}
-          {(full || !touch) && (
-            <button type="button" onClick={toggleFull} aria-label={full ? ui.leave : ui.full} title={full ? ui.leave : ui.full} className={small}>
-              <FullIcon on={full} />
-            </button>
-          )}
+          <button type="button" onClick={toggleFull} aria-label={full ? ui.leave : ui.full} title={full ? ui.leave : ui.full} className={small}>
+            <FullIcon on={full} />
+          </button>
           <button type="button" onClick={pause} aria-label={ui.pause} title={ui.pause} className={small}>
             <PauseIcon />
           </button>
@@ -108,14 +107,12 @@ export const Stage: React.FC<StageProps> = ({ run, ui, lang, px, look, controls,
         <>
           {hud.m < 14 && !hud.boss && (
             <>
-              <p aria-hidden="true" className={`${over} left-[8%] bottom-[16%] ${px} text-[13px]`} style={{ textShadow: INK }}>{ui.shoot}</p>
+              <p aria-hidden="true" className={`${over} left-[26%] bottom-[16%] ${px} text-[13px]`} style={{ textShadow: INK }}>{ui.shoot}</p>
               <p aria-hidden="true" className={`${over} right-[8%] bottom-[16%] ${px} text-[13px]`} style={{ textShadow: INK }}>{ui.swing}</p>
             </>
           )}
-          <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex gap-2">
-            <button type="button" onClick={() => controls.act('power')} disabled={!hud.charged} className={`${hud.charged ? 'win9x-button-spidey' : 'win9x-button opacity-60'} px-3 min-h-11 ${px} text-[11px]`}>{ui.power}</button>
-            <button type="button" onClick={() => controls.act('emote')} className={`win9x-button px-3 min-h-11 ${px} text-[11px]`}>{ui.emote}</button>
-          </div>
+          {/* Under the left thumb, the one that only taps; the right one holds the thread. */}
+          <ThumbButtons {...{ ui, px, hud, controls, calm }} className="absolute left-2 bottom-2 flex flex-col-reverse gap-2 [&>button]:w-20" />
         </>
       )}
 

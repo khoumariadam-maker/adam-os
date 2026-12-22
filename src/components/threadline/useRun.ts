@@ -21,7 +21,7 @@ export type Phase = 'ready' | 'playing' | 'paused' | 'ending' | 'over' | 'won';
 const TROPHY_M = 200;
 const TOAST_MS = 1100;
 
-const read = (w: World) => ({ m: metres(w), bits: w.bitsTaken, score: score(w), hearts: w.hearts, zone: legAt(w, w.x) % ZONE_COUNT, charged: w.meter >= 1 && w.over <= 0, boss: w.boss?.state ?? null, idle: w.idle });
+const read = (w: World) => ({ m: metres(w), bits: w.bitsTaken, score: score(w), hearts: w.hearts, zone: legAt(w, w.x) % ZONE_COUNT, charged: w.meter >= 1 && w.over <= 0, over: w.over > 0, meter: Math.round(w.meter * 10), boss: w.boss?.state ?? null, idle: w.idle });
 /** The start screen shows a place, not a run. */
 const readStart = (w: World): Hud => ({ ...read(w), m: 0, score: 0, bits: 0 });
 export type Hud = ReturnType<typeof read>;

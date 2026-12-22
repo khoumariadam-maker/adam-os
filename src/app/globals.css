@@ -252,6 +252,10 @@ html[lang='ar'] body {
 }
 
 /* Threadline.exe: words that pop up over the game. */
+@keyframes game-ready {
+  from { background-color: #ffe55c; }
+  to { background-color: #fff6b8; }
+}
 @keyframes game-pop {
   0% { transform: translateY(10px) scale(0.6); opacity: 0; }
   14% { transform: translateY(0) scale(1.14); opacity: 1; }

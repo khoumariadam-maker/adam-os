@@ -70,7 +70,8 @@ export function useFullScreen(active: boolean, onTurn: () => void) {
       if (m.matches) enter();
       else leave();
     };
-    if (m.matches) enter();
+    // Opened while the phone is already sideways: no tap yet, so real full screen waits for Start.
+    if (m.matches) setFull(true);
     m.addEventListener('change', turn);
     return () => m.removeEventListener('change', turn);
   }, [active, enter, leave]);

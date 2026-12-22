@@ -50,25 +50,28 @@ export function drawHud(g: Ctx, h: Hud, t: Things, w: World, viewW: number, show
   bar(g, 15, 21, 52, 5, w.meter, w.over > 0 || hot ? ['#ffffff', '#fff6b8', '#ffe55c'] : ['#fff6b8', '#ffe55c', '#c9a227']);
 
   if (w.mode !== 'story') return;
-  const wide = Math.min(110, viewW - 150);
-  const left = Math.round(viewW / 2 - wide / 2) + 26;
+  // Top middle; on a phone held upright the buttons sit there, so it goes under the meter.
+  const narrow = viewW < 330;
+  const wide = narrow ? 90 : 110;
+  const left = narrow ? 15 : Math.round(viewW / 2 - wide / 2) + 26;
+  const top = narrow ? 28 : 0;
   if (w.boss) {
     shown.bossLife += (bossLife(w.boss) - shown.bossLife) * 0.12;
-    bar(g, left, 6, wide, 7, shown.bossLife, ['#ffd0da', '#ff3a66', '#a01c40']);
-    for (const k of [1 / 3, 2 / 3]) box(g, left + Math.round(wide * k), 5, 1, 9, INK);
+    bar(g, left, top + 6, wide, 7, shown.bossLife, ['#ffd0da', '#ff3a66', '#a01c40']);
+    for (const k of [1 / 3, 2 / 3]) box(g, left + Math.round(wide * k), top + 5, 1, 9, INK);
     return;
   }
   shown.bossLife = 1;
   if (w.won) return;
   // How far to the boss.
   const u = progress(w);
-  bar(g, left, 8, wide, 3, u, ['#a3aaff', '#4d58ff', '#212cf4']);
-  g.drawImage(h.spider, left + Math.round(wide * u) - 5, 5);
+  bar(g, left, top + 8, wide, 3, u, ['#a3aaff', '#4d58ff', '#212cf4']);
+  g.drawImage(h.spider, left + Math.round(wide * u) - 5, top + 5);
   const end = left + wide + 3;
-  box(g, end, 4, 11, 11, INK);
-  box(g, end + 1, 5, 9, 9, '#ff3a66');
-  line(g, end + 3, 7, end + 4, 8, '#ffffff');
-  line(g, end + 7, 7, end + 6, 8, '#ffffff');
-  box(g, end + 3, 10, 5, 2, legAt(w, w.x) % 2 ? '#ffffff' : '#ffe55c');
+  box(g, end, top + 4, 11, 11, INK);
+  box(g, end + 1, top + 5, 9, 9, '#ff3a66');
+  line(g, end + 3, top + 7, end + 4, top + 8, '#ffffff');
+  line(g, end + 7, top + 7, end + 6, top + 8, '#ffffff');
+  box(g, end + 3, top + 10, 5, 2, legAt(w, w.x) % 2 ? '#ffffff' : '#ffe55c');
 }
 

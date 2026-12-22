@@ -126,8 +126,6 @@ export const PixelSpider: React.FC = () => {
   const keyframes = useMemo(() => spriteKeyframes(Object.values(anims), size), [anims, size]);
 
   // ---------------------------------------------------------------- state
-  // Start at home, not off-screen: with LazyMotion the animation features arrive a moment after
-  // mount, and a .set() made before then never reaches the DOM (he stayed at -999 until his first move).
   const mx = useMotionValue(typeof window === 'undefined' ? -999 : metrics().homeX);
   const my = useMotionValue(typeof window === 'undefined' ? -999 : metrics().floorY);
   const rotTarget = useMotionValue(0);
@@ -141,6 +139,22 @@ export const PixelSpider: React.FC = () => {
   // Drawn on whole pixels, or the browser smears the art between two of them.
   const pxX = useTransform(mx, Math.round);
   const pxY = useTransform(my, Math.round);
+  // His place is written to the page here, not by a motion.div: with LazyMotion the animation features
+  // arrive a moment after mount, and a move made before then (a phone's bars sliding in, a turn) was
+  // lost, which left him outside the screen until an app was opened and closed.
+  const box = useRef<HTMLDivElement | null>(null);
+  const place = useCallback(() => {
+    if (box.current) box.current.style.transform = `translate(${Math.round(mx.get())}px, ${Math.round(my.get())}px)`;
+  }, [mx, my]);
+  const boxRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      box.current = el;
+      place();
+    },
+    [place]
+  );
+  useMotionValueEvent(mx, 'change', place);
+  useMotionValueEvent(my, 'change', place);
   const threadLeft = useTransform(pxX, (v) => v + grip() - 1);
   const threadHeight = useTransform(pxY, (v) => Math.max(0, v + geo.current.gripY));
 
@@ -1241,10 +1255,7 @@ export const PixelSpider: React.FC = () => {
         />
       )}
 
-      <motion.div
-        className="fixed left-0 top-0 z-[750] pointer-events-none"
-        style={{ x: pxX, y: pxY, width: size, height: size }}
-      >
+      <div ref={boxRef} className="fixed left-0 top-0 z-[750] pointer-events-none" style={{ width: size, height: size }}>
         {/* Web line from the cursor while carried */}
         {mode === 'drag' && (
           <div aria-hidden="true" className="absolute w-[2px] bg-lavender/80" style={{ left: grip() - 1, top: gripY - DRAG_THREAD, height: DRAG_THREAD }} />
@@ -1351,7 +1362,7 @@ export const PixelSpider: React.FC = () => {
             fallbackSrc={!strips.has(shown) ? asset('/mascot/idle-01.png') : undefined}
           />
         </motion.button>
-      </motion.div>
+      </div>
 
       {menu && (
         <SpiderMenu

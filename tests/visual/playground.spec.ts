@@ -115,6 +115,36 @@ test.describe('Spider.exe', () => {
     await expect(page.locator('[data-skin="amber"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('the mascot is there when the screen gets its size late', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phones only: browser bars, in-app browsers, a turn while loading');
+    await prepare(page);
+    const real = page.viewportSize()!;
+    await page.setViewportSize({ width: real.height, height: 300 });
+    const spider = page.locator('[data-mascot="spider"]');
+    // The scripts that come after him are slow, so the size changes before the animations are loaded.
+    let started = false;
+    await page.route('**/_next/static/chunks/*.js', async (route) => {
+      if (started) await new Promise((r) => setTimeout(r, 1500));
+      await route.continue();
+    });
+    page.on('request', (r) => {
+      if (r.url().includes('/mascot/v3/')) started = true;
+    });
+    await page.goto('/', { waitUntil: 'commit' });
+    await spider.waitFor({ state: 'attached' });
+    await page.setViewportSize(real);
+    await expect
+      .poll(async () => {
+        const b = await spider.boundingBox();
+        return !!b && b.x >= 0 && b.y >= 0 && b.x + b.width <= real.width && b.y + b.height <= real.height;
+      })
+      .toBe(true);
+    await page.waitForTimeout(1800);
+    const b = (await spider.boundingBox())!;
+    expect(b.x + b.width).toBeLessThanOrEqual(real.width);
+    expect(b.y).toBeGreaterThan(real.height / 2);
+  });
+
   test('the mascot is drawn on whole pixels', async ({ page, isMobile }) => {
     await prepare(page);
     await page.goto('/?skipboot');
@@ -249,6 +279,36 @@ test.describe('games', () => {
     await expect.poll(async () => (await look()).idle).toBe(false);
     await win.getByRole('button', { name: 'Shoot' }).tap();
     await expect.poll(async () => (await look()).shots).toBeGreaterThan(0);
+  });
+
+  test('Overclock and emotes answer while the other thumb holds the thread', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'touch only');
+    await prepare(page);
+    await page.setViewportSize({ width: 390, height: 664 }); // an iPhone with Safari's bars
+    await page.goto('/?open=threadline');
+    const win = page.getByRole('dialog', { name: 'Threadline.exe' });
+    await win.getByRole('button', { name: 'Start' }).tap();
+    const middle = async (name: string) => {
+      const box = (await win.getByRole('button', { name, exact: true }).boundingBox())!;
+      // Nothing hides under the tab bar.
+      expect(box.y + box.height).toBeLessThanOrEqual(664 - 56);
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const swing = { ...(await middle('Swing')), id: 1 };
+    const canvas = win.locator('canvas');
+    await canvas.evaluate((el: GameCanvas) => {
+      el.world!.meter = 1;
+      el.world!.hearts = 9;
+    });
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchEnd', touchPoints: Array<{ x: number; y: number; id: number }>) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await touch('touchStart', [swing]);
+    for (const name of ['Emote', 'Overclock']) {
+      await touch('touchStart', [swing, { ...(await middle(name)), id: name.length }]);
+      await touch('touchEnd', [swing]);
+    }
+    await expect.poll(() => canvas.evaluate((el: GameCanvas) => [el.world!.over > 0, !!el.world!.emote])).toEqual([true, true]);
+    await touch('touchEnd', []);
   });
 
   test('the Cable Kraken can be beaten with the keyboard', async ({ page, isMobile }) => {
