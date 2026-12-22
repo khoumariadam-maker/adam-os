@@ -24,10 +24,10 @@ A Windows 98-style desktop you can actually use: draggable windows, a Start menu
 | GitHub.exe | Live public GitHub activity: repos, recent pushes and a 7-week heatmap (no backend) |
 | Paint.exe | Pixel-art editor: drag to draw (finger, pen or mouse), pencil, eraser, fill, eyedropper, line, mirror, undo/redo, 16 or 32 px canvas, autosave, PNG export |
 | Explorer, Jukebox, Settings | Classic accessories. Settings has the theme, wallpapers, living wallpaper, CRT bloom, screensaver and cursor |
-| Spider.exe | The mascot's wardrobe: 11 skins, 25+ emotes to play, and a trophy shelf. See below |
+| Spider.exe | The mascot's wardrobe: 11 skins, 32 emotes to play, and a trophy shelf. See below |
 | LineBot.exe | Tune a PID controller (Kp, Ki, Kd, speed) and race a line-following robot on 3 tracks, against the ghost of your best lap |
 | Router.exe | A circuit-board puzzle: join the pads without crossing traces, using as little copper as you can. 24 boards plus a board of the day |
-| Threadline.exe | An endless swinging game: hold to shoot a thread, let go to fly. You play in the skin you're wearing. Drawn in pixel art on whole pixels: a server hall (the first zone), a swing pose for every angle and four tricks |
+| Threadline.exe | An endless swinging game: hold to shoot a thread, let go to fly. You play in the skin you're wearing. Drawn in pixel art on whole pixels, as a journey through a PC: server hall, copper forest, cooling, power supply and processor core, 150 m each, then round again. He has a swing pose for every angle and four tricks |
 | SpiderSnake, Minesweeper | Two more games. All best scores are saved locally |
 
 **Car.exe** is a simulation of my final-year project: an ESP32-S3 that reads the car through an ELM327 OBD-II adapter over Bluetooth Low Energy, with GPS, an IMU, a screen and voice. Nothing talks to a real car, and the window says so. It uses the real protocol formats, though (`src/lib/car/obd.ts`, checked by `npm run test:car`):
@@ -81,7 +81,7 @@ The Start menu and `/resume` show a **Last updated** date: the date of the last 
 **Look and feel**
 - Two themes: *Spider Night* (dark cobalt) and *Windows 98* (silver, navy and teal). Switch in Settings or with <kbd>Ctrl</kbd>+<kbd>K</kbd> → "theme".
 - One hand-made pixel icon set (`src/lib/pixel-icons.ts`) used for the app icons and every UI glyph. Icons follow the theme colours.
-- **Pixel Spider**, the mascot, is drawn on a real 64-pixel grid and has 47 animations (walk, run, climb, hop, dance, wave, backflip, spin, robot dance, skateboard, juggle parts, solder, drink tea, meditate, flex, facepalm, sunglasses, cry, hang upside down…) and a small physics engine. He always has something to do: every few seconds he walks or runs along the taskbar, jumps onto windows with an aimed physics arc, climbs up and rappels down on his thread, patrols and sits on title bars, chases your cursor and shoots webs at it, or does a little trick.
+- **Pixel Spider**, the mascot, is drawn on a real 64-pixel grid and has 59 animations (walk, run, climb, hop, dance, wave, backflip, spin, robot dance, skateboard, juggle parts, solder, drink tea, meditate, flex, facepalm, sunglasses, cry, hang upside down…) and a small physics engine. He always has something to do: every few seconds he walks or runs along the taskbar, jumps onto windows with an aimed physics arc, climbs up and rappels down on his thread, patrols and sits on title bars, chases your cursor and shoots webs at it, or does a little trick.
   - drag him around on his web and throw him: he falls with gravity, bounces, and lands on the floor or on a window's title bar, then rides along when you move that window (and falls off if you close it)
   - wiggle the cursor over him to pet him; click him too often and he gets annoyed, then dizzy
   - he follows the cursor with his eyes, walks along the taskbar, web-swings onto the window you're using, naps when you go idle and wakes up when you come back
@@ -91,7 +91,9 @@ The Start menu and `/resume` show a **Last updated** date: the date of the last 
 - **Skins** are recoloured in the browser: each part of the art has its own palette slot, so a skin only rewrites the PNG's palette. Eight are open from the start and three are unlocked by trophies. **Trophies** (11) are earned across the desktop: petting the spider, exploring apps, the games and the Breadboard challenges. He also reacts to the app you open.
 
 <p align="center"><img src="docs/screenshots/spider-moves.gif" alt="Pixel Spider walking, doing a backflip, dancing, skating, drinking tea and swinging" width="576"></p>
-<p align="center"><img src="docs/screenshots/spider-emotes-desktop.webp" alt="Spider.exe, the emotes tab in the Graduate skin" width="520"> <img src="docs/screenshots/spider-phone-ar.webp" alt="Spider.exe in Arabic on a phone" width="180"></p>
+<p align="center"><img src="docs/screenshots/spider-emotes-desktop.webp" alt="Spider.exe, the emotes tab with the power-up playing" width="520"> <img src="docs/screenshots/spider-phone-ar.webp" alt="Spider.exe in Arabic on a phone" width="180"></p>
+
+<p align="center"><img src="docs/screenshots/threadline-zones.webp" alt="Threadline.exe: the five zones side by side" width="720"></p>
 <p align="center"><img src="docs/screenshots/linebot-desktop.webp" alt="LineBot.exe" width="340"> <img src="docs/screenshots/router-desktop.webp" alt="Router.exe" width="340"></p>
 
 - Windows grow out of their icon when opened and shrink into the taskbar when minimized.
@@ -142,8 +144,8 @@ Environment variables (both optional):
 | Lab demo video | drop a file at `public/lab/demo.mp4` |
 | Icons | edit `src/lib/pixel-icons.ts`, then `python3 scripts/icons/render_icons.py --force` to refresh the desktop PNGs |
 | Mascot animation frames | `python3 scripts/mascot/build.py` draws every frame into `public/mascot/v3/` with `anims.json`. He is a jointed puppet (`body.py`), and each move is a list of poses in `moves.py`. To look before writing: `--only walk --dry --sheet sheet.png` or `--gif walk.gif`. Copy changed frame counts from `anims.json` into `src/components/mascot/anims.ts` |
-| Mascot scenes and frame review | `scripts/mascot/scenes.py` holds the long moves that have a start, a part that repeats and an end (basketball, cat, dance), `flight.py` the ones for Threadline.exe. `python3 scripts/mascot/review.py --check` tests every frame; `python3 scripts/mascot/review.py page.html` builds a page to step through them |
-| Threadline.exe scenery | `src/components/threadline/`: `hall.ts` (background), `objects.ts` (ceiling, towers, bits), `scene.ts` (one picture), `actor.ts` (his pose and the effects). Rules stay in `src/lib/games/threadline.ts` |
+| Mascot scenes and frame review | `scripts/mascot/scenes.py` holds the long moves that have a start, a part that repeats and an end (basketball, cat, dance), `stunts.py` the drone, the power-up and the hammock with their props in `gear.py`, `bookends.py` the starts and ends of the older emotes, and `flight.py` the ones for Threadline.exe. `python3 scripts/mascot/review.py --check` tests every frame; `python3 scripts/mascot/review.py page.html` builds a page to step through them. Last step before a commit: `python3 scripts/mascot/build.py --squeeze` makes the files about 15% smaller without changing a pixel (needs `pip install zopfli`, only on your computer) |
+| Threadline.exe scenery | `src/components/threadline/`: `journey.ts` (the order and names of the zones), one file per zone (`hall.ts`, `copper.ts`, `cooling.ts`, `power.ts`, `core.ts`), `objects.ts` (ceiling, towers, bits), `scene.ts` (one picture), `actor.ts` (his pose and the effects). Rules stay in `src/lib/games/threadline.ts` |
 | Mascot skins | `src/components/mascot/skins.ts` (colours per part); accessories are drawn in `scripts/mascot/outfits.py` |
 | Trophies | `src/lib/trophies.ts` |
 | Theme colours | CSS variables at the top of `src/app/globals.css` |
