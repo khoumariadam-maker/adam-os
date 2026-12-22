@@ -60,7 +60,7 @@ export const APPS: AppDef[] = [
   { id: 'minesweeper', title: 'Minesweeper.exe', titleAr: 'كاسحة الألغام.exe', icon: '/icons/app-minesweeper.png', glyph: 'minesweeper', group: 'games', size: { width: 380, height: 470 }, keywords: 'game mines play', onDesktop: true },
   { id: 'linebot', title: 'LineBot.exe', titleAr: 'متتبع الخط.exe', icon: '/icons/app-linebot.png', glyph: 'linebot', group: 'games', size: { width: 880, height: 600 }, keywords: 'game line follower robot pid tuning race track kp ki kd control', onDesktop: true },
   { id: 'router', title: 'Router.exe', titleAr: 'الموصّل.exe', icon: '/icons/app-router.png', glyph: 'router', group: 'games', size: { width: 460, height: 640 }, keywords: 'game puzzle pcb trace routing connect daily', onDesktop: true },
-  { id: 'threadline', title: 'Threadline.exe', titleAr: 'الأرجوحة.exe', icon: '/icons/app-threadline.png', glyph: 'threadline', group: 'games', size: { width: 760, height: 640 }, keywords: 'game swing rope endless runner spider', onDesktop: true },
+  { id: 'threadline', title: 'Threadline.exe', titleAr: 'الأرجوحة.exe', icon: '/icons/app-threadline.png', glyph: 'threadline', group: 'games', size: { width: 760, height: 704 }, keywords: 'game swing rope endless runner spider', onDesktop: true },
   { id: 'spider', title: 'Spider.exe', titleAr: 'العنكبوت.exe', icon: '/icons/app-wardrobe.png', glyph: 'wardrobe', group: 'tools', size: { width: 660, height: 540 }, keywords: 'mascot spider skins emotes wardrobe outfit trophies achievements costume', onDesktop: true },
 ];
 

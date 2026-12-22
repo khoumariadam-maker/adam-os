@@ -22,8 +22,11 @@ from typing import List
 sys.dont_write_bytecode = True
 
 import numpy as np
+from PIL import Image
 
+import bosses
 import build
+import flight
 import moves
 import outfits
 import px
@@ -144,6 +147,20 @@ def page(names: List[str], before: str, path: str) -> None:
         o = old(before, n) if before else None
         data["moves"].append({"name": n, **{"w": 96, "h": 96}, **build.meta(n), "png": {k: b64(strip(n, k)) for k in outfits.OUTFITS},
                               "old": {"png": b64(o[0]), "w": 96, "h": 96, **o[1]} if o and o[0] != strip(n, "") else None})
+    # In the game his golden hair is a second picture on top. Here they are shown together.
+    for n in (n for n in names if n in flight.GOLDEN):
+        both = Image.open(io.BytesIO(strip(n, ""))).convert("RGBA")
+        both.alpha_composite(Image.open(io.BytesIO(strip(f"gold-{n}", ""))).convert("RGBA"))
+        out = io.BytesIO()
+        both.quantize(64, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(out, "PNG", optimize=True)
+        data["moves"].append({"name": f"{n} (Overclock)", **{"w": 96, "h": 96}, **build.meta(n), "png": {"": b64(out.getvalue())}, "old": None})
+    if len(names) == len(moves.ANIMS):
+        for boss, parts in bosses.BOSSES.items():
+            for part, (_, fps, _) in parts.items():
+                with open(os.path.join(build.MASCOT, "bosses", f"{boss}-{part}.png"), "rb") as fh:
+                    png = fh.read()
+                data["moves"].append({"name": f"{boss}: {part}", "w": bosses.W, "h": bosses.H, "frames": Image.open(io.BytesIO(png)).width // bosses.W, "fps": fps,
+                                      "png": {"": b64(png)}, "old": None, "own": True})
     with open(os.path.join(os.path.dirname(__file__), "review.html")) as fh:
         html = fh.read()
     with open(path, "w") as fh:

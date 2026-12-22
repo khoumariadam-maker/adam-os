@@ -73,6 +73,12 @@ export const ThreadlineWindow: React.FC = () => {
     ...(story ? [] : ([[ui.best, best ? `${best} m` : '-']] as Array<[string, string]>)),
   ];
 
+  const fullButton = (
+    <button type="button" onClick={toggleFull} className={`win9x-button px-3 min-h-8 tap ${px} text-[11px] flex items-center gap-2`}>
+      <FullIcon on={full} /> {ui.full}
+    </button>
+  );
+
   return (
     <Window id="threadline">
       <div className="flex flex-col gap-3">
@@ -100,18 +106,16 @@ export const ThreadlineWindow: React.FC = () => {
             </div>
           </div>
         )}
-        {!running && (
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            {phase !== 'paused' && phase !== 'ending' && <Options {...{ ui, lang, px, save, reached, pick }} />}
-            <button type="button" onClick={toggleFull} className={`win9x-button px-3 min-h-8 tap ${px} text-[11px] flex items-center gap-2`}>
-              <FullIcon on={full} /> {ui.full}
-            </button>
-          </div>
-        )}
+        {!running &&
+          (phase === 'paused' || phase === 'ending' ? (
+            <div className="flex">{fullButton}</div>
+          ) : (
+            <Options {...{ ui, lang, px, save, reached, pick }}>{fullButton}</Options>
+          ))}
         {!(touch && running) && (
           <div className="text-[12px] text-textDim space-y-1">
             {touch ? (
-              <p>{ui.touch}</p>
+              <p>{ui.touch} {ui.turn}</p>
             ) : (
               <ul className="flex flex-wrap gap-x-4 gap-y-1">
                 {ui.keys.map(([k, what]) => (

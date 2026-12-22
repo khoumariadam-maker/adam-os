@@ -103,7 +103,7 @@ function paint() {
 }
 async function show() {
   const mine = ++ticket, skin = D.skins.find((s) => s.id === $('skin').value), z = +$('zoom').value;
-  const s = await strip(m.png[skin.outfit] || m.png[''], skin), o = on('old') && m.old ? await strip(m.old.png, skin) : null;
+  const s = await strip(m.png[skin.outfit] || m.png[''], m.own ? { id: '', map: {} } : skin), o = on('old') && m.old ? await strip(m.old.png, skin) : null;
   if (mine !== ticket) return;
   const stage = $('stage'), fig = (c, t) => { const f = document.createElement('figure'), l = document.createElement('figcaption'); l.textContent = t; f.append(c, l); return f; };
   stage.style.setProperty('--floor', $('floor').value); $('frames').style.setProperty('--floor', $('floor').value);

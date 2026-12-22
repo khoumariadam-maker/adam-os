@@ -15,7 +15,7 @@ const disc = (r: number, colour: string): Pic =>
 export type Discs = Pic[][];
 export const discs = (): Discs => COLOURS.map((c) => Array.from({ length: 10 }, (_, r) => disc(r, c)));
 
-const TONGUES = 22;
+const TONGUES = 18;
 /** How far each pass reaches past his outline, and how much it adds to a tongue. */
 const EDGE = [4, 2, 1];
 const GROW = [2.2, 0.4, -1.8];
@@ -30,7 +30,7 @@ export function fire(g: Ctx, d: Discs, x: number, y: number, wx: number, wy: num
   let [dx, dy] = [wx, wy - 130];
   const n = Math.hypot(dx, dy) || 1;
   [dx, dy] = [dx / n, dy / n];
-  const reach = (17 + Math.min(1, v / 400) * 30) * power;
+  const reach = (19 + Math.min(1, v / 400) * 42) * power;
   const tongues = Array.from({ length: TONGUES }, (_, i) => {
     const u = calm ? (i / TONGUES + 0.15) % 1 : (time * (1.7 + hash(i) * 1.1) + hash(i + 31)) % 1;
     // Each leaves from somewhere on his back and drifts toward the middle of the stream.
@@ -44,7 +44,7 @@ export function fire(g: Ctx, d: Discs, x: number, y: number, wx: number, wy: num
       let r = t.r + GROW[pass];
       let [px, py] = [t.x, t.y];
       // A round root and a tip that thins out.
-      for (let k = 0; k < 3 && r >= 0.5; k++) {
+      for (let k = 0; k < 3 && r >= 0.6; k++) {
         const q = Math.min(9, Math.round(r));
         g.drawImage(d[pass][q], Math.round(px) - q, Math.round(py) - q);
         px += dx * r * 1.1;
@@ -54,6 +54,7 @@ export function fire(g: Ctx, d: Discs, x: number, y: number, wx: number, wy: num
     }
     const put = outline(colour);
     const e = EDGE[pass];
-    for (const [ox, oy] of [[e, 0], [-e, 0], [0, e], [0, -e], [e * 0.7, e * 0.7], [-e * 0.7, e * 0.7], [e * 0.7, -e * 0.7], [-e * 0.7, -e * 0.7]]) put(Math.round(ox + dx * e), Math.round(oy + dy * e));
+    // The thin inner edges need no corners.
+    for (const [ox, oy] of pass ? [[e, 0], [-e, 0], [0, e], [0, -e]] : [[e, 0], [-e, 0], [0, e], [0, -e], [3, 3], [-3, 3], [3, -3], [-3, -3]]) put(Math.round(ox + dx * e), Math.round(oy + dy * e));
   });
 }

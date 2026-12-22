@@ -21,8 +21,13 @@ export type Phase = 'ready' | 'playing' | 'paused' | 'ending' | 'over' | 'won';
 const TROPHY_M = 200;
 const TOAST_MS = 1100;
 
-const read = (w: World) => ({ m: metres(w), bits: w.bitsTaken, score: score(w), hearts: w.hearts, zone: legAt(w, w.x) % ZONE_COUNT, charged: w.meter >= 1 && w.over <= 0, boss: w.boss?.state ?? null });
+const read = (w: World) => ({ m: metres(w), bits: w.bitsTaken, score: score(w), hearts: w.hearts, zone: legAt(w, w.x) % ZONE_COUNT, charged: w.meter >= 1 && w.over <= 0, boss: w.boss?.state ?? null, idle: w.idle });
+/** The start screen shows a place, not a run. */
+const readStart = (w: World): Hud => ({ ...read(w), m: 0, score: 0, bits: 0 });
 export type Hud = ReturnType<typeof read>;
+
+/** The canvas carries the world it shows, so the browser tests can play a real game with real keys. */
+export type GameCanvas = HTMLCanvasElement & { world?: World };
 
 /** One player's game: the world, its pictures, and everything that reacts to it. */
 export function useRun(front: boolean, calm: boolean, viewW: number) {
@@ -36,12 +41,14 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
   const [best, setBest] = useState(readBest);
   const [record, setRecord] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
+  /** After a pause the game stands still until the player is ready. */
+  const [waiting, setWaiting] = useState(false);
 
   // Endless opens on the furthest zone reached; the story on the level that comes next.
   const reached = Math.min(ZONE_COUNT - 1, Math.floor(best / ZONE_M));
   const world = useRef<World>();
   world.current ??= save.mode === 'story' ? preview(7, save.open * ZONE_M + 60) : preview(7, reached * ZONE_M + (reached ? 60 : 0));
-  const [hud, setHud] = useState<Hud>(() => read(world.current as World));
+  const [hud, setHud] = useState<Hud>(() => readStart(world.current as World));
 
   const input = useRef(idleInput());
   const show = useRef<Show>(newShow());
@@ -49,11 +56,12 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
   const sprites = useRef<Sprites>({});
   const boss = useRef<BossSprites>({});
   const lead = useRef(0.3);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<GameCanvas>(null);
 
   const draw = useCallback(() => {
     const g = canvas.current?.getContext('2d');
-    if (!g || !world.current) return;
+    if (!g || !canvas.current || !world.current) return;
+    canvas.current.world = world.current;
     art.current ??= makeArt();
     drawScene(g, art.current, world.current, show.current, viewW, { sprites: sprites.current, boss: boss.current, best, calm, lead: lead.current });
   }, [viewW, best, calm]);
@@ -116,7 +124,7 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
       if (!next.mode) return;
       show.current = newShow();
       world.current = next.mode === 'story' ? preview(7, save.open * ZONE_M + 60) : preview(7, reached * ZONE_M + (reached ? 60 : 0));
-      setHud(read(world.current));
+      setHud(readStart(world.current));
       setPhase('ready');
       redraw.current();
     },
@@ -156,6 +164,11 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
       const w = world.current;
       const s = show.current;
       if (!w) return;
+      if (waiting) {
+        const i = input.current;
+        if (!(i.hold || i.press || i.shoot || i.power || i.emote)) return;
+        setWaiting(false);
+      }
       if (s.freeze > 0) {
         s.freeze -= STEP;
         return;
@@ -226,21 +239,23 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
       setToast(null);
       setHud(read(w));
       setRecord(false);
+      setWaiting(false);
       setPhase('playing');
     },
     [save.mode, save.skill, save.open]
   );
   const resume = useCallback(() => {
     input.current = idleInput();
+    setWaiting(true);
     setPhase('playing');
   }, []);
   const menu = useCallback(() => {
     show.current = newShow();
     world.current = save.mode === 'story' ? preview(7, save.open * ZONE_M + 60) : preview(7, reached * ZONE_M + (reached ? 60 : 0));
-    setHud(read(world.current));
+    setHud(readStart(world.current));
     setPhase('ready');
   }, [reached, save.mode, save.open]);
 
-  return { phase, hud, best, record, reached, save, pick, toast, input, canvas, world, start, resume, pause, menu };
+  return { phase, hud, best, record, reached, save, pick, toast, waiting, input, canvas, world, start, resume, pause, menu };
 }
 export type Run = ReturnType<typeof useRun>;

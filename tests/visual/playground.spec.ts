@@ -3,6 +3,7 @@ import { encodeCircuit } from '../../src/lib/circuit/share';
 import { CHALLENGES } from '../../src/lib/circuit/challenges';
 import { ROW_Z, colX, type RowId } from '../../src/lib/circuit/board';
 import type { Part } from '../../src/lib/circuit/parts';
+import type { GameCanvas } from '../../src/components/threadline/useRun';
 import { noSideScroll, prepare, watchErrors } from './helpers';
 
 // The mascot's wardrobe, the three games and the Breadboard.exe workshop.
@@ -184,8 +185,119 @@ test.describe('games', () => {
     await expect(stage).toHaveAttribute('data-phase', 'ready');
     await stage.getByRole('button', { name: 'Start' }).click();
     await expect(stage).toHaveAttribute('data-phase', 'playing');
-    // Nobody holds the thread, so the spider falls out of the picture.
+    await expect(stage).toHaveAttribute('data-hearts', '2');
+    // He hangs there until the first press.
+    await page.waitForTimeout(600);
+    await expect(stage).toHaveAttribute('data-hearts', '2');
+    await page.keyboard.press('Space');
+    // Nobody holds the thread after that, so he falls: the web catches him once, then it is over.
+    await expect(stage).toHaveAttribute('data-hearts', '1', { timeout: 15_000 });
     await expect(stage).toHaveAttribute('data-phase', 'over', { timeout: 15_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test('Threadline keeps the mode, difficulty and old record', async ({ page }) => {
+    await prepare(page);
+    await page.addInitScript(() => localStorage.setItem('adam_os_threadline_best', '321'));
+    await page.goto('/?open=threadline');
+    const win = page.getByRole('dialog', { name: 'Threadline.exe' });
+    await win.getByRole('button', { name: 'Hard' }).click();
+    await win.getByRole('button', { name: 'Start' }).click();
+    await expect(page.locator('[data-phase]')).toHaveAttribute('data-hearts', '1');
+    await page.goto('/?open=threadline');
+    await expect(win.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true');
+    await win.getByRole('button', { name: 'Endless' }).click();
+    await expect(win.getByText('321 m')).toBeVisible();
+  });
+
+  test('Threadline fills the screen and comes back without losing the run', async ({ page, isMobile }) => {
+    const errors = watchErrors(page);
+    await prepare(page);
+    await page.goto('/?open=threadline');
+    const stage = page.locator('[data-phase]');
+    await stage.getByRole('button', { name: 'Start' }).click();
+    const size = page.viewportSize()!;
+    if (isMobile) {
+      // Turning the phone is all it takes.
+      await page.setViewportSize({ width: size.height, height: size.width });
+      await expect(stage).toHaveAttribute('data-full', 'true');
+      await expect(stage).toHaveAttribute('data-phase', 'paused');
+      const box = (await stage.boundingBox())!;
+      expect([box.width, box.height]).toEqual([size.height, size.width]);
+      await stage.getByRole('button', { name: 'Resume' }).click();
+      await page.setViewportSize(size);
+    } else {
+      await stage.getByRole('button', { name: 'Full screen' }).click();
+      await expect(stage).toHaveAttribute('data-full', 'true');
+      await expect(stage).toHaveAttribute('data-phase', 'playing');
+      await stage.getByRole('button', { name: 'Leave full screen' }).click();
+    }
+    await expect(stage).toHaveAttribute('data-full', 'false');
+    await expect(stage).toHaveAttribute('data-phase', isMobile ? 'paused' : 'playing');
+    await noSideScroll(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('two thumbs: one swings, one shoots', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'touch only');
+    await prepare(page);
+    await page.goto('/?open=threadline');
+    const win = page.getByRole('dialog', { name: 'Threadline.exe' });
+    await win.getByRole('button', { name: 'Start' }).tap();
+    const look = () => win.locator('canvas').evaluate((el: GameCanvas) => ({ idle: el.world!.idle, shots: el.world!.shotAt }));
+    await win.getByRole('button', { name: 'Swing' }).tap();
+    await expect.poll(async () => (await look()).idle).toBe(false);
+    await win.getByRole('button', { name: 'Shoot' }).tap();
+    await expect.poll(async () => (await look()).shots).toBeGreaterThan(0);
+  });
+
+  test('the Cable Kraken can be beaten with the keyboard', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'keyboard');
+    test.setTimeout(200_000);
+    const errors = watchErrors(page);
+    await prepare(page, { storage: { adam_os_threadline_story: { mode: 'story', skill: 'easy', open: 0, met: true, beaten: [null] } } });
+    await page.goto('/?open=threadline');
+    const stage = page.locator('[data-phase]');
+    await stage.getByRole('button', { name: 'Straight to the boss' }).click();
+    // A player inside the page: it looks at the game and presses keys, like a person would.
+    await stage.locator('canvas').evaluate((el: GameCanvas) => {
+      const send = (type: string, code: string) => document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true }));
+      let held = false;
+      let shot = 0;
+      const play = () => {
+        const w = el.world;
+        requestAnimationFrame(play);
+        if (!w || w.won) return;
+        if (w.dead) {
+          // Lost: straight back into the fight.
+          held = false;
+          shot = 0;
+          if (document.querySelector('[data-phase="over"]')) send('keydown', 'Space');
+          return;
+        }
+        const b = w.boss;
+        let want = w.idle || (w.rope ? !(Math.atan2(w.x - w.rope.x, w.y - w.rope.y) > 0.55 && w.vy < 0) : w.vy > 30 || w.y > 200);
+        const arm = b?.jabs.find((j) => j.t > -0.7 && j.t < 0.5 && Math.abs(j.y - w.y) < 60);
+        if (arm) want = arm.y < w.y ? false : !!w.rope || w.y > 110;
+        if (want !== held) send(want ? 'keydown' : 'keyup', 'Space');
+        held = want;
+        const pull = b?.state === 'bound' && Math.abs(b.ring.t - 1.15) < 0.06;
+        if (pull || (b?.state !== 'bound' && w.time > shot)) {
+          send('keydown', 'KeyX');
+          send('keyup', 'KeyX');
+          shot = w.time + 0.28;
+        }
+        if (w.meter >= 1) send('keydown', 'KeyC');
+      };
+      play();
+    });
+    await expect(stage).toHaveAttribute('data-boss', 'dodge', { timeout: 20_000 });
+    await expect(stage).toHaveAttribute('data-boss', 'bound', { timeout: 40_000 });
+    await expect(stage).toHaveAttribute('data-phase', 'won', { timeout: 150_000 });
+    await expect(stage.getByRole('status')).toContainText('Cable Kraken: unplugged!');
+    // It is remembered.
+    await page.goto('/?open=threadline');
+    await expect(page.getByText('(beaten: Easy)')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -196,7 +308,10 @@ test.describe('games', () => {
     const names = ['Server hall', 'Copper forest', 'Cooling', 'Power supply', 'Processor core'];
     for (let zone = 0; zone < names.length; zone++) {
       // The start screen shows the furthest zone your best run got to.
-      await page.addInitScript((best) => localStorage.setItem('adam_os_threadline_best', String(best)), zone * 150 + 10);
+      await page.addInitScript((best) => {
+        localStorage.setItem('adam_os_threadline_best', String(best));
+        localStorage.setItem('adam_os_threadline_story', JSON.stringify({ mode: 'endless' }));
+      }, zone * 150 + 10);
       await page.goto('/?open=threadline');
       const stage = page.locator('[data-phase]');
       await expect(stage).toHaveAttribute('data-zone', String(zone));

@@ -79,11 +79,16 @@ const swingBot = (seed: number, delay: number) => {
 const dist = Array.from({ length: 40 }, (_, i) => swingBot(i + 1, 14)).sort((a, b) => a - b);
 check('a slow-handed bot gets well past the trophy', dist[20] >= 280, `median ${dist[20]} m, worst ${dist[0]} m, best ${dist[39]} m`);
 check('every run is playable from the start', dist[0] >= 60);
-check('doing nothing ends the run', (() => {
+check('he waits for the first press, and then doing nothing ends the run', (() => {
   const w = newWorld(3);
   const input = idleInput();
-  while (!w.dead && w.time < 30) step(w, input);
-  return !!w.dead && w.time < 25;
+  while (w.time < 10) step(w, input);
+  const waited = !w.dead && w.idle;
+  input.hold = true;
+  step(w, input);
+  input.hold = false;
+  while (!w.dead && w.time < 40) step(w, input);
+  return waited && !!w.dead && w.time < 35;
 })());
 
 // Plays a story level: swings, shoots what is open, climbs or drops out of the way of an arm, and pulls on

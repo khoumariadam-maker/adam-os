@@ -253,6 +253,18 @@ export function step(w: World, input: Input): World {
   w.events = [];
   if (w.dead) return w;
   w.time += STEP;
+  if (w.idle) {
+    if (!input.hold && !input.press) {
+      input.press = input.shoot = input.power = false;
+      input.emote = 0;
+      return w;
+    }
+    // The first press lets go of the ceiling and shoots the first thread.
+    w.idle = false;
+    w.rope = null;
+    w.vx = 250;
+    w.vy = -110;
+  }
   const was = w.over;
   w.over = cool(w.over);
   if (was > 0) w.meter = w.over / OVER_TIME;
@@ -280,7 +292,7 @@ export function step(w: World, input: Input): World {
     w.vx = w.vy = 0;
     w.y += (178 - w.y) * Math.min(1, STEP * 7);
   } else {
-    thread(w, input.hold);
+    thread(w, input.hold || input.press); // a tap shorter than a step still counts
     move(w);
     collect(w, STEP);
     meet(w);

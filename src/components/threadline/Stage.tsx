@@ -39,7 +39,7 @@ export const FullIcon: React.FC<{ on: boolean }> = ({ on }) => (
 
 /** The game's screen: the picture, the words that pop up, and the panels between runs. */
 export const Stage: React.FC<StageProps> = ({ run, ui, lang, px, look, controls, full, touch, calm, begin, toggleFull }) => {
-  const { phase, hud, best, record, save, toast, world, pause, resume, menu } = run;
+  const { phase, hud, record, save, toast, waiting, world, pause, resume, menu } = run;
   const { view, css } = look;
   const w = world.current;
   const running = phase === 'playing';
@@ -52,6 +52,7 @@ export const Stage: React.FC<StageProps> = ({ run, ui, lang, px, look, controls,
   const other = `win9x-button px-4 min-h-11 ${px} text-[11px]`;
   const small = 'win9x-button w-11 h-11 flex items-center justify-center';
   const over = 'pointer-events-none absolute';
+  const tally = story ? `${ui.score} ${hud.score}` : `${hud.m} m`;
 
   return (
     <div
@@ -71,21 +72,27 @@ export const Stage: React.FC<StageProps> = ({ run, ui, lang, px, look, controls,
     >
       <canvas ref={run.canvas} role="img" aria-label={ui.canvas} width={view.w} height={ART_H} data-scale={view.k} className="block shrink-0" style={{ ...css, imageRendering: 'pixelated' }} />
 
+      {running && (hud.idle || waiting) && (
+        <p className={`${over} inset-x-0 top-[62%] text-center ${px} px-2`} style={{ color: '#ffffff', fontSize: Math.max(14, css.height * 0.045), fontWeight: lang === 'ar' ? 700 : undefined, textShadow: INK }}>
+          {ui.go}
+        </p>
+      )}
+
       {toast && (running || phase === 'ending') && (
-        <p key={toast.id} aria-hidden="true" className={`${over} inset-x-0 top-[24%] text-center ${px} px-2`} style={{ color: TONES[toast.tone], fontSize: toast.rank >= 6 ? Math.max(18, css.height * 0.062) : Math.max(13, css.height * 0.042), fontWeight: lang === 'ar' ? 700 : undefined, textShadow: INK, animation: calm ? undefined : 'game-pop 1.1s linear forwards' }}>
+        <p key={toast.id} aria-hidden="true" className={`${over} inset-x-0 ${hud.boss ? 'top-[70%]' : 'top-[24%]'} text-center ${px} px-2`} style={{ color: TONES[toast.tone], fontSize: toast.rank >= 6 ? Math.max(18, css.height * 0.062) : Math.max(13, css.height * 0.042), fontWeight: lang === 'ar' ? 700 : undefined, textShadow: INK, animation: calm ? undefined : 'game-pop 1.1s linear forwards' }}>
           {toast.text}
         </p>
       )}
 
       {full && phase !== 'ready' && (
-        <p dir="ltr" className={`${over} bottom-2 left-1/2 -translate-x-1/2 ${touch ? 'hidden' : ''} font-pixel text-[12px]`} style={{ textShadow: INK }}>
-          {story ? hud.score : `${hud.m} m`}
+        <p dir={story ? undefined : 'ltr'} className={`${over} bottom-2 left-1/2 -translate-x-1/2 ${touch ? 'hidden' : ''} ${px} text-[12px]`} style={{ textShadow: INK }}>
+          {tally}
         </p>
       )}
 
       {running && (
         <div className="absolute top-1.5 right-1.5 flex gap-1.5">
-          {full && touch && <span dir="ltr" className={`${over} right-full top-3 mr-3 whitespace-nowrap font-pixel text-[12px]`} style={{ textShadow: INK }}>{story ? hud.score : `${hud.m} m`}</span>}
+          {full && touch && <span dir={story ? undefined : 'ltr'} className={`${over} right-full top-3 mr-3 whitespace-nowrap ${px} text-[12px]`} style={{ textShadow: INK }}>{tally}</span>}
           {(full || !touch) && (
             <button type="button" onClick={toggleFull} aria-label={full ? ui.leave : ui.full} title={full ? ui.leave : ui.full} className={small}>
               <FullIcon on={full} />

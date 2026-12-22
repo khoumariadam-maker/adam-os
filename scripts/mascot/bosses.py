@@ -277,16 +277,8 @@ def down() -> List[Layer]:
     return out
 
 
-def arm() -> List[Layer]:
-    """The end of the arm that shoots out along a line; the game draws the cable behind it."""
-    fig = blank()
-    stamp(fig, plug((52, 60), math.pi), "ink")
-    px.outline(fig)
-    return [fig]
-
-
 BOSSES: Dict[str, Dict[str, Tuple[Callable[[], List[Layer]], int, bool]]] = {
-    "kraken": {"idle": (idle, 10, True), "windup": (windup, 14, False), "strike": (strike, 16, False), "tired": (tired, 10, True), "hit": (hit, 16, False), "bound": (bound, 12, True), "webbing": (webbing, 1, False), "down": (down, 14, False)},
+    "kraken": {"idle": (idle, 10, True), "windup": (windup, 14, False), "strike": (strike, 16, False), "tired": (tired, 10, True), "hit": (hit, 16, False), "bound": (bound, 12, True), "webbing": (webbing, 1, False), "down": (down, 9, False)},
 }
 
 

@@ -131,7 +131,7 @@ def main() -> None:
     ap.add_argument("--squeeze", action="store_true", help="only make the files that are there smaller")
     args = ap.parse_args()
     if args.squeeze:
-        files = glob.glob(os.path.join(OUT, "**", "*.png"), recursive=True)
+        files = [f for d in (OUT, os.path.join(OUT, "..", "bosses")) for f in glob.glob(os.path.join(d, "**", "*.png"), recursive=True)]
         with ProcessPoolExecutor() as pool:
             print(f"{len(files)} strips, {sum(pool.map(squeeze, files)) / 1024:.0f} KB")
         return

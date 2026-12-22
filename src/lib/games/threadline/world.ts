@@ -139,6 +139,8 @@ export interface World {
   /** x where the current story level began. */
   levelX: number;
   won: boolean;
+  /** Hanging at the start, until the first press. */
+  idle: boolean;
   lastClose: number;
   dead: null | 'fall' | 'crash' | 'bunny' | 'boss';
   /** Things that happened in the last step, for sound and particles. */
@@ -253,9 +255,9 @@ export function newWorld(seed: number, mode: Mode = 'endless', skill: Skill = 'n
     mode, skill, rnd: seeded(seed),
     slabs: [{ x: -400, w: 400 + START_X + 160, y: 24, hot: false, leg: first }], spikes: [], bits: [], keys: [], rings: [], gifts: [], bunnies: [], shots: [],
     built: START_X + 160, gates: Array.from({ length: first + 1 }, (_, i) => (i === first ? start : -1e9)),
-    x: START_X, y: 130, vx: 210, vy: -120, rope: null, time: 0,
+    x: START_X, y: 130, vx: 0, vy: 0, rope: { x: START_X, y: 24, len: 106 }, time: 0,
     hearts: SKILLS[skill].hearts, safe: 0, shield: false, magnet: 0, gloves: 0, meter: 0, over: 0, combo: 0, comboLeft: 0, style: 0, bitsTaken: 0,
-    shotAt: -9, emote: null, emoteAt: -9, boss: null, levelX: start, won: false, lastClose: -1, dead: null, events: [],
+    shotAt: -9, emote: null, emoteAt: -9, boss: null, levelX: start, won: false, idle: true, lastClose: -1, dead: null, events: [],
   };
   build(w, 1400);
   return w;
@@ -265,6 +267,10 @@ export function newWorld(seed: number, mode: Mode = 'endless', skill: Skill = 'n
 export function preview(seed: number, m: number): World {
   const w = newWorld(seed);
   w.x = START_X + m * PX_PER_M;
+  if (m) {
+    w.rope = null;
+    w.idle = false;
+  }
   build(w, w.x + 1400);
   return w;
 }
