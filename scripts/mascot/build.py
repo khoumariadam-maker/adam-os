@@ -4,6 +4,7 @@
   python3 scripts/mascot/build.py                        # everything
   python3 scripts/mascot/build.py --only walk,tea --dry --sheet sheet.png   # look before writing
   python3 scripts/mascot/build.py --only walk --dry --gif walk.gif
+  python3 scripts/mascot/build.py --squeeze              # last step: the same pixels in 15% smaller files
 
 After changing a frame count or speed, copy it from anims.json to src/components/mascot/anims.ts.
 
@@ -21,6 +22,8 @@ of room around it; moves.SIZES lists the bigger ones), the same per outfit folde
 from __future__ import annotations
 
 import argparse
+import glob
+import io
 import json
 import os
 import sys
@@ -50,6 +53,22 @@ def save(layer: np.ndarray, path: str) -> int:
     im.putpalette([0, 0, 0] + [int(v) for i in used for v in px.RGB[i]])
     im.save(path, optimize=True, transparency=0)
     return os.path.getsize(path)
+
+
+def squeeze(path: str) -> int:
+    """Packs a strip tighter without touching a pixel or its palette (needs `pip install zopfli`, only here)."""
+    from zopfli.png import optimize
+
+    with open(path, "rb") as fh:
+        old = fh.read()
+    new = optimize(old, num_iterations=5)
+    same = Image.open(io.BytesIO(new))
+    was = Image.open(io.BytesIO(old))
+    if len(new) >= len(old) or same.mode != "P" or was.convert("RGBA").tobytes() != same.convert("RGBA").tobytes():
+        return len(old)
+    with open(path, "wb") as fh:
+        fh.write(new)
+    return len(new)
 
 
 def sheet(rows, path: str, scale: int = 3) -> None:
@@ -96,7 +115,13 @@ def main() -> None:
     ap.add_argument("--sheet", help="write a contact sheet of what was drawn")
     ap.add_argument("--gif", help="write the first animation as a GIF")
     ap.add_argument("--dry", action="store_true", help="draw but do not write the site's files")
+    ap.add_argument("--squeeze", action="store_true", help="only make the files that are there smaller")
     args = ap.parse_args()
+    if args.squeeze:
+        files = glob.glob(os.path.join(OUT, "**", "*.png"), recursive=True)
+        with ProcessPoolExecutor() as pool:
+            print(f"{len(files)} strips, {sum(pool.map(squeeze, files)) / 1024:.0f} KB")
+        return
 
     names = [n for n in moves.ANIMS if not args.only or n in args.only.split(",")]
     wanted = "" if args.outfit == "plain" else args.outfit

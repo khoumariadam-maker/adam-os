@@ -38,6 +38,7 @@ MEANT = {
     ("run", "slide"): "same as walk",
     ("climb", "slide"): "same as walk",
     ("basketball", "volume"): "a deep crouch springs into a jump shot",
+    ("power-up", "volume"): "a deep crouch bursts open",
     ("cat", "end"): "the cat gets up to jump",
     ("swing", "seam"): "not played in a row: the site picks the frame",
     ("swing", "volume"): "not played in a row: the site picks the frame",

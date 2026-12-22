@@ -258,6 +258,8 @@ def dust(x: float, age: float, colour: str = "lav", y: float = GROUND):
         r = 2.6 * (1 - age) + 0.6
         for s in (-1, 1):
             for k, d in ((0, 5.0), (1, 9.0)):
+                if r - 0.7 * k < 0.9:
+                    continue
                 cx = x + s * (d + 7 * age)
                 m = px.ellipse(cx, y - 1.4 - 3 * age * (k + 0.4), r - 0.7 * k, r - 0.7 * k) & (px.YY < y + 1)
                 paint(fig, m & (fig == px.CLEAR), colour)
@@ -279,4 +281,48 @@ def equaliser(t: float, level: float = 1.0):
             rows = (np.floor(GROUND - px.YY) % 4) < 3  # lit segments
             paint(fig, m & rows & empty, "web")
             paint(fig, m & rows & empty & (px.YY < GROUND - h + 3), "lav")
+    return f
+
+
+# ------------------------------------------------------------------- light, arcs, coming and going
+
+
+def behind(painter):
+    """The same prop, but only where nothing is drawn yet."""
+    def f(fig, rig):
+        lay = blank()
+        painter(lay, rig)
+        m = (lay != px.CLEAR) & (fig == px.CLEAR)
+        fig[m] = lay[m]
+    return f
+
+
+def rising(painter, u: float, deep: int = 16):
+    """A prop on its way out of the ground: 0 = still under it, 1 = up."""
+    def f(fig, rig):
+        d = round((1 - max(0.0, min(1.0, u))) * deep)
+        lay = blank()
+        painter(lay, rig)
+        moved = blank()
+        moved[d:] = lay[: px.H - d]
+        m = (moved != px.CLEAR) & (px.YY < GROUND + 1)
+        fig[m] = moved[m]
+    return f
+
+
+def glow(colour: str, x0: float, y0: float, x1: float, y1: float, dx: int = 0, dy: int = 1):
+    """Light from a prop: the edges of him that face it, inside this box, take its colour."""
+    def f(fig, rig):
+        px.rim(fig, dx, dy, colour, px.rect(x0, y0, x1, y1))
+    return f
+
+
+def arc(cx: float, cy: float, r: float, a0: float, a1: float, colour: str = "lav", thick: float = 1.6, flat: float = 1.0):
+    """The path of something quick: a curved streak that thins out toward a0. Degrees, 0 = right, 90 = down. Behind him."""
+    def f(fig, rig):
+        d = np.hypot(px.XX - cx, (px.YY - cy) / flat)
+        a = np.degrees(np.arctan2((px.YY - cy) / flat, px.XX - cx))
+        u = ((a - a0) if a1 > a0 else (a0 - a)) % 360 / max(1e-6, abs(a1 - a0))
+        m = (u <= 1) & (np.abs(d - r) < 0.5 + (thick - 0.5) * u)
+        paint(fig, m & (fig == px.CLEAR), colour)
     return f
