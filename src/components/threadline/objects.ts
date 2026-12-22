@@ -1,7 +1,6 @@
 // The things he can touch: ceiling, towers and bits. Each is painted once and kept.
 
-import type { Slab, Spike } from '@/lib/games/threadline';
-import { zoneAt } from './journey';
+import { ZONE_COUNT, type Slab, type Spike } from '@/lib/games/threadline';
 import { box, fade, hash, INK, line, picture, round, type Ctx, type Pic } from './kit';
 
 const COBALT = ['#0d1270', '#1820b8', '#212cf4', '#4d58ff', '#a3aaff'];
@@ -184,7 +183,7 @@ const towers = new WeakMap<Spike, Pic>();
 export function tower(s: Spike, w: number, h: number): Pic {
   let p = towers.get(s);
   if (!p) {
-    const inner = picture(w, h, (g) => TOWERS[zoneAt(s.x)][s.kind % 3](g, w, h));
+    const inner = picture(w, h, (g) => TOWERS[s.leg % ZONE_COUNT][s.kind % 3](g, w, h));
     p = picture(w + 2, h + 1, (g) => {
       box(g, 0, 1, w + 2, h, INK);
       box(g, 1, 0, w, h, INK);
@@ -332,7 +331,7 @@ export function ceiling(s: Slab, w: number, h: number): Pic {
   if (!p) {
     p = picture(w, h + (s.hot ? HOT_GLOW : 0), (g) => {
       if (s.hot) heater(g, w, h);
-      else OVERHEAD[zoneAt(s.x)](g, w, h, s.x);
+      else OVERHEAD[s.leg % ZONE_COUNT](g, w, h, s.x);
       box(g, 0, 0, 1, h, INK);
     });
     slabs.set(s, p);

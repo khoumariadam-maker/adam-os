@@ -1,0 +1,169 @@
+// Draws the boss: its strips come from scripts/mascot/bosses.py, the arms that shoot out are drawn here.
+
+import { asset } from '@/lib/asset';
+import { isOpen, jabOut, SKILLS, wrapped, type Boss, type BossKind, type World } from '@/lib/games/threadline';
+import { box, INK, picture, type Ctx, type Pic } from './kit';
+
+type Move = 'idle' | 'windup' | 'strike' | 'tired' | 'hit' | 'bound' | 'webbing' | 'down';
+export const BOSS_W = 176;
+export const BOSS_H = 160;
+/** The middle of its body in a frame. */
+const MIDDLE = { x: 88, y: 93 };
+const MOVES: Record<Move, { frames: number; fps: number }> = {
+  idle: { frames: 16, fps: 10 }, windup: { frames: 11, fps: 14 }, strike: { frames: 6, fps: 16 }, tired: { frames: 14, fps: 10 },
+  hit: { frames: 4, fps: 16 }, bound: { frames: 8, fps: 12 }, webbing: { frames: 6, fps: 1 }, down: { frames: 18, fps: 9 },
+};
+export type BossSprites = Partial<Record<Move, HTMLImageElement>>;
+
+export const BOSS_NAMES: Record<BossKind, { en: string; ar: string }> = { kraken: { en: 'Cable Kraken', ar: 'كراكن الكابلات' } };
+
+/** Fetches one boss, only when its level is about to start. */
+export function loadBoss(kind: BossKind, done: () => void): BossSprites {
+  const out: BossSprites = {};
+  (Object.keys(MOVES) as Move[]).forEach((m) => {
+    const img = new Image();
+    img.onload = () => {
+      out[m] = img;
+      done();
+    };
+    img.src = asset(`/mascot/bosses/${kind}-${m}.png`);
+  });
+  return out;
+}
+
+function pose(w: World, b: Boss, calm: boolean): { move: Move; frame: number } {
+  const at = (move: Move, age: number, loop: boolean, from = 0) => {
+    const { frames, fps } = MOVES[move];
+    const f = Math.floor(age * fps);
+    return { move, frame: loop ? from + (f % (frames - from)) : Math.min(frames - 1, f) };
+  };
+  if (b.state === 'down') return calm ? { move: 'down', frame: b.t > 0.8 ? 17 : 0 } : at('down', b.t, false);
+  if (b.state === 'bound') return b.struck < 0.25 ? at('hit', b.struck, false) : calm ? { move: 'bound', frame: 0 } : at('bound', w.time, true);
+  if (b.struck < 0.22 || b.state === 'stun') return at('hit', Math.min(b.struck, 0.2), false);
+  if (calm) return { move: b.state === 'open' ? 'tired' : b.jabs.length || b.windup > 0 ? 'windup' : 'idle', frame: b.jabs.length || b.windup > 0 ? 5 : 0 };
+  if (b.state === 'open') return at('tired', b.t, true);
+  const jab = b.jabs[0];
+  if (jab && jab.t >= 0) return at('strike', jab.t, false);
+  const warn = SKILLS[w.skill].warn;
+  const since = jab ? jab.t + warn : b.windup > 0 ? warn - b.windup : -1;
+  if (since >= 0) return since * 14 < 5 ? at('windup', since, false) : at('windup', since, true, 5);
+  return at('idle', w.time, true);
+}
+
+/** The cable of an arm, as a strip to lay between body and plug, and its plug. */
+export const armPics = (): { cable: Pic; tip: Pic } => ({
+  cable: picture(16, 11, (g) => {
+    ['#03020a', '#a01c40', '#ff8fb1', '#ff3a66', '#ff3a66', '#ff3a66', '#ff3a66', '#a01c40', '#a01c40', '#5a1028', '#03020a'].forEach((c, y) => box(g, 0, y, 16, 1, c));
+    box(g, 9, 2, 5, 1, '#ff3a66');
+  }),
+  tip: picture(24, 19, (g) => {
+    box(g, 1, 0, 23, 19, INK);
+    box(g, 0, 2, 24, 15, INK);
+    box(g, 2, 2, 21, 15, '#b8e8ff');
+    box(g, 2, 2, 21, 2, '#ffffff');
+    box(g, 2, 14, 21, 3, '#9aa0bb');
+    box(g, 1, 4, 9, 10, '#8a5a12');
+    for (let k = 0; k < 3; k++) box(g, 1, 5 + k * 3, 9, 2, '#ffe55c');
+    box(g, 18, 4, 6, 11, '#ff3a66');
+    box(g, 18, 4, 6, 1, '#ff8fb1');
+  }),
+});
+
+export type ArmPics = ReturnType<typeof armPics>;
+
+/** Where an arm will strike: a dashed lane that fills up, and a sign at his end of it. */
+function lane(g: Ctx, y: number, left: number, right: number, u: number, time: number, calm: boolean) {
+  const run = calm ? 0 : Math.floor(time * 40) % 10;
+  for (let x = right - run; x > left; x -= 10) box(g, x - 6, y, Math.min(6, x - left), 1, '#ff3a66');
+  const full = Math.round((right - left) * u);
+  for (const d of [-9, 9]) box(g, right - full, y + d, full, 1, '#ff8fb1');
+  const x = left + 9;
+  box(g, x - 4, y - 8, 9, 17, INK);
+  box(g, x - 3, y - 7, 7, 15, calm || Math.floor(time * 6) % 2 ? '#ff3a66' : '#a01c40');
+  box(g, x - 1, y - 5, 3, 7, '#ffffff');
+  box(g, x - 1, y + 4, 3, 2, '#ffffff');
+}
+
+const art = (n: number) => Math.round(n / 1.5);
+
+export function drawBoss(g: Ctx, w: World, b: Boss, cam: number, viewW: number, sprites: BossSprites, arms: ArmPics, plugs: Pic[], parcel: Pic, calm: boolean) {
+  const x = art(b.x) - cam;
+  const y = art(b.y);
+  const warn = SKILLS[w.skill].warn;
+  for (const j of b.jabs) if (j.t < 0 && j.t > -warn) lane(g, art(j.y), 0, x - 20, 1 + j.t / warn, w.time, calm);
+
+  // A pulse behind it when webs will stick.
+  if (isOpen(w, b)) {
+    const r = calm ? 46 : 40 + Math.round(((w.time * 1.5) % 1) * 16);
+    for (let a = 0; a < 48; a++) if (a % 4 < 2) box(g, x + Math.cos((a / 48) * Math.PI * 2) * r, y + Math.sin((a / 48) * Math.PI * 2) * r, 2, 2, '#72ffb4');
+  }
+
+  const { move, frame } = pose(w, b, calm);
+  const sheet = sprites[move];
+  const [left, top] = [x - MIDDLE.x, y - MIDDLE.y];
+  if (sheet) g.drawImage(sheet, frame * BOSS_W, 0, BOSS_W, BOSS_H, left, top, BOSS_W, BOSS_H);
+  else if (b.state !== 'down') box(g, x - 30, y - 30, 60, 60, '#a01c40');
+  const bands = Math.ceil(wrapped(b) * MOVES.webbing.frames);
+  if (bands && b.state !== 'bound' && b.state !== 'down' && sprites.webbing) g.drawImage(sprites.webbing, (bands - 1) * BOSS_W, 0, BOSS_W, BOSS_H, left, top, BOSS_W, BOSS_H);
+
+  for (const j of b.jabs) {
+    const out = jabOut(j);
+    if (out <= 0) continue;
+    const jy = art(j.y);
+    const from = x - 16;
+    const tip = Math.round(from - out * (from + 40));
+    // Out of the body, a bend, then straight along the lane.
+    const bend = Math.max(tip + 24, from - 26);
+    for (let cx = tip + 22; cx < bend; cx += 16) g.drawImage(arms.cable, 0, 0, Math.min(16, bend - cx), 11, cx, jy - 5, Math.min(16, bend - cx), 11);
+    for (let cx = bend; cx <= from; cx++) {
+      const u = (cx - bend) / Math.max(1, from - bend);
+      const cy = jy + (y + 6 - jy) * u * u * (3 - 2 * u);
+      g.drawImage(arms.cable, cx % 16 < 0 ? 0 : cx % 16, 0, 1, 11, cx, Math.round(cy) - 5, 1, 11);
+    }
+    g.drawImage(arms.tip, tip, jy - 9);
+  }
+  for (const p of b.thrown) {
+    const [px, py] = [art(p.x) - cam, art(p.y)];
+    if (px < -20 || px > viewW + 20) continue;
+    if (p.wrapped) g.drawImage(parcel, px - 11, py - 12);
+    else {
+      if (!calm) for (let k = 1; k < 4; k++) box(g, px - art(p.vx) * 0.02 * k - 1, py - art(p.vy) * 0.02 * k - 1, 3 - Math.floor(k / 2), 3 - Math.floor(k / 2), k < 2 ? '#ff8fb1' : '#a01c40');
+      g.drawImage(plugs[calm ? 0 : Math.floor(Math.abs(p.spin)) % 4], px - 9, py - 9);
+    }
+  }
+  return { x, y };
+}
+
+/** The ring that closes in on the beat. With reduced motion, a bar with a mark on it instead. */
+export function drawBeat(g: Ctx, w: World, b: Boss, x: number, y: number, viewW: number, calm: boolean) {
+  const { ring, window } = SKILLS[w.skill];
+  const t = Math.max(0, b.ring.t);
+  const now = Math.abs(b.ring.t - ring) <= window;
+  const slipped = b.ring.missed < 0.35;
+  const colour = slipped ? '#ff3a66' : now ? '#72ffb4' : '#ffffff';
+  if (calm) {
+    const wide = 90;
+    const at = x - 45;
+    const top = y + 44;
+    box(g, at - 2, top - 2, wide + 4, 10, INK);
+    box(g, at, top, wide, 6, '#1e214a');
+    const k = wide / (ring + window + 0.1);
+    box(g, at + (ring - window) * k, top, window * 2 * k, 6, '#2faa6c');
+    if (b.ring.t > 0) box(g, at + t * k - 1, top - 1, 3, 8, colour);
+    return;
+  }
+  const circle = (r: number, c: string, thick: number) => {
+    const n = Math.max(24, Math.round(r * 5));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      box(g, x + Math.cos(a) * r - thick / 2, y + Math.sin(a) * r - thick / 2, thick, thick, c);
+    }
+  };
+  circle(30, INK, 5);
+  circle(30, now ? '#72ffb4' : '#c3c6ed', 3);
+  if (b.ring.t > 0) {
+    const r = 30 + Math.max(-3, (1 - t / ring) * Math.max(30, Math.min(52, viewW - x - 32)));
+    circle(r, INK, 4);
+    circle(r, colour, 2);
+  }
+}

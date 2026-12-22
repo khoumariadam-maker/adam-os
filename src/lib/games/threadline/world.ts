@@ -13,7 +13,7 @@ export const START_X = 120;
 /** How long a zone is, in metres, and how many there are before they start again. */
 export const ZONE_M = 150;
 export const ZONE_COUNT = 5;
-export const FLOOR = VIEW.h - 22; // top of the keys on the floor
+export const FLOOR = VIEW.h - 30; // top of the keys on the floor
 
 export type Mode = 'endless' | 'story';
 export type Skill = 'easy' | 'normal' | 'hard';
@@ -245,15 +245,17 @@ export function forget(w: World) {
   w.bunnies = keep(w.bunnies, 16);
 }
 
-export function newWorld(seed: number, mode: Mode = 'endless', skill: Skill = 'normal', level = 0): World {
+/** `atBoss` starts a story level a few swings before its boss. */
+export function newWorld(seed: number, mode: Mode = 'endless', skill: Skill = 'normal', level = 0, atBoss = false): World {
   const first = mode === 'story' ? level : 0;
+  const start = mode === 'story' && atBoss ? START_X - LEG + 620 : START_X;
   const w: World = {
     mode, skill, rnd: seeded(seed),
     slabs: [{ x: -400, w: 400 + START_X + 160, y: 24, hot: false, leg: first }], spikes: [], bits: [], keys: [], rings: [], gifts: [], bunnies: [], shots: [],
-    built: START_X + 160, gates: Array.from({ length: first + 1 }, (_, i) => (i === first ? START_X : -1e9)),
+    built: START_X + 160, gates: Array.from({ length: first + 1 }, (_, i) => (i === first ? start : -1e9)),
     x: START_X, y: 130, vx: 210, vy: -120, rope: null, time: 0,
     hearts: SKILLS[skill].hearts, safe: 0, shield: false, magnet: 0, gloves: 0, meter: 0, over: 0, combo: 0, comboLeft: 0, style: 0, bitsTaken: 0,
-    shotAt: -9, emote: null, emoteAt: -9, boss: null, levelX: START_X, won: false, lastClose: -1, dead: null, events: [],
+    shotAt: -9, emote: null, emoteAt: -9, boss: null, levelX: start, won: false, lastClose: -1, dead: null, events: [],
   };
   build(w, 1400);
   return w;

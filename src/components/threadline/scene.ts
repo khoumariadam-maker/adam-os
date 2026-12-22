@@ -1,20 +1,31 @@
 // Draws one picture of the game. The canvas is exactly as many pixels as the art (240 high) and CSS
 // enlarges it by a whole number, so the world and the spider share one pixel grid.
 
-import { aim, PX_PER_M, VIEW, type World } from '@/lib/games/threadline';
-import { GRIP, MIDDLE, pose, ropeAngle, STRIPS, type FlightAnim, type Show } from './actor';
-import { legAt, legStart, Scenery, ZONES } from './journey';
+import { aim, FLOOR, isPerfect, legAt, PX_PER_M, START_X, VIEW, type World } from '@/lib/games/threadline';
+import { GRIP, hangs, MIDDLE, pose, ropeAngle, STRIPS, type FlightAnim, type Show } from './actor';
+import { armPics, drawBeat, drawBoss, type ArmPics, type BossSprites } from './boss';
+import { discs, fire, type Discs } from './fire';
+import { drawHud, hud, type Hud } from './hud';
+import { Scenery, ZONES } from './journey';
 import { box, hash, INK, line, mod, picture, type Ctx, type Pic } from './kit';
 import { ceiling, coins, flag, tower } from './objects';
+import { KEY_H, KEY_W, things, type Things } from './things';
 import type { Zone } from './zone';
 
 /** World units per art pixel. */
 export const UNIT = 1.5;
 export const ART_H = VIEW.h / UNIT;
-const HAND = 15; // from the gripping hand to his middle, in art pixels
-const START_X = 120;
 
 export type Sprites = Partial<Record<FlightAnim, HTMLImageElement>>;
+/** Everything on screen that isn't the world itself. */
+export interface Look {
+  sprites: Sprites;
+  boss: BossSprites;
+  best: number;
+  calm: boolean;
+  /** Where he stands on screen, 0..1 from the left. Eases when a boss needs the room. */
+  lead: number;
+}
 
 export interface Art {
   scenery: Scenery;
@@ -23,12 +34,20 @@ export interface Art {
   shade: Pic;
   /** One frame of him in a single colour: drawn just behind him, it is the light that catches his edge. */
   rim: Pic;
+  things: Things;
+  arms: ArmPics;
+  discs: Discs;
+  hud: Hud;
 }
 
 /** The pictures every zone shares. The zones themselves are painted by `scenery.more()`, a bit at a time. */
 export const makeArt = (): Art => ({
   scenery: new Scenery(),
   rim: picture(Math.max(...Object.values(STRIPS).map((t) => t.w)), Math.max(...Object.values(STRIPS).map((t) => t.h)), () => {}),
+  things: things(),
+  arms: armPics(),
+  discs: discs(),
+  hud: hud(),
   coins: coins(),
   flags: [0, 1, 2, 3].map(flag),
   // The ceiling's shadow on whatever is behind it.
@@ -40,11 +59,12 @@ export const makeArt = (): Art => ({
 const art = (world: number) => Math.round(world / UNIT);
 
 /** The size for a stage `cssW` wide: a whole number of screen pixels per art pixel. */
-export function stageSize(cssW: number, maxH: number, dpr: number): { w: number; k: number } {
+export function stageSize(cssW: number, maxH: number, dpr: number, widest = 480): { w: number; k: number } {
   const wide = Math.max(1, cssW * dpr);
-  const ideal = Math.round(wide / (cssW < 460 ? 267 : 427));
+  // Full screen: as big as the height allows. In a window: as many art pixels as look right in that width.
+  const ideal = widest > 480 ? Math.floor((maxH * dpr) / ART_H) : Math.round(wide / (cssW < 460 ? 267 : 427));
   const k = Math.max(1, Math.min(ideal, Math.floor((maxH * dpr) / ART_H)));
-  return { w: Math.max(200, Math.min(480, Math.floor(wide / k))), k };
+  return { w: Math.max(200, Math.min(widest, Math.floor(wide / k))), k };
 }
 
 function backdrop(g: Ctx, zone: Zone, cam: number, w: number, time: number, calm: boolean) {
@@ -80,14 +100,14 @@ function gate(g: Ctx, x: number, from: Zone, to: Zone, leg: number) {
 }
 
 /** The scenery, and the gate if one is in view. Gives back the zones on screen with the part they fill. */
-function places(a: Art, cam: number, viewW: number, calm: boolean) {
+function places(a: Art, w: World, cam: number, viewW: number, calm: boolean) {
   const middle = cam + viewW / 2;
-  const leg = legAt(middle * UNIT);
+  const leg = legAt(w, middle * UNIT);
   const zone = (l: number) => a.scenery.get(l % ZONES.length);
   if (calm) return { parts: [{ zone: zone(leg), x0: 0, x1: viewW }], gate: null };
-  const seam = (l: number) => Math.round(viewW / 2 + (legStart(l) / UNIT - middle) * GATE_SPEED);
+  const seam = (l: number) => Math.round(viewW / 2 + (w.gates[l] / UNIT - middle) * GATE_SPEED);
   for (const l of [leg, leg + 1]) {
-    const x = l > 0 ? seam(l) : -999;
+    const x = l > 0 && l < w.gates.length ? seam(l) : -999;
     if (x + GATE / 2 > 0 && x - GATE / 2 < viewW)
       return { parts: [{ zone: zone(l - 1), x0: 0, x1: x }, { zone: zone(l), x0: x, x1: viewW }], gate: { x: x - GATE / 2, leg: l } };
   }
@@ -132,18 +152,20 @@ function web(g: Ctx, x: number, y: number, age: number, calm: boolean) {
   }
 }
 
-export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, sprites: Sprites, best: number, calm: boolean) {
+export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, look: Look) {
+  const { sprites, best, calm } = look;
   const H = ART_H;
+  const over = w.over > 0;
   g.imageSmoothingEnabled = false;
   const jolt = s.shake > 0 ? Math.round(Math.sin(s.shake * 90) * 2 * (s.shake / 0.28)) : 0;
-  const cam = art(w.x - viewW * UNIT * 0.3) + jolt;
+  const cam = art(w.x - viewW * UNIT * look.lead) + jolt;
   const seen = (x: number, wide: number) => x < viewW && x + wide > 0;
 
-  const at = places(a, cam, viewW, calm);
+  const at = places(a, w, cam, viewW, calm);
   for (const p of at.parts) within(g, p.x0, p.x1, () => backdrop(g, p.zone, cam, viewW, w.time, calm));
   if (at.gate) gate(g, at.gate.x, at.parts[0].zone, at.parts[1].zone, at.gate.leg);
   // Dust, light and mist around him belong to the zone he is in.
-  const here = a.scenery.get(legAt(w.x) % ZONES.length);
+  const here = a.scenery.get(legAt(w, w.x) % ZONES.length);
 
   // Dust in the air, and streaks when he is fast.
   if (!calm) {
@@ -166,7 +188,7 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, spri
   }
 
   // The best run so far.
-  if (best > 5) {
+  if (best > 5 && w.mode === 'endless') {
     const x = art(START_X + best * PX_PER_M) - cam;
     if (seen(x, 26)) {
       box(g, x - 1, 50, 4, H, INK);
@@ -186,6 +208,7 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, spri
   }
 
   for (const t of w.spikes) {
+    if (t.broken) continue;
     const x = art(t.x) - cam;
     const wide = art(t.w);
     if (!seen(x - 1, wide + 2)) continue;
@@ -208,25 +231,93 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, spri
     g.drawImage(a.coins[i % 2 ? '1' : '0'][turn], x, art(b.y) - 6 + bob);
   });
 
+  for (const r of w.rings) {
+    const x = art(r.x) - cam - 12;
+    if (seen(x, 24)) g.drawImage(a.things.loops.back[r.taken ? 'on' : 'off'], x, art(r.y) - 26);
+  }
+  for (const t of w.gifts) {
+    const x = art(t.x) - cam - 12;
+    if (t.taken || !seen(x, 24)) continue;
+    g.drawImage(a.things.gifts[t.kind][calm ? 0 : Math.floor(w.time * 3) % 2], x, art(t.y) - 12 + (calm ? 0 : Math.round(Math.sin(w.time * 3 + t.x) * 2)));
+  }
+  for (const b of w.bunnies) {
+    const x = art(b.x) - cam;
+    if (b.gone || !seen(x - 15, 30)) continue;
+    if (!b.wrapped) g.drawImage(a.things.bunnies[calm ? 0 : Math.floor(w.time * 7 + b.beat) % 4], x - 15, art(b.y) - 19);
+    else {
+      // Wrapped: it hangs for a moment, then drops.
+      const age = w.time - b.wrapped;
+      const y = art(b.y) + Math.round(Math.max(0, age - 0.25) ** 2 * 260);
+      if (y < H + 20) g.drawImage(a.things.parcel, x - 11 + (!calm && age < 0.25 ? (Math.floor(age * 30) % 2) * 2 - 1 : 0), y - 12);
+    }
+  }
+  if (s.net) {
+    // The safety web under a fall.
+    const x = art(s.net.x) - cam;
+    const dip = calm ? 0 : Math.round(10 * Math.exp(-s.net.age * 5) * Math.cos(s.net.age * 22));
+    for (const d of [0, 3, 6]) for (let i = -40; i < 40; i += 4) line(g, x + i, H - 10 + d + Math.round(dip * (1 - (i / 40) ** 2)), x + i + 4, H - 10 + d + Math.round(dip * (1 - ((i + 4) / 40) ** 2)), d ? '#c3c6ed' : '#ffffff');
+    for (let i = -40; i <= 40; i += 10) line(g, x + i, H - 10 + Math.round(dip * (1 - (i / 40) ** 2)), x + i * 1.2, H, '#8f95cf');
+  }
+
   for (const p of at.parts)
     within(g, p.x0, p.x1, () => {
       for (let x = -mod(Math.round(calm ? 0 : cam * 1.1 + w.time * 6), 128); x < viewW; x += 128) g.drawImage(p.zone.haze, x, H - p.zone.haze.height);
     });
+
+  // Keys lie on top of the mist: they are what saves you.
+  for (const k of w.keys) {
+    const x = art(k.x) - cam;
+    if (!seen(x - 1, KEY_W + 2)) continue;
+    const down = w.time - k.hit < 0.12;
+    const pic = a.things.keys[k.letter][down ? 'down' : 'up'];
+    g.drawImage(pic, x - 1, art(FLOOR) - 1);
+    if (!calm && !down && (w.time * 1.5 + k.x * 0.01) % 1 < 0.5) box(g, x + KEY_W / 2 - 1, art(FLOOR) - 8 - Math.round((w.time * 9) % 5), 2, 2, '#ffffff');
+  }
 
   // The ribbon behind him.
   s.trail.forEach((p, i) => {
     const next = s.trail[i + 1] ?? { x: w.x, y: w.y };
     const u = i / s.trail.length;
     if (u < 0.45 && i % 2) return; // breaks up toward the end
-    line(g, art(p.x) - cam, art(p.y), art(next.x) - cam, art(next.y), u > 0.7 ? '#4d58ff' : '#2f3ac8');
-    if (u > 0.55) line(g, art(p.x) - cam, art(p.y) + 1, art(next.x) - cam, art(next.y) + 1, '#212cf4');
+    line(g, art(p.x) - cam, art(p.y), art(next.x) - cam, art(next.y), over ? (u > 0.6 ? '#ffe55c' : '#e08a2c') : u > 0.7 ? '#4d58ff' : '#2f3ac8');
+    if (u > 0.55) line(g, art(p.x) - cam, art(p.y) + 1, art(next.x) - cam, art(next.y) + 1, over ? '#fff6b8' : '#212cf4');
   });
 
   const X = art(w.x) - cam;
   const Y = art(w.y);
   const angle = (ropeAngle(w) * Math.PI) / 180;
-  const handX = Math.round(X - Math.sin(angle) * HAND);
-  const handY = Math.round(Y - Math.cos(angle) * HAND);
+  // Where his picture's middle is: on the thread he hangs a little behind the point that swings.
+  const midX = X + Math.round(s.off.x);
+  const midY = Y + Math.round(s.off.y);
+  const onRope = hangs(angle);
+  const handX = midX - Math.round(onRope.x);
+  const handY = midY - Math.round(onRope.y);
+
+  for (const r of s.rubble) box(g, art(r.x) - cam, art(r.y), r.size + 1, r.size + 1, r.colour);
+
+  // The boss is behind him, its arms in front of the world.
+  const bound = w.boss?.state === 'bound';
+  if (w.boss) drawBoss(g, w, w.boss, cam, viewW, look.boss, a.arms, a.things.plugs, a.things.parcel, calm);
+  if (w.boss && bound) {
+    // One thread up to the ceiling, one to the boss.
+    const by = art(w.boss.y);
+    const bx = art(w.boss.x) - cam;
+    thread(g, X + 10, Y - 12, X + 26, 0, 0, 9, calm);
+    thread(g, X + (s.pullAge < 0.5 ? -8 : 14), Y + 4, bx - 22, by, s.pullAge < 0.4 ? 0 : 3, s.pullAge, calm);
+  }
+  for (const v of w.shots) {
+    const [sx, sy] = [art(v.x) - cam, art(v.y)];
+    if (v.spent) web(g, sx, sy, v.spent, calm);
+    else {
+      const speed = Math.hypot(v.vx, v.vy) || 1;
+      const tail = Math.min(26, Math.hypot(sx - X, sy - Y));
+      line(g, sx - (v.vx / speed) * tail, sy - (v.vy / speed) * tail + 1, sx, sy + 1, over ? '#c9a227' : '#4d58ff');
+      line(g, sx - (v.vx / speed) * tail, sy - (v.vy / speed) * tail, sx, sy, over ? '#fff6b8' : '#ffffff');
+      box(g, sx - 2, sy - 2, 5, 5, INK);
+      box(g, sx - 1, sy - 2, 3, 5, '#ffffff');
+      box(g, sx - 2, sy - 1, 5, 3, over ? '#ffe55c' : '#ffffff');
+    }
+  }
 
   if (s.loose && !calm) {
     // Springs back up to where it held.
@@ -241,7 +332,7 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, spri
     const slack = Math.max(0, w.rope.len - Math.hypot(w.x - w.rope.x, w.y - w.rope.y));
     thread(g, handX, handY, handX + (ax - handX) * reach, handY + (ay - handY) * reach, Math.min(7, slack * 0.4), s.ropeAge, calm);
     if (reach === 1) web(g, ax, ay, s.ropeAge - 0.06, calm);
-  } else if (!w.dead) {
+  } else if (!w.dead && !bound) {
     const to = aim(w);
     if (to) {
       // Where a thread would go right now.
@@ -266,35 +357,81 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, spri
   }
 
   // Under the mist once he has fallen.
+  // After a hit he fades in and out, three times a second at most.
+  const ghost = w.safe > 0 && !over && !w.dead && (calm || Math.floor(w.time * 6) % 2 === 0);
   if (w.dead !== 'fall') {
     const { anim, frame } = pose(w, s, calm);
     const strip = STRIPS[anim];
     const sprite = sprites[anim];
-    const slide = w.dead === 'crash' && !calm ? Math.round(Math.max(0, s.deadAge - 0.28) ** 2 * 170) : 0;
-    const back = w.dead === 'crash' && !calm ? Math.round(Math.max(0, s.deadAge - 0.28) * 26) : 0;
-    const left = w.rope ? handX - GRIP.x : X - MIDDLE.x - back;
-    const top = w.rope ? handY - GRIP.y : Y - MIDDLE.y + slide;
+    const gold = over && anim !== 'fall' && anim !== 'splat' ? sprites[`gold-${anim}`] : undefined;
+    const slide = w.dead && !calm ? Math.round(Math.max(0, s.deadAge - 0.28) ** 2 * 170) : 0;
+    const back = w.dead && !calm ? Math.round(Math.max(0, s.deadAge - 0.28) * 26) : 0;
+    const left = w.rope ? handX - GRIP.x : bound ? X - 64 : midX - MIDDLE.x - back;
+    const top = w.rope ? handY - GRIP.y : bound ? Y - 66 : midY - MIDDLE.y + slide;
+    // His edge lights up at the perfect moment to let go.
+    const edge = isPerfect(w) ? '#ffe55c' : here.rim;
     if (sprite) {
-      const e = a.rim.getContext('2d');
-      if (e) {
-        e.globalCompositeOperation = 'copy';
-        e.drawImage(sprite, frame * strip.w, 0, strip.w, strip.h, 0, 0, strip.w, strip.h);
-        e.globalCompositeOperation = 'source-in';
-        box(e, 0, 0, a.rim.width, a.rim.height, here.rim);
-        g.drawImage(a.rim, left, top - 1);
-        g.drawImage(a.rim, left - 1, top);
+      const outline = (colour: string) => {
+        const e = a.rim.getContext('2d');
+        if (e) {
+          e.globalCompositeOperation = 'copy';
+          e.drawImage(sprite, frame * strip.w, 0, strip.w, strip.h, 0, 0, strip.w, strip.h);
+          if (gold) {
+            e.globalCompositeOperation = 'source-over';
+            e.drawImage(gold, frame * strip.w, 0, strip.w, strip.h, 0, 0, strip.w, strip.h);
+          }
+          e.globalCompositeOperation = 'source-in';
+          box(e, 0, 0, a.rim.width, a.rim.height, colour);
+        }
+        return (dx: number, dy: number) => g.drawImage(a.rim, left + dx, top + dy);
+      };
+      if (over) fire(g, a.discs, midX, midY - 2, -s.wind.x / UNIT, -s.wind.y / UNIT, w.time, Math.min(1, w.over / 0.6, 0.3 + s.boot * 3), calm, outline);
+      else {
+        const put = outline(edge);
+        put(0, -1);
+        put(-1, 0);
+        if (edge !== here.rim) {
+          put(1, 0);
+          put(0, 1);
+        }
       }
+      if (ghost) g.globalAlpha = 0.45;
       g.drawImage(sprite, frame * strip.w, 0, strip.w, strip.h, left, top, strip.w, strip.h);
+      g.globalAlpha = 1;
+      if (gold) g.drawImage(gold, frame * strip.w, 0, strip.w, strip.h, left, top, strip.w, strip.h);
     } else box(g, X - 9, Y - 9, 18, 18, '#c3c6ed');
+  }
+
+  if (w.shield && !w.dead) {
+    // A bubble that takes one hit.
+    for (let i = 0; i < 72; i++) {
+      const t = (i / 72) * Math.PI * 2;
+      const lit = !calm && Math.sin(t * 2 - w.time * 4) > 0.6;
+      box(g, midX + Math.cos(t) * 27, midY + Math.sin(t) * 28, lit ? 2 : 1, lit ? 2 : 1, lit ? '#ffffff' : '#8fd8ff');
+    }
+  }
+  for (const r of w.rings) {
+    const x = art(r.x) - cam - 12;
+    if (seen(x, 24)) g.drawImage(a.things.loops.front[r.taken ? 'on' : 'off'], x, art(r.y) - 26);
+  }
+  if (w.boss && bound) drawBeat(g, w, w.boss, art(w.boss.x) - cam, art(w.boss.y), viewW, calm);
+
+  for (const v of s.waves) {
+    const u = v.age / 0.45;
+    const r = calm ? v.size * 0.7 : v.size * (1 - (1 - u) ** 2);
+    const n = Math.max(16, Math.round(r * 3));
+    for (let i = 0; i < n; i++) if (u < 0.5 || i % 2) box(g, (v.his ? midX : art(v.x) - cam) + Math.cos((i / n) * Math.PI * 2) * r, (v.his ? midY : art(v.y)) + Math.sin((i / n) * Math.PI * 2) * r, u < 0.4 ? 2 : 1, u < 0.4 ? 2 : 1, v.colour);
   }
 
   for (const p of s.puffs) if (p.life > 0.3 || Math.round(p.life * 40) % 2) box(g, art(p.x) - cam, art(p.y), p.life < 0.4 ? 1 : p.size, p.life < 0.4 ? 1 : p.size, p.colour);
 
   if (s.close > 0) {
     // "That was close": an exclamation mark over his hair.
-    const y = Y - 52 - Math.round((0.6 - s.close) * 10);
-    box(g, X - 2, y - 1, 5, 12, INK);
-    box(g, X - 1, y, 3, 6, '#ffe55c');
-    box(g, X - 1, y + 8, 3, 2, '#ffe55c');
+    const y = midY - 48 - Math.round((0.6 - s.close) * 10);
+    box(g, midX - 2, y - 1, 5, 12, INK);
+    box(g, midX - 1, y, 3, 6, '#ffe55c');
+    box(g, midX - 1, y + 8, 3, 2, '#ffe55c');
   }
+
+  drawHud(g, a.hud, a.things, w, viewW, s, calm);
 }

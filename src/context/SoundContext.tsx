@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { soundSynth } from '@/lib/audio/sound-synth';
+import { soundSynth, type GameCue } from '@/lib/audio/sound-synth';
 
 interface SoundContextType {
   isMuted: boolean;
@@ -17,6 +17,8 @@ interface SoundContextType {
   playBoing: () => void;
   playThud: () => void;
   playPop: () => void;
+  /** Threadline.exe; `n` climbs the scale. */
+  playGame: (cue: GameCue, n?: number) => void;
   playSpiderTheme: () => void;
   stopSpiderTheme: () => void;
 }
@@ -57,6 +59,7 @@ export const SoundProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         playBoing: () => soundSynth.playBoing(),
         playThud: () => soundSynth.playThud(),
         playPop: () => soundSynth.playPop(),
+        playGame: (cue, n) => soundSynth.playGame(cue, n),
         playSpiderTheme: () => soundSynth.playSpiderTheme(),
         stopSpiderTheme: () => soundSynth.stopSpiderTheme(),
       }}

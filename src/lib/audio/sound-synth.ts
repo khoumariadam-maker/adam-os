@@ -1,6 +1,10 @@
 // Web Audio API Synthesizer for Adam OS (Zero external audio assets)
 import { readStorage, writeStorage } from '@/lib/storage';
 
+export type GameCue =
+  | 'thread' | 'release' | 'perfect' | 'bit' | 'good' | 'bounce' | 'shoot' | 'wrap' | 'block' | 'hurt' | 'shield' | 'smash' | 'gift'
+  | 'charged' | 'overclock' | 'cooldown' | 'roar' | 'warn' | 'strike' | 'open' | 'pull' | 'slip';
+
 class SoundSynth {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = true;
@@ -316,6 +320,63 @@ class SoundSynth {
       osc.stop(now + time + duration);
     });
   }
+  // --- Threadline.exe -------------------------------------------------------------
+  /** A short burst of noise through a filter that slides: whips, crumbling towers, wind. */
+  private noise(from: number, to: number, dur: number, vol: number) {
+    if (this.isMuted) return;
+    this.initCtx();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const size = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+    const buffer = this.ctx.createBuffer(1, size, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
+    const src = this.ctx.createBufferSource();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    src.buffer = buffer;
+    filter.type = 'bandpass';
+    filter.Q.value = 1.2;
+    filter.frequency.setValueAtTime(from, now);
+    filter.frequency.exponentialRampToValueAtTime(to, now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start(now);
+  }
+
+  /** The game's sounds. `n` is how many good things happened in a row: each one climbs a note. */
+  public playGame(cue: GameCue, n = 0) {
+    const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+    const note = 440 * 2 ** (scale[Math.min(scale.length - 1, Math.max(0, n))] / 12);
+    switch (cue) {
+      case 'thread': this.noise(1800, 5200, 0.09, 0.09); this.sweep('sine', 700, 1300, 0.08, 0.05); break;
+      case 'release': this.sweep('triangle', 260, 520, 0.12, 0.05); break;
+      case 'perfect': this.sweep('square', note, note * 1.5, 0.16, 0.05); this.sweep('sine', note * 2, note * 3, 0.2, 0.04); break;
+      case 'bit': this.sweep('sine', note * 2, note * 2.6, 0.07, 0.05); break;
+      case 'good': this.sweep('square', note, note * 2, 0.12, 0.04); break;
+      case 'bounce': this.sweep('square', 180, 900, 0.18, 0.05); break;
+      case 'shoot': this.noise(3200, 900, 0.1, 0.1); break;
+      case 'wrap': this.sweep('triangle', 900, 320, 0.12, 0.08); this.noise(2400, 700, 0.12, 0.06); break;
+      case 'block': this.sweep('square', 1900, 1400, 0.05, 0.03); break;
+      case 'hurt': this.sweep('sawtooth', 420, 90, 0.26, 0.09); this.noise(900, 200, 0.2, 0.12); break;
+      case 'shield': this.sweep('sine', 1400, 500, 0.3, 0.08); break;
+      case 'smash': this.noise(1200, 160, 0.26, 0.16); this.sweep('triangle', 200, 60, 0.18, 0.1); break;
+      case 'gift': this.sweep('sine', 660, 990, 0.1, 0.07); this.sweep('square', 990, 1480, 0.2, 0.03); break;
+      case 'charged': this.sweep('square', 600, 1200, 0.22, 0.05); break;
+      case 'overclock': this.sweep('sawtooth', 90, 1400, 0.55, 0.08); this.noise(300, 6000, 0.5, 0.12); break;
+      case 'cooldown': this.sweep('triangle', 700, 160, 0.4, 0.06); break;
+      case 'roar': this.sweep('sawtooth', 130, 48, 0.8, 0.11); this.noise(500, 120, 0.8, 0.16); break;
+      case 'warn': this.sweep('square', 880, 880, 0.07, 0.035); break;
+      case 'strike': this.noise(700, 3000, 0.14, 0.13); break;
+      case 'open': this.sweep('sine', 520, 1040, 0.22, 0.07); break;
+      case 'pull': this.sweep('sawtooth', 160 + n * 60, 620 + n * 160, 0.24, 0.08); this.noise(900, 300, 0.16, 0.1); break;
+      case 'slip': this.sweep('square', 300, 180, 0.16, 0.05); break;
+    }
+  }
+
   // --- Breadboard.exe -------------------------------------------------------------
   private buzzOsc: OscillatorNode | null = null;
   private buzzGain: GainNode | null = null;
