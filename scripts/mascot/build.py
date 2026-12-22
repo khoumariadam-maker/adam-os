@@ -10,11 +10,13 @@ After changing a frame count or speed, copy it from anims.json to src/components
 He is a jointed puppet drawn on a 64px grid, not a picture that gets stretched:
   px.py       whole-pixel drawing kit: limbs, two-bone reach, RotSprite rotation, the palette
   body.py     the character: a Pose says where the head, hands and feet are, and the parts follow
-  moves.py    the animations: poses over time, with easing and springy hair
-  props.py    laptop, skateboard, hearts...      outfits.py  hats and headphones
+  moves.py    the animations; scenes.py the long ones (a start, a part that repeats, an end)
+  timing.py   key poses to frames: easing, tweening, springy hair and jacket
+  props.py    laptop, skateboard, hoop...        cat.py      the cat        outfits.py  hats and headphones
+  review.py   checks every frame and builds the page to look at them one by one
 
-Writes public/mascot/v3/<anim>.png (frames of 96x96 side by side: the 64px character box plus 16px of
-room around it), the same per outfit folder, anims.json, and the stills idle-01.png and face.png.
+Writes public/mascot/v3/<anim>.png (frames side by side, usually 96x96: the 64px character box plus 16px
+of room around it; moves.SIZES lists the bigger ones), the same per outfit folder, anims.json, and the stills idle-01.png and face.png.
 """
 from __future__ import annotations
 
@@ -51,27 +53,40 @@ def save(layer: np.ndarray, path: str) -> int:
 
 
 def sheet(rows, path: str, scale: int = 3) -> None:
-    out = Image.new("RGB", (max(map(len, rows)) * px.SIZE, len(rows) * px.SIZE), (78, 80, 116))
+    w, h = max(f.shape[1] for r in rows for f in r), max(f.shape[0] for r in rows for f in r)
+    out = Image.new("RGB", (max(map(len, rows)) * w, len(rows) * h), (78, 80, 116))
     for y, r in enumerate(rows):
         for x, f in enumerate(r):
             im = Image.fromarray(px.to_rgba(f))
-            out.paste(im, (x * px.SIZE, y * px.SIZE), im)
+            out.paste(im, (x * w, y * h + h - f.shape[0]), im)
     out.resize((out.width * scale, out.height * scale), 0).save(path)
 
 
 def gif(frames, fps: int, path: str, scale: int = 4) -> None:
     ims = []
     for f in frames:
-        im = Image.new("RGB", (px.SIZE, px.SIZE), (78, 80, 116))
         a = Image.fromarray(px.to_rgba(f))
+        im = Image.new("RGB", a.size, (78, 80, 116))
         im.paste(a, (0, 0), a)
-        ims.append(im.resize((px.SIZE * scale, px.SIZE * scale), 0))
+        ims.append(im.resize((im.width * scale, im.height * scale), 0))
     ims[0].save(path, save_all=True, append_images=ims[1:], duration=round(1000 / fps), loop=0)
 
 
 def frames_of(job):
     name, outfit = job
+    px.canvas(*moves.SIZES.get(name, (px.SIZE, px.SIZE)))
     return [draw(p, outfits.OUTFITS[outfit]) for p in moves.ANIMS[name][0]()]
+
+
+def meta(name: str) -> dict:
+    """What the player needs to know about a strip (mirrored in src/components/mascot/anims.ts)."""
+    fn, fps, loop = moves.ANIMS[name]
+    m = {"frames": len(fn()), "fps": fps, "loop": loop}
+    if name in moves.SIZES:
+        m["w"], m["h"] = moves.SIZES[name]
+    if name in moves.LOOPS:
+        m["from"], m["to"] = moves.LOOPS[name]
+    return m
 
 
 def main() -> None:
@@ -102,10 +117,11 @@ def main() -> None:
         gif(rows[0], moves.ANIMS[names[0]][1], args.gif)
     if args.dry or args.only:
         return
-    manifest = {n: {"frames": len(fn()), "fps": fps, "loop": loop} for n, (fn, fps, loop) in moves.ANIMS.items()}
+    manifest = {n: meta(n) for n in moves.ANIMS}
     with open(os.path.join(OUT, "anims.json"), "w") as fh:
         json.dump(manifest, fh, separators=(",", ":"))
         fh.write("\n")
+    px.canvas()
     box = draw(moves.idle()[0])[px.PAD : px.PAD + 64, px.PAD : px.PAD + 64]
     save(np.kron(box, np.ones((4, 4), dtype=np.int16)), os.path.join(MASCOT, "idle-01.png"))
     top = int(np.argmax((box != px.CLEAR).any(1)))

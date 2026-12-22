@@ -1,8 +1,12 @@
 """Things he holds and little signs that float around him. Each returns a painter for Pose.under/over/fx."""
 from __future__ import annotations
 
+import math
+
+import numpy as np
+
 import px
-from px import GROUND, art, blank, paint, put, stamp
+from px import GROUND, Pt, art, blank, paint, put, stamp
 
 K = {"#": "ink", "W": "white", "R": "red", "P": "pink", "Y": "yellow", "L": "lav", "C": "cobalt", "S": "steel", "s": "slate",
      "G": "green", "A": "amber", "B": "wood", "c": "cyan", "g": "goldDark", "k": "shirt"}
@@ -162,4 +166,117 @@ def held_heart(big: bool):
         lay = blank()
         put(lay, a, rig.chestc[0] - a.shape[1] / 2, rig.chestc[1] + 6 - a.shape[0] / 2)
         stamp(fig, lay, "ink")
+    return f
+
+
+# ----------------------------------------------------------------------------------- basketball
+
+BALL_R = 5.6
+
+
+def ball(x: float, y: float, spin: float = 0.0, fast: Pt = (0.0, 0.0), flat: float = 0.0, behind: bool = False):
+    """A basketball. `spin` turns its seams (degrees), `fast` is its speed (it smears along it), `flat` squashes it on the ground."""
+    def f(fig, rig):
+        lay = blank()
+        bx, by = float(round(x)), float(round(y))
+        v = math.hypot(*fast)
+        k = min(1.0, v / 9)
+        ang = math.atan2(fast[1], fast[0]) if v else 0.0
+        dx, dy = px.XX - bx, px.YY - by - flat * 0.6
+        a, b = dx * math.cos(ang) + dy * math.sin(ang), -dx * math.sin(ang) + dy * math.cos(ang)
+        m = (a / (BALL_R + 1.8 * k)) ** 2 + (b / (BALL_R - 0.9 * k)) ** 2 <= 1 if v else (dx / (BALL_R + flat)) ** 2 + (dy / (BALL_R - flat)) ** 2 <= 1
+        paint(lay, m, "amber")
+        t = math.radians(spin)
+        u, w = dx * math.cos(t) + dy * math.sin(t), -dx * math.sin(t) + dy * math.cos(t)
+        seam = (np.abs(w) < 0.55) | (np.abs(np.abs(u) - 2.2 - w * w * 0.12) < 0.5)
+        paint(lay, m & (dx + dy < -4.4), "amberLight")
+        paint(lay, m & (dx + dy > 4.4), "amberDark")
+        paint(lay, m & seam, "mouth")
+        paint(lay, m & px.rect(bx - 3, by - 4, bx - 1, by - 3), "cream")
+        stamp(fig, lay, "ink")
+    return f
+
+
+def trail(pts, colour: str = "amberLight", width: float = 6.0):
+    """The smear behind something fast: a wedge that narrows toward where it came from. Only over empty pixels."""
+    def f(fig, rig):
+        if len(pts) < 2:
+            return
+        n = len(pts)
+        m = px.limb(list(pts), [max(1.0, width * (1 - i / (n - 0.2))) for i in range(n)])
+        paint(fig, m & (fig == px.CLEAR), colour)
+    return f
+
+
+HOOP = (96.0, 5.0)  # the middle of the ring
+POLE_X = 109
+
+
+def hoop(up: float, swish: float = 0.0, shake: int = 0):
+    """A hoop on a telescopic pole that rises out of the ground (`up` 0..1). `swish` 0..1 lifts the net."""
+    def f(fig, rig):
+        if up <= 0:
+            return
+        h = 72 * up
+        top = GROUND - h
+        x = POLE_X + shake
+        lay = blank()
+        paint(lay, px.rect(x - 1, top + 6, x + 1, GROUND), "slate")
+        paint(lay, px.rect(x - 2, max(top + 6, GROUND - 30 * up), x + 2, GROUND), "steel")
+        paint(lay, px.rect(x + 1, max(top + 6, GROUND - 30 * up), x + 2, GROUND), "slate")
+        paint(lay, px.rrect(x - 5, GROUND - 3, x + 5, GROUND), "slate")
+        paint(lay, px.rect(x - 4, GROUND - 3, x + 4, GROUND - 2), "steel")
+        stamp(fig, lay, "ink")
+        if up < 0.3:
+            return
+        ry = top + (HOOP[1] - (GROUND - 72))
+        lay = blank()
+        board_ = px.rect(x - 5, ry - 14, x - 1, ry + 3)
+        paint(lay, board_, "white")
+        paint(lay, board_ & (px.XX > x - 2), "lav")
+        paint(lay, px.rect(x - 5, ry - 8, x - 4, ry - 1), "red")
+        stamp(fig, lay, "ink")
+        cx = HOOP[0] + shake
+        net = blank()
+        depth = 9 - 5 * swish
+        for k in range(-3, 4):
+            a, b = (cx + k * 2.3, ry + 1), (cx + k * 1.4 + (1.6 * swish if k % 2 else -1.6 * swish), ry + 1 + depth)
+            mid = ((a[0] + b[0]) / 2 + (1 if k % 2 else -1), (a[1] + b[1]) / 2)
+            paint(net, px.line(a, mid) | px.line(mid, b), "white" if k % 2 else "lav")
+        fig[(net != px.CLEAR)] = net[net != px.CLEAR]
+        ring = blank()
+        paint(ring, px.rect(cx - 8, ry - 1, cx + 8, ry + 1), "red")
+        paint(ring, px.rect(cx - 8, ry - 1, cx + 8, ry), "pink")
+        paint(ring, px.rect(cx + 7, ry - 1, x - 5, ry + 1), "red")
+        stamp(fig, ring, "ink")
+    return f
+
+
+def dust(x: float, age: float, colour: str = "lav", y: float = GROUND):
+    """Two little clouds rolling away from a landing; age 0..1."""
+    def f(fig, rig):
+        r = 2.6 * (1 - age) + 0.6
+        for s in (-1, 1):
+            for k, d in ((0, 5.0), (1, 9.0)):
+                cx = x + s * (d + 7 * age)
+                m = px.ellipse(cx, y - 1.4 - 3 * age * (k + 0.4), r - 0.7 * k, r - 0.7 * k) & (px.YY < y + 1)
+                paint(fig, m & (fig == px.CLEAR), colour)
+    return f
+
+
+def equaliser(t: float, level: float = 1.0):
+    """Sound bars behind him, bouncing on the beat (t counts beats)."""
+    def f(fig, rig):
+        for k in range(-7, 8):
+            if abs(k) < 1:
+                continue
+            x = 48 + k * 5
+            kick = max(0.0, 1 - (t % 1.0) * 1.6)
+            v = 0.35 + 0.35 * math.sin(k * 2.3 + t * 3.1) + 0.55 * kick * (0.5 + 0.5 * math.cos(k * 0.9))
+            h = 2 * round(level * (3 + 22 * max(0.05, min(1.0, v))) / 2)
+            m = px.rect(x - 2, GROUND - h, x + 2, GROUND)
+            empty = fig == px.CLEAR
+            rows = (np.floor(GROUND - px.YY) % 4) < 3  # lit segments
+            paint(fig, m & rows & empty, "web")
+            paint(fig, m & rows & empty & (px.YY < GROUND - h + 3), "lav")
     return f

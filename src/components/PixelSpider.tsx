@@ -5,7 +5,7 @@ import { animate, AnimatePresence, m as motion, useMotionValue, useMotionValueEv
 import type { AnimationPlaybackControls } from 'framer-motion';
 import { SpeechBubble, type BubbleTail } from './SpeechBubble';
 import { SpiderSprite, spriteKeyframes } from './mascot/SpiderSprite';
-import { ANIM_NAMES, DEFAULT_ANIMS, DIRECTIONAL_ANIMS, isAnimMeta, MOOD_TO_ANIM, SPRITE_GEOMETRY, SWING, swingFrame, type AnimMeta, type AnimName } from './mascot/anims';
+import { ANIM_NAMES, DEFAULT_ANIMS, DIRECTIONAL_ANIMS, isAnimMeta, MOOD_TO_ANIM, playPlan, SPRITE_GEOMETRY, SWING, swingFrame, type AnimMeta, type AnimName } from './mascot/anims';
 import { useMascot } from '@/context/MascotContext';
 import { useSound } from '@/context/SoundContext';
 import { useSettings } from '@/context/SettingsContext';
@@ -101,7 +101,10 @@ export const PixelSpider: React.FC = () => {
 
   // ---------------------------------------------------------------- assets
   const [anims, setAnims] = useState<Record<AnimName, AnimMeta>>(DEFAULT_ANIMS);
+  const animsRef = useRef(anims);
+  animsRef.current = anims;
   const strips = useSkinStrips(settings.mascotSkin);
+  const { ensure } = strips;
   useEffect(() => {
     const ctrl = new AbortController();
     fetch(asset('/mascot/v3/anims.json'), { signal: ctrl.signal })
@@ -142,7 +145,7 @@ export const PixelSpider: React.FC = () => {
   const threadHeight = useTransform(pxY, (v) => Math.max(0, v + geo.current.gripY));
 
   const [mode, setModeState] = useState<Mode>('stand');
-  const [mood, setMoodState] = useState<{ anim: AnimName; id: number } | null>(null);
+  const [mood, setMoodState] = useState<{ anim: AnimName; id: number; loops?: number } | null>(null);
   const [sleeping, setSleeping] = useState(false);
   const [look, setLook] = useState<'left' | 'right' | null>(null);
   const [talking, setTalking] = useState(false);
@@ -229,9 +232,13 @@ export const PixelSpider: React.FC = () => {
       setMoodState(null);
       return;
     }
-    setMoodState({ anim, id: Date.now() });
-    e.moodTimer = setTimeout(() => setMoodState(null), ms);
-  }, []);
+    const meta = animsRef.current[anim];
+    const plan = playPlan(meta, ms);
+    // A wide scene opens toward the middle of the screen, so its hoop is never off the edge.
+    if (meta.from !== undefined && DIRECTIONAL_ANIMS.has(anim)) setFlip(mx.get() + geo.current.cx > window.innerWidth / 2);
+    setMoodState({ anim, id: Date.now(), loops: plan.loops });
+    e.moodTimer = setTimeout(() => setMoodState(null), plan.ms);
+  }, [mx, setFlip]);
 
   const say = useCallback((text: string) => mascotRef.current.setSpeechText(text), []);
 
@@ -1102,8 +1109,12 @@ export const PixelSpider: React.FC = () => {
         wake();
         const e = E.current;
         e.nextActionAt = Date.now() + 8000;
-        if (c.anim === 'backflip' || c.anim === 'hop') hop(c.anim === 'hop' ? 60 : 96, c.anim);
-        else setMood(c.anim, anims[c.anim].loop ? 5200 : animMs(c.anim) + 700);
+        const emote = c.anim;
+        if (emote === 'backflip' || emote === 'hop') hop(emote === 'hop' ? 60 : 96, emote);
+        else {
+          const play = () => setMood(emote, anims[emote].loop ? 5200 : animMs(emote) + 700);
+          ensure(emote).then(play, () => undefined);
+        }
         break;
       }
       case 'goto': {
@@ -1126,7 +1137,7 @@ export const PixelSpider: React.FC = () => {
         updateSettings({ mascot: true });
         break;
     }
-  }, [animMs, anims, goHome, hangOut, hop, mascot.command, metrics, mx, my, pet, say, setMood, shootWebAt, travelTo, updateSettings, wake, walkTo]);
+  }, [animMs, anims, ensure, goHome, hangOut, hop, mascot.command, metrics, mx, my, pet, say, setMood, shootWebAt, travelTo, updateSettings, wake, walkTo]);
 
   // Keep the bubble side in sync with where the spider ends up.
   useEffect(() => {
@@ -1223,7 +1234,7 @@ export const PixelSpider: React.FC = () => {
           <div aria-hidden="true" className="absolute w-[2px] bg-lavender/80" style={{ left: grip() - 1, top: gripY - DRAG_THREAD, height: DRAG_THREAD }} />
         )}
 
-        {mascot.speechText && (standing || mode === 'hang') && shown !== 'backflip' && (
+        {mascot.speechText && (standing || mode === 'hang') && shown !== 'backflip' && (anims[shown].h ?? 96) <= 96 && (
           <div
             className={`absolute flex w-[min(16rem,calc(100vw-24px))] md:w-[240px] ${bubbleLeft ? 'justify-start' : 'justify-end'}`}
             style={
@@ -1319,6 +1330,7 @@ export const PixelSpider: React.FC = () => {
             flip={DIRECTIONAL_ANIMS.has(anim) && flip}
             paused={reduceMotion}
             playId={oneShotKey}
+            loops={shown === mood?.anim ? mood.loops : undefined}
             fallbackSrc={!strips.has(shown) ? asset('/mascot/idle-01.png') : undefined}
           />
         </motion.button>

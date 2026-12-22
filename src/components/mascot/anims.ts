@@ -51,25 +51,36 @@ export type AnimName =
   | 'skate'
   | 'swing'
   | 'tumble'
-  | 'talk';
+  | 'talk'
+  | 'basketball'
+  | 'cat';
 
 export interface AnimMeta {
   frames: number;
   fps: number;
   loop: boolean;
+  /** Size of a frame when a scene needs more than 96x96: wider on both sides, taller on top. */
+  w?: number;
+  h?: number;
+  /** The frames that repeat (first, last + 1); what comes before and after plays once. */
+  from?: number;
+  to?: number;
 }
 
 export const ANIM_NAMES: AnimName[] = [
   'idle', 'blink', 'look-left', 'look-right', 'walk', 'hop', 'dance', 'wave', 'typing', 'sleep',
   'love', 'dizzy', 'surprised', 'annoyed', 'dangle', 'fall', 'land', 'celebrate', 'loading',
   'run', 'climb', 'sit', 'stretch', 'yawn', 'scratch', 'shoot-web', 'thumbs-up', 'laugh', 'shrug', 'kick', 'sneeze',
-  'backflip', 'spin', 'hang', 'cool', 'cry', 'facepalm', 'flex', 'solder', 'tea', 'juggle', 'robot', 'meditate', 'skate', 'swing', 'tumble', 'talk',
+  'backflip', 'spin', 'hang', 'cool', 'cry', 'facepalm', 'flex', 'solder', 'tea', 'juggle', 'robot', 'meditate', 'skate', 'swing', 'tumble', 'talk', 'basketball', 'cat',
 ];
 
 // What he needs to move about; loaded first. The emotes follow once the page has settled.
 export const CORE_ANIMS: AnimName[] = [
   'idle', 'blink', 'look-left', 'look-right', 'walk', 'run', 'hop', 'swing', 'climb', 'dangle', 'fall', 'land', 'loading', 'wave', 'celebrate',
 ];
+
+// Long scenes: fetched the first time somebody asks for one.
+export const ON_DEMAND: ReadonlySet<AnimName> = new Set<AnimName>(['basketball', 'cat']);
 
 // Mirrors public/mascot/v3/anims.json; the component loads that file and falls back to this copy.
 export const DEFAULT_ANIMS: Record<AnimName, AnimMeta> = {
@@ -79,7 +90,7 @@ export const DEFAULT_ANIMS: Record<AnimName, AnimMeta> = {
   'look-right': { frames: 16, fps: 10, loop: true },
   walk: { frames: 8, fps: 12, loop: true },
   hop: { frames: 9, fps: 16, loop: false },
-  dance: { frames: 16, fps: 14, loop: true },
+  dance: { frames: 62, fps: 14, loop: true, from: 4, to: 52 },
   wave: { frames: 12, fps: 14, loop: true },
   typing: { frames: 16, fps: 14, loop: true },
   sleep: { frames: 24, fps: 8, loop: true },
@@ -105,7 +116,7 @@ export const DEFAULT_ANIMS: Record<AnimName, AnimMeta> = {
   'thumbs-up': { frames: 14, fps: 14, loop: false },
   laugh: { frames: 8, fps: 14, loop: true },
   shrug: { frames: 12, fps: 14, loop: false },
-  kick: { frames: 16, fps: 16, loop: false },
+  kick: { frames: 16, fps: 16, loop: false, w: 128, h: 96 },
   sneeze: { frames: 18, fps: 14, loop: false },
   backflip: { frames: 14, fps: 20, loop: false },
   spin: { frames: 8, fps: 14, loop: true },
@@ -120,11 +131,13 @@ export const DEFAULT_ANIMS: Record<AnimName, AnimMeta> = {
   robot: { frames: 24, fps: 12, loop: true },
   meditate: { frames: 24, fps: 10, loop: true },
   skate: { frames: 12, fps: 14, loop: true },
+  basketball: { frames: 72, fps: 15, loop: true, w: 136, h: 128, from: 14, to: 38 },
+  cat: { frames: 86, fps: 12, loop: true, w: 112, h: 112, from: 30, to: 54 },
 };
 
 // Animations whose art faces right; the player mirrors them to face left.
 export const DIRECTIONAL_ANIMS: ReadonlySet<AnimName> = new Set<AnimName>([
-  'walk', 'run', 'shoot-web', 'kick', 'skate', 'climb', 'dangle', 'swing', 'tumble', 'backflip',
+  'walk', 'run', 'shoot-web', 'kick', 'skate', 'climb', 'dangle', 'swing', 'tumble', 'backflip', 'basketball', 'cat',
 ]);
 
 // Moods other parts of the OS can ask for through MascotContext (setFrame / react).
@@ -176,8 +189,24 @@ export const isAnimMeta = (v: unknown): v is AnimMeta => {
   return typeof m.frames === 'number' && m.frames >= 1 && typeof m.fps === 'number' && m.fps > 0 && typeof m.loop === 'boolean';
 };
 
-/** A frame is this much bigger than the character box it is centred on. */
-export const FRAME_SCALE = 96 / 64;
+/** Where a frame sits around the character box, in pixels, when the box is `size` wide on screen. */
+export const frameBox = ({ w = 96, h = 96 }: Pick<AnimMeta, 'w' | 'h'>, size: number) => {
+  const k = size / 64;
+  // Centred on him from side to side; 16px of room under the box and the rest above it.
+  return { width: w * k, height: h * k, left: (-(w - 64) / 2) * k, top: -(h - 80) * k };
+};
+
+/**
+ * How long a move takes when about `ms` was asked for. Moves with a start and an end repeat their
+ * middle a whole number of times, so he always gets back to standing instead of being cut off.
+ */
+export const playPlan = ({ frames, fps, from, to }: AnimMeta, ms: number): { ms: number; loops?: number } => {
+  if (from === undefined || to === undefined) return { ms };
+  const once = ((frames - (to - from)) / fps) * 1000;
+  const lap = ((to - from) / fps) * 1000;
+  const loops = Math.max(1, Math.round((ms - once) / lap));
+  return { ms: once + loops * lap, loops };
+};
 
 // Where things are inside the 64px character box (fractions, so they scale with the display size).
 export const SPRITE_GEOMETRY = {

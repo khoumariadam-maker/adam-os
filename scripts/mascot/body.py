@@ -27,6 +27,8 @@ class Pose:
     yaw: float = 0.0  # face turned, px (front view)
     pitch: float = 0.0  # face down (+) / up (-), px
     hair: Tuple[float, float] = (0.0, 0.0)  # curls lag behind the head
+    hem: Tuple[float, float] = (0.0, 0.0)  # the jacket's hem lags behind the chest
+    sq: float = 0.0  # squash (+) or stretch (-) of the head, px; it gets wider as it gets shorter
     eyes: str = "open"
     eyes2: Optional[str] = None  # the other eye, if it differs (wink)
     mouth: str = "calm"
@@ -50,6 +52,7 @@ class Pose:
     pivot: Optional[Pt] = None  # turn around this point instead of the belly
     mirror: bool = False  # flip the finished frame (for turning around)
     under: Sequence[Callable[[Layer, "Rig"], None]] = field(default_factory=tuple)
+    mid: Sequence[Callable[[Layer, "Rig"], None]] = field(default_factory=tuple)  # between his legs: in front of the far one only
     over: Sequence[Callable[[Layer, "Rig"], None]] = field(default_factory=tuple)
     face: Sequence[Callable[[Layer, float, float], None]] = field(default_factory=tuple)  # worn on the head: tilts with it
     fx: Sequence[Callable[[Layer, "Rig"], None]] = field(default_factory=tuple)
@@ -188,16 +191,22 @@ def _lotus(fig: Layer, x: float, ground: float) -> None:
 
 # ------------------------------------------------------------------------------------- torso
 
-def _torso(fig: Layer, hip: Pt, chest: Pt, view: str) -> None:
+def _torso(fig: Layer, hip: Pt, chest: Pt, view: str, hem: Pt = (0.0, 0.0)) -> None:
     w0, w1 = (8.0, 9.0) if view != "side" else (6.6, 7.2)
     top, bot = chest[1] - 2, hip[1] + 2
-    m = px.poly([(chest[0] - w0 + 2, top), (chest[0] + w0 - 2, top), (chest[0] + w0, top + 2), (hip[0] + w1, bot - 2),
-                 (hip[0] + w1, bot), (hip[0] - w1, bot), (hip[0] - w1, bot - 2), (chest[0] - w0, top + 2)])
+    # The hem swings: it trails sideways, and flares when it is thrown up.
+    sx, lift = round(hem[0]), max(-1, min(3, round(-hem[1])))
+    flare = 1 if lift >= 2 else 0
+    lo = bot - max(0, lift - 1)
+    l, r = hip[0] - w1 - flare + sx, hip[0] + w1 + flare + sx
+    m = px.poly([(chest[0] - w0 + 2, top), (chest[0] + w0 - 2, top), (chest[0] + w0, top + 2), (r, lo - 2 - (sx > 0)),
+                 (r, lo - (sx > 1)), (l, lo - (sx < -1)), (l, lo - 2 - (sx < 0)), (chest[0] - w0, top + 2)])
     layer = px.blank()
     paint(layer, m, "hood")
-    paint(layer, m & (px.YY > bot - 1), "hoodDark")
-    paint(layer, m & (px.YY > bot - 2) & (px.YY < bot - 1), "hoodMid")
-    paint(layer, m & ~px.shift(m, -2, 0), "hoodMid")
+    edge = m & ~px.shift(m, 0, -1)
+    paint(layer, m & ~px.shift(m, 0, -2), "hoodMid")
+    paint(layer, edge, "hoodDark")
+    paint(layer, m & ~px.shift(m, -2, 0) & (px.YY < lo - 1), "hoodMid")
 
     def mid(y: np.ndarray) -> np.ndarray:  # the jacket's centre line follows the lean
         return hip[0] + (chest[0] - hip[0]) * np.clip((bot - y) / max(1.0, bot - top), 0, 1)
@@ -210,6 +219,9 @@ def _torso(fig: Layer, hip: Pt, chest: Pt, view: str) -> None:
         return
     if view == "side":
         c = c + 3.0
+    else:  # a chest pocket, and the fold it pulls
+        px_, py_ = round(chest[0]) + 3, round(top) + 6
+        paint(layer, m & px.rect(px_, py_, px_ + 4, py_ + 1), "hoodMid")
     # Black tee in the open collar, then the button line.
     v = np.abs(px.XX - c) + (px.YY - top) * 0.62
     paint(layer, m & (v < 5.4), "seam")
@@ -312,8 +324,8 @@ def _web(layer: Layer, m: np.ndarray, nose: Pt) -> None:
 def head(p: Pose, c: Pt, accessory: Optional[Callable] = None) -> Layer:
     """c is the centre of the face."""
     layer = px.blank()
-    lag = p.hair
-    skull = px.ellipse(c[0], c[1], 14.0, 12.4) | px.ellipse(c[0], c[1] + 3.5, 11.0, 9.6)
+    lag = (p.hair[0], p.hair[1] + p.sq)
+    skull = px.ellipse(c[0], c[1] + p.sq * 0.4, 14.0 + p.sq * 0.6, 12.4 - p.sq * 0.6) | px.ellipse(c[0], c[1] + 3.5, 11.0 + p.sq * 0.5, 9.6)
     if p.view == "back":
         paint(layer, skull, "mask")
         _hair(layer, c, CURLS_BACK, lag)
@@ -371,23 +383,39 @@ def head(p: Pose, c: Pt, accessory: Optional[Callable] = None) -> Layer:
 
 # ------------------------------------------------------------------------------------ figure
 
-def draw(p: Pose, accessory: Optional[Callable] = None) -> Layer:
-    fig = px.blank()
-    rig = Rig()
-    side = p.view == "side"
+def _frame(p: Pose):
+    """Ground, pelvis, chest, head centre and the two shoulders of a pose."""
     r = lambda v: float(round(v))
+    side = p.view == "side"
     base = CX + r(p.x)
     ground = GROUND - r(p.air)
     hip = (base + r(p.sway), ground - 12 + r(p.hip))
     chest = (hip[0] + r(p.lean), hip[1] - 11 - r(p.chest))
     hc = (chest[0] + r(p.hx) + (1 if side else 0), chest[1] - 13 + r(p.hy))
-    rig.hipc, rig.chestc, rig.head = hip, chest, hc
-    # pelvis to hip joint, chest to shoulder
-    hj = 3.8 if not side else 1.5
-    sj = 7.0 if not side else 3.5
-    lsh, rsh = (chest[0] - sj, chest[1] + 1.5), (chest[0] + sj, chest[1] + 1.5)
+    lsh, rsh = (chest[0] - 7.0, chest[1] + 1.5), (chest[0] + 7.0, chest[1] + 1.5)
     if side:
         lsh, rsh = (chest[0] + 3.5, chest[1] + 1.5), (chest[0] - 2.5, chest[1] + 1.8)
+    return base, ground, hip, chest, hc, lsh, rsh
+
+
+def reach(p: Pose, hand: str, x: float, y: float, **kw) -> Pose:
+    """Put a hand ("l" or "r") at a point of the scene, wherever the body is."""
+    lsh, rsh = _frame(p)[5:]
+    sh = lsh if hand == "l" else rsh
+    dx, dy = x - sh[0], y - sh[1]
+    d = (dx * dx + dy * dy) ** 0.5 or 1.0
+    k = max(0.0, d - 3.0) / d  # the hand itself is 3px past the wrist
+    return p.but(**{hand + "h": (dx * k, dy * k)}, **kw)
+
+
+def draw(p: Pose, accessory: Optional[Callable] = None) -> Layer:
+    fig = px.blank()
+    rig = Rig()
+    side = p.view == "side"
+    r = lambda v: float(round(v))
+    base, ground, hip, chest, hc, lsh, rsh = _frame(p)
+    rig.hipc, rig.chestc, rig.head = hip, chest, hc
+    hj = 3.8 if not side else 1.5  # pelvis to hip joint
 
     for f in p.under:
         f(fig, rig)
@@ -424,8 +452,10 @@ def draw(p: Pose, accessory: Optional[Callable] = None) -> Layer:
         arm(False, False, "ink")
     if p.legs == "stand":
         leg(True, side)
+        for f in p.mid:
+            f(fig, rig)
         leg(False, False)
-    _torso(fig, hip, chest, p.view)
+    _torso(fig, hip, chest, p.view, p.hem)
     if p.legs == "lotus":
         _lotus(fig, hip[0], ground)
     if p.lz == "side":
@@ -434,6 +464,8 @@ def draw(p: Pose, accessory: Optional[Callable] = None) -> Layer:
         arm(False, False, "hoodDark")
     h = head(p, hc, accessory)
     h = px.rotate(h, p.tilt, (hc[0], hc[1] + 11))
+    over = h != px.CLEAR
+    px.shadow(fig, (px.shift(over, 0, 2) | px.shift(over, 0, 1)) & ~over & (px.YY < chest[1] + 5))  # his head shades the collar
     stamp(fig, h, "ink")
     if p.lz == "front":
         arm(True, False, "ink")

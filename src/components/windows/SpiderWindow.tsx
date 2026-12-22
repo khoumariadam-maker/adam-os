@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { PixelIcon } from '@/components/PixelIcon';
-import { ANIM_NAMES, DEFAULT_ANIMS, type AnimName } from '@/components/mascot/anims';
+import { ANIM_NAMES, DEFAULT_ANIMS, playPlan, type AnimName } from '@/components/mascot/anims';
 import { SkinSprite, SkinStill } from '@/components/mascot/SkinSprite';
 import { SKINS, skinById, type Skin } from '@/components/mascot/skins';
 import { spriteKeyframes } from '@/components/mascot/SpiderSprite';
@@ -24,17 +24,26 @@ interface Emote {
   anim: AnimName;
   /** Frame shown on the button: the one that reads best as a still. */
   still: number;
+  /** Moves the crop of that still sideways, in art pixels (scenes with something beside him). */
+  aside?: number;
   en: string;
   ar: string;
 }
 
 const EMOTES: Array<{ id: string; en: string; ar: string; items: Emote[] }> = [
   {
+    id: 'scenes', en: 'Little scenes', ar: 'مشاهد قصيرة',
+    items: [
+      { anim: 'basketball', still: 45, aside: 6, en: 'Basketball', ar: 'كرة السلة' },
+      { anim: 'cat', still: 36, aside: 12, en: 'The cat', ar: 'القطة' },
+    ],
+  },
+  {
     id: 'moves', en: 'Moves', ar: 'حركات',
     items: [
       { anim: 'backflip', still: 6, en: 'Backflip', ar: 'شقلبة خلفية' },
       { anim: 'spin', still: 2, en: 'Spin', ar: 'دوران' },
-      { anim: 'dance', still: 3, en: 'Dance', ar: 'رقصة' },
+      { anim: 'dance', still: 45, en: 'Dance', ar: 'رقصة' },
       { anim: 'robot', still: 6, en: 'Robot', ar: 'رقصة الروبوت' },
       { anim: 'juggle', still: 4, en: 'Juggle parts', ar: 'رمي القطع' },
       { anim: 'kick', still: 6, en: 'Kick', ar: 'ركلة' },
@@ -121,7 +130,7 @@ export const SpiderWindow: React.FC = () => {
   const [tab, setTab] = useState<Tab>('skins');
   const [won, setWon] = useState<TrophyId[]>(wonTrophies);
   const [looking, setLooking] = useState<string | null>(null); // a locked skin being looked at
-  const [emote, setEmote] = useState<{ anim: AnimName; id: number }>({ anim: 'idle', id: 0 });
+  const [emote, setEmote] = useState<{ anim: AnimName; id: number; loops?: number }>({ anim: 'idle', id: 0 });
   const onTabKeys = useTabKeys(TABS, tab, setTab, 'spider', dir);
   const back = useRef<ReturnType<typeof setTimeout>>();
 
@@ -139,9 +148,10 @@ export const SpiderWindow: React.FC = () => {
 
   const play = (anim: AnimName) => {
     clearTimeout(back.current);
-    setEmote({ anim, id: Date.now() });
     const m = DEFAULT_ANIMS[anim];
-    back.current = setTimeout(() => setEmote({ anim: 'idle', id: 0 }), m.loop ? 5200 : (m.frames / m.fps) * 1000 + 900);
+    const plan = playPlan(m, m.loop ? 5200 : (m.frames / m.fps) * 1000 + 900);
+    setEmote({ anim, id: Date.now(), loops: plan.loops });
+    back.current = setTimeout(() => setEmote({ anim: 'idle', id: 0 }), plan.ms);
   };
 
   const wear = (s: Skin) => {
@@ -179,16 +189,19 @@ export const SpiderWindow: React.FC = () => {
   return (
     <Window id="spider">
       <style>{keyframes}</style>
-      <div className={`flex flex-col sm:flex-row gap-4 ${px}`}>
-        {/* Stage */}
-        <section aria-label={ui.preview} className="sm:w-44 shrink-0 flex sm:flex-col items-center gap-3 sm:sticky sm:top-0 self-start w-full">
-          <div className="win9x-box-recessed w-36 sm:w-full h-36 sm:h-44 shrink-0 flex items-end justify-center overflow-hidden relative">
+      <div className={`flex flex-col gap-4 ${px} ${tab === 'emotes' ? '' : 'sm:flex-row'}`}>
+        {/* Stage: wide and always in view on the emotes tab, where a scene can have a hoop or a cat in it */}
+        <section
+          aria-label={ui.preview}
+          className={`shrink-0 flex items-center gap-3 self-start w-full ${tab === 'emotes' ? 'sticky top-0 z-10 bg-panel flex-col sm:flex-row' : 'sm:w-44 sm:flex-col sm:sticky sm:top-0'}`}
+        >
+          <div className={`win9x-box-recessed ${tab === 'emotes' ? 'w-full sm:w-auto sm:flex-1 h-56' : 'w-36 sm:w-full h-36 sm:h-44'} shrink-0 flex items-end justify-center overflow-hidden relative`}>
             <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-8 bg-spidey/20 border-t-2 border-spidey/40" />
             <div className={`relative mb-1 ${shownLocked ? 'brightness-0 opacity-60' : ''}`}>
-              <SkinSprite skin={shown.id} anim={emote.anim} size={PREVIEW} paused={reduceMotion || shownLocked} playId={emote.id} />
+              <SkinSprite skin={shown.id} anim={emote.anim} size={PREVIEW} paused={reduceMotion || shownLocked} playId={emote.id} loops={emote.loops} />
             </div>
           </div>
-          <div className="min-w-0 sm:w-full text-[11px] space-y-1" aria-live="polite">
+          <div className={`min-w-0 text-[11px] space-y-1 ${tab === 'emotes' ? 'hidden sm:block sm:w-40' : 'sm:w-full'}`} aria-live="polite">
             <p className="text-[12px] text-text">{shown.name[lang]}</p>
             <p className="font-body text-[12px] text-textDim">
               {shownLocked ? ui.unlock(trophyOf(shown.trophy!).how[lang]) : shown.note[lang]}
@@ -252,7 +265,7 @@ export const SpiderWindow: React.FC = () => {
                         }}
                         className="win9x-button p-1 min-h-11 flex flex-col items-center gap-0.5 text-[9px] leading-tight"
                       >
-                        <SkinStill skin={settings.mascotSkin} anim={e.anim} frame={e.still} size={64} />
+                        <SkinStill skin={settings.mascotSkin} anim={e.anim} frame={e.still} aside={e.aside} size={64} />
                         <span>{e[lang]}</span>
                       </button>
                     ))}

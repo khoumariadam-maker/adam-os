@@ -6,7 +6,7 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 import numpy as np
 
-SIZE = 96  # canvas: the 64px character box plus 16px of room on every side for big moves
+SIZE = 96  # the usual frame: the 64px character box plus 16px of room on every side for big moves
 PAD = 16
 CX = 48.0  # body axis (between columns 47 and 48)
 GROUND = 74.0  # bottom edge of the soles; the ink outline is the row below
@@ -23,6 +23,7 @@ PALETTE: Dict[str, str] = {
     "ink": "03020a", "skin": "c79a80", "skinDark": "8d6b5e", "skinLight": "ddb399", "mouth": "5a2230",
     "white": "ffffff", "red": "ff3a66", "pink": "ff8fb1", "yellow": "ffe55c", "lav": "c3c6ed", "cobalt": "212cf4",
     "slate": "5c6080", "steel": "9aa0bb", "green": "2faa6c", "amber": "e08a2c", "wood": "a5683a", "cyan": "8fd8ff",
+    "amberLight": "ffb765", "amberDark": "a3541f", "cream": "fff3dc", "rose": "d9727f",
 }
 NAMES = list(PALETTE)
 ID = {n: i for i, n in enumerate(NAMES)}
@@ -32,11 +33,21 @@ CLEAR = -1
 Layer = np.ndarray
 Pt = Tuple[float, float]
 
-YY, XX = np.mgrid[0:SIZE, 0:SIZE] + 0.5
+# The frame being drawn. A scene with a hoop or a cat needs more room: `canvas(144, 128)` adds it left,
+# right and above, and every coordinate keeps its meaning (x = 48 is still his middle).
+W = H = SIZE
+X0 = Y0 = 0  # coordinates of the frame's top left pixel
+YY, XX = np.mgrid[0:H, 0:W] + 0.5
+
+
+def canvas(w: int = SIZE, h: int = SIZE) -> None:
+    global W, H, X0, Y0, XX, YY
+    W, H, X0, Y0 = w, h, (SIZE - w) // 2, SIZE - h
+    YY, XX = np.mgrid[Y0 : Y0 + H, X0 : X0 + W] + 0.5
 
 
 def blank() -> Layer:
-    return np.full((SIZE, SIZE), CLEAR, dtype=np.int16)
+    return np.full((H, W), CLEAR, dtype=np.int16)
 
 
 def shift(a: np.ndarray, dx: int, dy: int, fill=None) -> np.ndarray:
@@ -69,7 +80,7 @@ def rrect(x0: float, y0: float, x1: float, y1: float) -> np.ndarray:
 
 
 def poly(pts: Sequence[Pt]) -> np.ndarray:
-    inside = np.zeros((SIZE, SIZE), dtype=bool)
+    inside = np.zeros((H, W), dtype=bool)
     n = len(pts)
     for i in range(n):
         (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
@@ -82,7 +93,7 @@ def poly(pts: Sequence[Pt]) -> np.ndarray:
 
 def limb(pts: Sequence[Pt], widths: Sequence[float]) -> np.ndarray:
     """A tapering tube through the points."""
-    m = np.zeros((SIZE, SIZE), dtype=bool)
+    m = np.zeros((H, W), dtype=bool)
     for (a, b), (wa, wb) in zip(zip(pts, pts[1:]), zip(widths, widths[1:])):
         dx, dy = b[0] - a[0], b[1] - a[1]
         L2 = dx * dx + dy * dy or 1e-6
@@ -94,14 +105,14 @@ def limb(pts: Sequence[Pt], widths: Sequence[float]) -> np.ndarray:
 
 def line(a: Pt, b: Pt) -> np.ndarray:
     """1px line (Bresenham) between two points."""
-    m = np.zeros((SIZE, SIZE), dtype=bool)
+    m = np.zeros((H, W), dtype=bool)
     x0, y0, x1, y1 = (int(math.floor(v)) for v in (*a, *b))
     dx, dy = abs(x1 - x0), -abs(y1 - y0)
     sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
     e = dx + dy
     while True:
-        if 0 <= x0 < SIZE and 0 <= y0 < SIZE:
-            m[y0, x0] = True
+        if 0 <= x0 - X0 < W and 0 <= y0 - Y0 < H:
+            m[y0 - Y0, x0 - X0] = True
         if (x0, y0) == (x1, y1):
             return m
         e2 = 2 * e
@@ -127,9 +138,9 @@ def art(rows: Iterable[str], key: Dict[str, str]) -> Layer:
 
 def put(dst: Layer, small: Layer, x: float, y: float, mask: np.ndarray | None = None) -> None:
     """Paste small art with its top-left corner at (x, y)."""
-    x, y = int(round(x)), int(round(y))
+    x, y = int(round(x)) - X0, int(round(y)) - Y0
     h, w = small.shape
-    x0, y0, x1, y1 = max(0, x), max(0, y), min(SIZE, x + w), min(SIZE, y + h)
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
     if x0 >= x1 or y0 >= y1:
         return
     src = small[y0 - y : y1 - y, x0 - x : x1 - x]
@@ -179,12 +190,34 @@ def rotate(a: Layer, deg: float, pivot: Pt) -> Layer:
     t = math.radians(deg)
     c, s = math.cos(t), math.sin(t)
     dx, dy = XX - pivot[0], YY - pivot[1]
-    sx = np.floor((pivot[0] + dx * c + dy * s) * 8).astype(int)
-    sy = np.floor((pivot[1] - dx * s + dy * c) * 8).astype(int)
-    ok = (sx >= 0) & (sy >= 0) & (sx < SIZE * 8) & (sy < SIZE * 8)
+    sx = np.floor((pivot[0] - X0 + dx * c + dy * s) * 8).astype(int)
+    sy = np.floor((pivot[1] - Y0 - dx * s + dy * c) * 8).astype(int)
+    ok = (sx >= 0) & (sy >= 0) & (sx < W * 8) & (sy < H * 8)
     out = blank()
     out[ok] = big[sy[ok], sx[ok]]
     return out
+
+
+# One step darker, for shadows that fall on something already painted.
+DARKER = {"hood": "hoodMid", "hoodMid": "hoodDark", "seam": "seamDark", "pantsLight": "pants", "pants": "pantsDark", "shoe": "shoeDark", "skin": "skinDark", "skinLight": "skin"}
+_DARK = np.arange(len(PALETTE) + 1, dtype=np.int16)
+for _a, _b in DARKER.items():
+    _DARK[ID[_a]] = ID[_b]
+_DARK[-1] = CLEAR
+
+
+def shadow(dst: Layer, m: np.ndarray) -> None:
+    dst[m] = _DARK[dst[m]]
+
+
+def rim(dst: Layer, dx: int, dy: int, colour: str, within: np.ndarray | None = None) -> None:
+    """Coloured light from one side: the edge that faces it (just inside the ink) takes its colour."""
+    body = (dst != CLEAR) & (dst != ID["ink"])
+    solid = dst != CLEAR
+    face = body & (~shift(solid, dx * 2, dy * 2) | ~shift(solid, dx, dy))
+    if within is not None:
+        face &= within
+    paint(dst, face, colour)
 
 
 def ik(a: Pt, b: Pt, l1: float, l2: float, bend: float) -> Tuple[Pt, Pt]:

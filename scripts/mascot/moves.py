@@ -7,67 +7,12 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import fields
 from typing import Callable, Dict, List, Tuple
 
-import px
+import scenes
 from body import Pose
 from props import ART, at_hand, bench, bits, board, bubble, held_heart, iron, laptop, shades, sign, tears
-
-P = Pose
-S = Pose(view="side", rh=(-1.5, 10.5), lh=(3.0, 10.0), lz="back", lf=(1.5, 0.0), rf=(-1.5, 0.0))  # standing, seen from the side
-TAU = math.tau
-sin = lambda t: math.sin(TAU * t)
-cos = lambda t: math.cos(TAU * t)
-
-EASE: Dict[str, Callable[[float], float]] = {
-    "lin": lambda t: t,
-    "io": lambda t: t * t * (3 - 2 * t),
-    "in": lambda t: t * t,
-    "out": lambda t: 1 - (1 - t) ** 2,
-    "snap": lambda t: 1 - (1 - t) ** 4,
-    "hold": lambda t: 0.0,
-}
-NUMERIC = [f.name for f in fields(Pose) if isinstance(getattr(P(), f.name), float)]
-POINTS = [f.name for f in fields(Pose) if isinstance(getattr(P(), f.name), tuple) and f.name not in ("under", "over", "fx", "face")]
-
-
-def tween(n: int, *keys: Tuple[float, Pose, str]) -> List[Pose]:
-    """Poses between keys (frame, pose, how to ease into the next one)."""
-    out = []
-    for i in range(n):
-        a = max((k for k in keys if k[0] <= i), key=lambda k: k[0])
-        later = [k for k in keys if k[0] > i]
-        if not later:
-            out.append(a[1].but())
-            continue
-        b = min(later, key=lambda k: k[0])
-        t = EASE[a[2]]((i - a[0]) / (b[0] - a[0]))
-        v = {f: getattr(a[1], f) + (getattr(b[1], f) - getattr(a[1], f)) * t for f in NUMERIC}
-        for f in POINTS:
-            u, w = getattr(a[1], f), getattr(b[1], f)
-            v[f] = (u[0] + (w[0] - u[0]) * t, u[1] + (w[1] - u[1]) * t)
-        out.append(a[1].but(**v))
-    return out
-
-
-def follow(ps: List[Pose], loop: bool, stiff: float = 0.42, damp: float = 0.62, limit: float = 2.6) -> List[Pose]:
-    """Overlapping action: the curls hang on a spring behind the head."""
-    pos = [(p.x + p.sway + p.lean + p.hx + p.tilt * 0.18, -p.air + p.hip - p.chest + p.hy) for p in ps]
-    u, v = list(pos[0]), [0.0, 0.0]
-    out = list(ps)
-    for _ in range(4 if loop else 1):
-        for i, h in enumerate(pos):
-            for k in (0, 1):
-                v[k] = v[k] * damp + (h[k] - u[k]) * stiff
-                u[k] += v[k]
-            off = [max(-limit, min(limit, u[k] - h[k])) for k in (0, 1)]
-            out[i] = ps[i].but(hair=(ps[i].hair[0] + off[0], ps[i].hair[1] + off[1]))
-    return out
-
-
-def add(ps: List[Pose], fn: Callable[[int], dict]) -> List[Pose]:
-    return [p.but(**fn(i)) for i, p in enumerate(ps)]
+from timing import EASE, P, S, TAU, add, cos, follow, sin, tween
 
 
 # ------------------------------------------------------------------------------------- idle
@@ -259,21 +204,6 @@ def wave():
     for i in range(n):
         s = sin(2 * i / n)
         ps.append(P(sway=-1, lean=-0.5, tilt=-5, rh=(9 + 2.6 * s, -8 + 0.9 * abs(s)), rs="open", rz="front", eyes="happy", mouth="grin", chest=0.5 + 0.5 * s, lh=(-3, 10)))
-    return follow(ps, True)
-
-
-def dance():
-    n = 16
-    ps = []
-    for i in range(n):
-        t = i / n
-        side = sin(t)
-        beat = abs(cos(2 * t))
-        lu, ru = max(0, side), max(0, -side)
-        ps.append(P(sway=3.2 * side, lean=-1.6 * side, hip=0.4 + 2.6 * beat, chest=-beat, tilt=8 * side, hy=0.5 * beat,
-                    lh=(-7 - lu, 4 - 11 * lu), rh=(7 + ru, 4 - 11 * ru), ls="fist", rs="fist", lz="front", rz="front",
-                    lf=(-2, 2.5 * max(0, -side - 0.3)), rf=(2, 2.5 * max(0, side - 0.3)), eyes="happy", mouth="grin" if i % 8 < 4 else "smile",
-                    fx=(sign("note", 12 + 2 * side, 40 - (i % 16) * 1.3), sign("noteL", 78 - 2 * side, 40 - ((i + 8) % 16) * 1.3))))
     return follow(ps, True)
 
 
@@ -605,10 +535,17 @@ def meditate():
 
 ANIMS: Dict[str, Tuple[Callable[[], List[Pose]], int, bool]] = {
     "idle": (idle, 10, True), "blink": (blink, 20, False), "look-left": (lambda: _look(-1), 10, True), "look-right": (lambda: _look(1), 10, True),
-    "walk": (walk, 12, True), "hop": (hop, 16, False), "dance": (dance, 14, True), "wave": (wave, 14, True), "typing": (typing, 14, True), "sleep": (sleep, 8, True),
+    "walk": (walk, 12, True), "hop": (hop, 16, False), "dance": (scenes.dance, 14, True), "wave": (wave, 14, True), "typing": (typing, 14, True), "sleep": (sleep, 8, True),
     "love": (love, 12, True), "dizzy": (dizzy, 12, True), "surprised": (surprised, 16, False), "annoyed": (annoyed, 12, True), "dangle": (dangle, 12, True), "swing": (swing, 8, True), "tumble": (tumble, 18, True), "talk": (talk, 12, True), "fall": (fall, 14, True), "land": (land, 20, False),
     "celebrate": (celebrate, 16, True), "loading": (loading, 12, True), "run": (run, 16, True), "climb": (climb, 14, True), "sit": (sit, 10, True), "stretch": (stretch, 12, False), "yawn": (yawn, 12, False),
     "scratch": (scratch, 12, True), "shoot-web": (shoot_web, 18, False), "thumbs-up": (thumbs_up, 14, False), "laugh": (laugh, 14, True), "shrug": (shrug, 14, False), "kick": (kick, 16, False), "sneeze": (sneeze, 14, False),
     "backflip": (backflip, 20, False), "spin": (spin, 14, True), "hang": (hang, 8, True), "cool": (cool, 14, False), "cry": (cry, 12, True), "facepalm": (facepalm, 12, False), "flex": (flex, 14, True),
     "solder": (solder, 12, True), "tea": (tea, 10, True), "juggle": (juggle, 18, True), "robot": (robot, 12, True), "meditate": (meditate, 10, True), "skate": (skate, 14, True),
+    "basketball": (scenes.basketball, 15, True), "cat": (scenes.cat, 12, True),
 }
+
+# Scenes that need more room than the usual 96x96 frame (always centred on him, extra height goes on top).
+SIZES: Dict[str, Tuple[int, int]] = {"kick": (128, 96), "basketball": (136, 128), "cat": (112, 112)}
+
+# Moves with a beginning and an end: (first, last + 1) of the frames in the middle that repeat.
+LOOPS: Dict[str, Tuple[int, int]] = {"dance": scenes.DANCE_LOOP, "basketball": scenes.BALL_LOOP, "cat": scenes.CAT_LOOP}

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel Spider frame review</title>
+<meta name="claude:search" content="A frame-by-frame viewer for the Pixel Spider mascot of a Windows 98 style desktop. Pick a move, play it, slow it down, step through single frames, see the frames before and after as onion skin, compare it with the older version and try every skin. Dark teal desktop look with grey bevelled panels, like an old sprite editor.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--desk:#14142a;--win:#22223c;--ink:#f4f4ff;--dim:#c3c6ed;--blue:#212cf4;--hi:#4b4d73;--lo:#0a0a16;--sun:#ffe55c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--desk);color:var(--ink);font:16px/1.5 "Pixelify Sans",ui-monospace,Menlo,monospace;overflow-x:clip}
+header,main,section{max-width:1240px;margin:0 auto;padding:12px 16px}
+h1{font-size:28px;line-height:1.1;margin:8px 0 4px}h2{font-size:19px;margin:0 0 8px}p{margin:0;color:var(--dim);max-width:68ch}
+.win{background:var(--win);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:12px}
+#stage{position:relative;height:min(56vh,520px);border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);overflow:hidden;display:flex;justify-content:center;align-items:flex-end;gap:32px;padding-bottom:16px;background:var(--floor,#4e5074)}
+#stage canvas{image-rendering:pixelated;flex:none}
+figure{margin:0;display:flex;flex-direction:column;align-items:center}figcaption{color:#fff;background:#0009;padding:0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button,select{font:inherit;color:var(--ink);background:var(--win);min-height:44px;padding:4px 12px;border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+label{display:flex;gap:8px;align-items:center;color:var(--dim)}input[type=range]{width:150px;accent-color:var(--blue);min-height:44px}
+#pos{min-width:13ch;color:var(--sun)}
+#moves{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#moves button{min-height:44px;padding:2px 10px}#moves .new{border-bottom-color:var(--sun)}
+#frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
+#frames button{padding:0;display:flex;flex-direction:column;align-items:center;background:var(--floor,#4e5074)}
+#frames canvas{image-rendering:pixelated;max-width:100%}#frames span{align-self:stretch;background:#000a;text-align:start;padding:0 6px;font-size:14px}
+#frames .mid span{color:var(--sun)}#frames [aria-current=true]{outline:3px solid var(--sun)}
+</style>
+</head>
+<body>
+<header>
+<h1>Pixel Spider, frame by frame</h1>
+<p>Pick a move, then play it or step through it. To ask for a change, name the move and the frame, for example “basketball 53: the hand is too low”.</p>
+<div id="moves" role="group" aria-label="Moves"></div>
+</header>
+<main>
+<div class="win">
+<div id="stage"></div>
+<div class="row">
+<button id="play" aria-pressed="true">Pause</button><button id="prev" aria-label="Previous frame">◀</button><button id="next" aria-label="Next frame">▶</button>
+<output id="pos"></output>
+<label>Speed <select id="speed"><option value="1">100%</option><option value=".5">50%</option><option value=".25">25%</option><option value=".1">10%</option></select></label>
+<label>Zoom <select id="zoom"><option value="1">1× (phone)</option><option value="2">2× (desktop)</option><option value="3">3×</option><option value="4" selected>4×</option><option value="6">6×</option><option value="8">8×</option></select></label>
+<label>Skin <select id="skin"></select></label>
+<label>Ground <select id="floor"><option value="#4e5074">Dusk</option><option value="#101020">Night</option><option value="#008080">Windows 98</option><option value="#f0f0f0">White</option></select></label>
+</div>
+<div class="row">
+<button id="onion" aria-pressed="false">Onion skin</button><button id="sil" aria-pressed="false">Silhouette</button><button id="flip" aria-pressed="false">Mirror</button><button id="old" aria-pressed="false">Next to the old one</button><button id="whole" aria-pressed="true">Whole move</button>
+</div>
+</div>
+</main>
+<section>
+<h2 id="count"></h2>
+<p id="legend"></p>
+<div id="frames"></div>
+</section>
+<script>
+{
+const D = /*DATA*/null;
+const $ = (id) => document.getElementById(id);
+const on = (id) => $(id).getAttribute('aria-pressed') === 'true';
+const cache = {};
+let m = D.moves[0], at = 0, clock = 0, last = 0, ticket = 0, now = null, before = null;
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
+// A strip in a skin: every pixel's colour is looked up, exactly like the site does it.
+async function strip(src, skin) {
+  const key = skin.id + src.length + src.slice(-60);
+  if (cache[key]) return cache[key];
+  const img = await load(src), c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  if (Object.keys(skin.map).length) {
+    const d = g.getImageData(0, 0, c.width, c.height), p = d.data, map = {};
+    for (const [a, b] of Object.entries(skin.map)) map[parseInt(a, 16)] = parseInt(b, 16);
+    for (let i = 0; i < p.length; i += 4) {
+      const to = p[i + 3] ? map[(p[i] << 16) | (p[i + 1] << 8) | p[i + 2]] : undefined;
+      if (to !== undefined) { p[i] = to >> 16; p[i + 1] = (to >> 8) & 255; p[i + 2] = to & 255; }
+    }
+    g.putImageData(d, 0, 0);
+  }
+  return (cache[key] = c);
+}
+const blank = (w, h, z) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.style.width = w * z + 'px'; c.style.height = h * z + 'px'; return c; };
+function draw(c, s, meta, i) {
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  const put = (k, a) => { g.globalAlpha = a; g.drawImage(s, k * meta.w, 0, meta.w, meta.h, 0, 0, meta.w, meta.h); };
+  if (on('onion') && !playing) { if (i) put(i - 1, .35); if (i < meta.frames - 1) put(i + 1, .2); }
+  put(i, 1); g.globalAlpha = 1;
+  if (on('sil')) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#05050c'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
+}
+function paint() {
+  if (!now) return;
+  draw(now.c, now.s, m, at);
+  if (before) draw(before.c, before.s, m.old, Math.floor(clock * m.old.fps) % m.old.frames);
+  $('pos').textContent = `Frame ${at} of ${m.frames - 1}`;
+  if (!playing) document.querySelectorAll('#frames button').forEach((b, i) => b.setAttribute('aria-current', i === at));
+}
+async function show() {
+  const mine = ++ticket, skin = D.skins.find((s) => s.id === $('skin').value), z = +$('zoom').value;
+  const s = await strip(m.png[skin.outfit] || m.png[''], skin), o = on('old') && m.old ? await strip(m.old.png, skin) : null;
+  if (mine !== ticket) return;
+  const stage = $('stage'), fig = (c, t) => { const f = document.createElement('figure'), l = document.createElement('figcaption'); l.textContent = t; f.append(c, l); return f; };
+  stage.style.setProperty('--floor', $('floor').value); $('frames').style.setProperty('--floor', $('floor').value);
+  now = { s, c: blank(m.w, m.h, z) }; before = o && { s: o, c: blank(m.old.w, m.old.h, z) };
+  now.c.style.transform = on('flip') ? 'scaleX(-1)' : '';
+  stage.replaceChildren(...(before ? [fig(before.c, 'Before'), fig(now.c, 'Now')] : [now.c]));
+  $('old').disabled = !m.old;
+  $('count').textContent = `${m.name}: ${m.frames} frames, ${m.fps} a second`;
+  $('legend').textContent = m.to ? `Frames ${m.from} to ${m.to - 1} repeat (yellow numbers); the ones before and after are the start and the end.` : m.loop ? 'The whole move repeats.' : 'Plays once.';
+  $('frames').replaceChildren(...Array.from({ length: m.frames }, (_, i) => {
+    const b = document.createElement('button'), t = document.createElement('span'), c = blank(m.w, m.h, 150 / m.w > 1.4 ? 1.5 : 1);
+    if (m.to && i >= m.from && i < m.to) b.className = 'mid';
+    c.getContext('2d').drawImage(s, i * m.w, 0, m.w, m.h, 0, 0, m.w, m.h);
+    t.textContent = i; b.append(t, c); b.setAttribute('aria-label', 'Frame ' + i);
+    b.onclick = () => { at = i; pause(); $('stage').scrollIntoView({ block: 'center' }); };
+    return b;
+  }));
+  paint();
+}
+function pause() { playing = false; $('play').textContent = 'Play'; $('play').setAttribute('aria-pressed', false); paint(); }
+function play() { playing = true; clock = at / m.fps; last = 0; $('play').textContent = 'Pause'; $('play').setAttribute('aria-pressed', true); document.querySelectorAll('#frames [aria-current=true]').forEach((b) => b.removeAttribute('aria-current')); }
+function pick(x) {
+  m = x; at = 0; clock = 0;
+  document.querySelectorAll('#moves button').forEach((b) => b.setAttribute('aria-pressed', b.textContent === m.name));
+  show();
+}
+D.moves.forEach((x) => { const b = document.createElement('button'); b.textContent = x.name; if (!x.old) b.className = 'new'; b.onclick = () => pick(x); $('moves').append(b); });
+D.skins.forEach((s) => $('skin').add(new Option(s.name, s.id)));
+['zoom', 'skin', 'floor'].forEach((id) => $(id).onchange = show);
+['onion', 'sil', 'flip', 'old', 'whole'].forEach((id) => $(id).onclick = () => { $(id).setAttribute('aria-pressed', !on(id)); if (id === 'onion' && playing) pause(); id === 'onion' || id === 'sil' ? paint() : show(); });
+$('play').onclick = () => (playing ? pause() : play());
+const by = (n) => { pause(); at = (at + n + m.frames) % m.frames; paint(); };
+$('prev').onclick = () => by(-1); $('next').onclick = () => by(1);
+addEventListener('keydown', (e) => { if (e.target.closest('select')) return; if (e.key === 'ArrowRight') by(1); else if (e.key === 'ArrowLeft') by(-1); });
+function tick(t) {
+  if (playing && now) {
+    clock += last ? ((t - last) / 1000) * $('speed').value : 0;
+    const f = Math.floor(clock * m.fps);
+    // "Whole move" off: only the part that repeats.
+    const part = !on('whole') && m.to, i = part ? m.from + (f % (m.to - m.from)) : f % m.frames;
+    if (i !== at || before) { at = i; paint(); }
+  }
+  last = t; requestAnimationFrame(tick);
+}
+if (!playing) pause();
+pick(m); requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
