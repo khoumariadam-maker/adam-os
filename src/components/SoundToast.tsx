@@ -8,6 +8,19 @@ import { useLanguage } from '@/context/LanguageContext';
 import { moveLedge } from '@/lib/ledge';
 import { readStorage, writeStorage } from '@/lib/storage';
 
+/** Something the mascot stands on. The cleanup of an effect runs once the box has really left the page. */
+const Ledge: React.FC<{ className: string; children: React.ReactNode }> = ({ className, children }) => {
+  useEffect(() => {
+    moveLedge();
+    return moveLedge;
+  }, []);
+  return (
+    <div data-ledge className={className}>
+      {children}
+    </div>
+  );
+};
+
 export const SoundToast: React.FC = () => {
   const { toggleSound, isMuted } = useSound();
   const s = useLanguage().t.soundToast;
@@ -22,10 +35,6 @@ export const SoundToast: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    if (visible) moveLedge();
-  }, [visible]);
-
   const handleEnable = () => {
     // Enable sound: set muted=false
     if (isMuted) toggleSound();
@@ -39,10 +48,9 @@ export const SoundToast: React.FC = () => {
   };
 
   return (
-    // The box is gone from the page one frame later.
-    <AnimatePresence onExitComplete={() => requestAnimationFrame(moveLedge)}>
+    <AnimatePresence>
       {visible && (
-        <div data-ledge className="fixed bottom-[68px] inset-x-3 md:bottom-14 z-[900] flex justify-center pointer-events-none">
+        <Ledge className="fixed bottom-[68px] inset-x-3 md:bottom-14 z-[900] flex justify-center pointer-events-none">
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -83,7 +91,7 @@ export const SoundToast: React.FC = () => {
             </button>
           </div>
         </motion.div>
-        </div>
+        </Ledge>
       )}
     </AnimatePresence>
   );
