@@ -318,6 +318,74 @@ def _hair(layer: Layer, c: Pt, curls, lag: Pt, p: Pose) -> None:
     crest.wick(layer, (c[0] + lag[0], c[1] + lag[1]), *p.wick)
 
 
+# Hair traced from Adam's profile picture, one pixel for one pixel (three plain crown rows left out).
+# "D" deep strands and edge, "h" brown, "L" light; dots are open. Column 25 / row 0 sit at x -0.5, y -21.
+HAIR = """
+....................DDDDDDDDDDDD..................
+................DDDDhhhhhhhhhhhDDD................
+.............DDDhhhhhhhhhhhhhhhhhhDDDD............
+............DDhhhhhhhhhhhhhhhhhhhhhhDD............
+...........DDhhLhhhhhhhhhhhhhhhhhhhhhDD...........
+..........DDhLLhhhhhhhhhhhhhhhLLLhLhhhDD..........
+..........DDhLLLhhhhhLhhhhhhhhLLLLLhLhDD..........
+..........DDhhhhhhhhhLLLLhhhhDhhhLLhhhhDD.........
+........DDhhhhhhhhhDhhhhhhDhhDDDDhhhhhhhDD........
+.........DhhhhhhhDDhhhhhhDhhD...DDhhDhhhDD........
+.........DDDhhhhhDhhDDhhDhhDD....DDhhDhDDDD.......
+........DDDhhhhhDhhhDhhDDhhD......DDhDhD.DD.......
+........DDhhhhhhhhDDhhD..hh........DDhDD.D........
+........DDDhhhhhhhDDDDD..h..........DhhDD.........
+.........DDDhhhDhDDDDD..............DDhhDD........
+..........DDDDDDDD...................Dhh.D........
+..........DDDDDD.....................DhD.D........
+..........DDDDD......................DD...........
+...........DDD.......................D............
+...........DDD....................................
+...........DDD....................................
+............DD....................................
+""".strip().split("\n")
+HAIR_SIDE_TAIL = {17: (10, 17), 18: (10, 16), 19: (10, 16), 20: (10, 16), 21: (11, 16), 22: (11, 16), 23: (12, 16), 24: (12, 16), 25: (13, 16)}
+_HK = {"D": "hairDeep", "h": "hair", "L": "hairLight"}
+
+
+_GOLD = {"D": "voltDark", "h": "yellow", "L": "volt"}
+
+
+def _hair(layer: Layer, c: Pt, curls, lag: Pt, p: Pose) -> None:
+    if p.crest > 0.02:
+        crest.crest(layer, c, p.view, p.crest, p.flow, lag, p.wind)
+    rows = [list(r) for r in HAIR]
+    rows += [["."] * 50 for _ in range(31 - len(rows))]
+    if curls is CURLS_SIDE:
+        for y, (a, b) in HAIR_SIDE_TAIL.items():
+            for x in range(a, b):
+                rows[y][x] = "h" if a < x < b - 2 else "D"
+    elif curls is CURLS_BACK:  # strands down to the collar, narrower at the nape
+        for y in range(8, 31):
+            nape = max(0, y - 19) * 3 // 4
+            for x in range(9 + nape, 42 - nape):
+                rows[y][x] = "D" if (x + y // 3) % 7 == 0 or y == 30 else "h"
+    art = px.blank()
+    ox, oy = round(c[0]) - 25, round(c[1]) - 21
+    for y, r in enumerate(rows):
+        k = max(0.0, 1 - y / 16)  # the higher the strand, the more it lags
+        dx, dy = round(lag[0] * k), round(lag[1] * k)
+        key = _GOLD if crest.gold(y - 21.0, p.crest) else _HK
+        for x, ch in enumerate(r):
+            u, v = ox + x + dx - px.X0, oy + y + dy - px.Y0
+            if ch != "." and 0 <= u < px.W and 0 <= v < px.H:
+                art[v, u] = ID[key[ch]]
+    full = [y for y in range(px.H) if (art[y] != px.CLEAR).any()]
+    for y in range(full[0] + 1, full[-1]) if full else ():  # a stretched bounce must not open a gap
+        if y not in full:
+            art[y] = art[y - 1]
+    on = art != px.CLEAR
+    ring = px.grow(on) & ~on & (layer != px.CLEAR) & (px.YY < c[1] - 5)
+    layer[ring] = ID["ink"]
+    layer[on] = art[on]
+    crest.wick(layer, (c[0] + lag[0], c[1] + lag[1]), *p.wick)
+
+
 def _web(layer: Layer, m: np.ndarray, nose: Pt) -> None:
     """Threads fan out from the bridge of the nose; cross threads sag between them."""
     x, y = nose[0], nose[1]

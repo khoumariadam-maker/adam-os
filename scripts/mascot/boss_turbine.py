@@ -11,7 +11,7 @@ import px
 from boss_kit import C, TAU, along, apart, bend, tube, wave, wrapped
 from px import Layer, Pt, blank, ellipse, limb, line, paint, poly, rect, rrect, stamp
 
-WIRES = [("crimsonDark", "crimson", "red", "pink"), ("voltDeep", "voltDark", "yellow", "volt"), ("ink", "shirt", "hairMid", "slate")]
+WIRES = [("crimsonDark", "crimson", "red", "pink"), ("voltDeep", "voltDark", "yellow", "volt"), ("ink", "shirt", "charcoal", "slate")]
 R = 27.0  # the opening
 
 

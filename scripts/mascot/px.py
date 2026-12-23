@@ -14,7 +14,7 @@ GROUND = 74.0  # bottom edge of the soles; the ink outline is the row below
 # The first block are "parts": skins recolour them (src/components/mascot/skins.ts mirrors these).
 PALETTE: Dict[str, str] = {
     "mask": "131219", "maskNavy": "23264a", "web": "3a45dc", "webDark": "232a86",
-    "hair": "17161d", "hairMid": "2d2d38", "hairLight": "514f5f",
+    "hair": "3d2a20", "hairMid": "4e372a", "hairLight": "6b5142", "hairDeep": "231412",
     "hood": "eee7d6", "hoodMid": "d5ccbd", "hoodDark": "a89d8d", "seam": "b58e79", "seamDark": "806e67",
     "shirt": "1a1922", "pants": "262a48", "pantsLight": "39406a", "pantsDark": "191b30", "eye": "fefefe", "eyeShade": "c9cdee",
     "shoe": "f4f1ea", "shoeDark": "a9a6b8",
@@ -22,7 +22,7 @@ PALETTE: Dict[str, str] = {
     # fixed colours
     "ink": "03020a", "skin": "c79a80", "skinDark": "8d6b5e", "skinLight": "ddb399", "mouth": "5a2230",
     "white": "ffffff", "red": "ff3a66", "pink": "ff8fb1", "yellow": "ffe55c", "lav": "c3c6ed", "cobalt": "212cf4",
-    "slate": "5c6080", "steel": "9aa0bb", "green": "2faa6c", "amber": "e08a2c", "wood": "a5683a", "cyan": "8fd8ff",
+    "slate": "5c6080", "charcoal": "2d2d38", "steel": "9aa0bb", "green": "2faa6c", "amber": "e08a2c", "wood": "a5683a", "cyan": "8fd8ff",
     "amberLight": "ffb765", "amberDark": "a3541f", "cream": "fff3dc", "rose": "d9727f",
     "volt": "fff6b8", "voltDark": "d8a32a", "voltDeep": "8a5a12",  # overclocked hair; its middle tone is "yellow"
     "crimson": "a01c40", "crimsonDark": "5a1028", "plug": "b8e8ff",  # bosses
