@@ -33,7 +33,7 @@ const UI = {
     info: [
       ['OS', 'Adam OS 98'],
       ['Built with', 'Next.js 14 · React 18 · Tailwind · Framer Motion'],
-      ['Hosting', 'Static export — no backend, no tracking'],
+      ['Hosting', 'Static export, no tracking. One small function for Message.exe'],
       ['Shortcuts', 'Ctrl+K search · Esc close · drag title to screen edge to snap'],
     ],
     reset: 'Reset window positions',
@@ -57,7 +57,7 @@ const UI = {
     info: [
       ['النظام', 'Adam OS 98'],
       ['بُني بـ', 'Next.js 14 · React 18 · Tailwind · Framer Motion'],
-      ['الاستضافة', 'تصدير ثابت — بلا خادم وبلا تتبّع'],
+      ['الاستضافة', 'تصدير ثابت بلا تتبّع، ودالة صغيرة لتطبيق الرسائل'],
       ['الاختصارات', 'Ctrl+K للبحث · Esc للإغلاق · اسحب العنوان إلى حافة الشاشة للتثبيت'],
     ],
     reset: 'إعادة ضبط مواضع النوافذ',

@@ -1,0 +1,7 @@
+{
+  // Vercel compiles this folder on its own and runs it in plain Node, where imports without a file
+  // extension only work in CommonJS.
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "module": "commonjs", "moduleResolution": "node", "target": "es2022", "isolatedModules": false, "plugins": [] },
+  "include": ["./**/*.ts"]
+}

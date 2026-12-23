@@ -8,6 +8,7 @@ import { useMascot } from '@/context/MascotContext';
 import { useWindowManager } from '@/context/WindowManagerContext';
 import type { SpiderFrame } from '@/components/PixelSpider';
 import { APPS, AppDef, WindowId } from '@/lib/apps';
+import { selectItem } from '@/lib/deep-link';
 import { PROFILE } from '@/lib/profile';
 import { asset } from '@/lib/asset';
 import en from '@/lib/i18n/en.json';
@@ -570,6 +571,11 @@ export const TerminalWindow: React.FC<TerminalWindowProps> = ({ onTriggerTheater
         openWindow(id);
         return <p className="text-green">Launching {app.title}...</p>;
       }
+
+      case 'inbox':
+        selectItem('message', 'inbox');
+        openWindow('message');
+        return <p className="text-yellow">inbox: Adam only. Good luck.</p>;
 
       case 'message':
         openWindow('message');

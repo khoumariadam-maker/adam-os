@@ -1,47 +1,52 @@
-// Delivers a visitor's message to Adam's inbox through Web3Forms. The site is static, so a relay is
-// needed: a mailto link would show the sender's own address, and then nobody could be anonymous.
-// The access key is public by design (it can only send to Adam), so it may live in the client.
+// The visitor's side of the mailbox: sends a message to this site's own function (see mailbox.ts), and
+// lets Adam read them with his password. No other service, no account and no email address involved.
 
-import { PROFILE } from './profile';
+import { asset } from './asset';
+import type { StoredMessage } from './message-shape';
 
-const ENDPOINT = 'https://api.web3forms.com/submit';
+const ENDPOINT = asset('/api/message/');
 const TIMEOUT_MS = 15_000;
 
-export const MESSAGE_MAX = 1000;
+/** Set at build time (next.config.js) once the store and the password exist. Until then nothing is sent. */
+export const mailboxOpen = process.env.NEXT_PUBLIC_MAILBOX === '1';
 
-/** False until the key is filled in: the app then says that nothing is sent. */
-export const mailboxOpen = PROFILE.messageKey !== '';
-
-/** No `from` means anonymous: then nothing about the sender goes along, not even their language. */
-export interface Message {
-  text: string;
-  from?: { name: string; email?: string };
+export type InboxProblem = 'password' | 'locked' | 'offline';
+export class InboxError extends Error {
+  constructor(readonly problem: InboxProblem) {
+    super(problem);
+  }
 }
 
-export const messageBody = ({ text, from }: Message) => ({
-  access_key: PROFILE.messageKey,
-  from_name: 'Adam OS',
-  subject: from ? `Adam OS: a message from ${from.name}` : 'Adam OS: an anonymous message',
-  name: from?.name ?? 'Anonymous',
-  ...(from?.email ? { email: from.email } : {}),
-  message: text,
-});
-
-/** Resolves once the relay has accepted the message; throws otherwise. */
-export async function sendMessage(message: Message): Promise<void> {
-  if (!mailboxOpen) return;
+async function call(init: RequestInit, query = ''): Promise<Response> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(messageBody(message)),
-      signal: ctrl.signal,
-    });
-    const reply = (await res.json()) as { success?: boolean };
-    if (!res.ok || reply.success !== true) throw new Error(`mailbox: ${res.status}`);
+    return await fetch(ENDPOINT + query, { ...init, signal: ctrl.signal, credentials: 'omit', cache: 'no-store' });
   } finally {
     clearTimeout(timer);
   }
 }
+
+/** Resolves once the message is stored; throws otherwise. No name means anonymous: only the text goes. */
+export async function sendMessage(text: string, name?: string): Promise<void> {
+  if (!mailboxOpen) return;
+  const res = await call({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(name ? { text, name } : { text }) });
+  if (!res.ok) throw new Error(`mailbox: ${res.status}`);
+}
+
+async function asAdam(password: string, method: 'GET' | 'DELETE', query = ''): Promise<Response> {
+  // Headers only take Latin letters; a password may have any.
+  const res = await call({ method, headers: { Authorization: `Bearer ${encodeURIComponent(password)}` } }, query).catch(() => null);
+  if (res?.ok) return res;
+  throw new InboxError(res?.status === 401 ? 'password' : res?.status === 429 ? 'locked' : 'offline');
+}
+
+/** Every message, newest first. */
+export async function readInbox(password: string): Promise<StoredMessage[]> {
+  const res = await asAdam(password, 'GET');
+  return ((await res.json()) as { messages: StoredMessage[] }).messages;
+}
+
+export const deleteMessage = async (password: string, id: string): Promise<void> => {
+  await asAdam(password, 'DELETE', `?id=${encodeURIComponent(id)}`);
+};

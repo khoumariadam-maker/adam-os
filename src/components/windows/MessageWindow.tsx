@@ -2,15 +2,18 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { After, useTrick } from '@/components/message/After';
+import { Inbox } from '@/components/message/Inbox';
 import { MESSAGE_TEXT } from '@/components/message/text';
 import { PixelIcon } from '@/components/PixelIcon';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSound } from '@/context/SoundContext';
 import { useWindowManager } from '@/context/WindowManagerContext';
-import { mailboxOpen, MESSAGE_MAX, sendMessage } from '@/lib/message';
+import { useItemSelection } from '@/lib/deep-link';
+import { mailboxOpen, sendMessage } from '@/lib/message';
+import { MESSAGE_MAX, NAME_MAX } from '@/lib/message-shape';
 import { Window } from '../Window';
 
-type View = 'write' | 'check';
+type View = 'write' | 'check' | 'inbox';
 type Who = 'signed' | 'anonymous';
 
 const field =
@@ -31,7 +34,6 @@ export const MessageWindow: React.FC = () => {
   const [text, setText] = useState('');
   const [who, setWho] = useState<Who>('signed');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [missing, setMissing] = useState<'text' | 'name' | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'failed'>('idle');
   const trick = useTrick(windows.message.isOpen && !windows.message.isMinimized);
@@ -42,6 +44,10 @@ export const MessageWindow: React.FC = () => {
   useEffect(() => {
     if (view === 'check') checkRef.current?.focus({ preventScroll: true });
   }, [view]);
+
+  useItemSelection('message', (item) => {
+    if (item === 'inbox') setView('inbox');
+  });
 
   const seal = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,7 +66,7 @@ export const MessageWindow: React.FC = () => {
   const send = async () => {
     setState('sending');
     try {
-      await sendMessage({ text: text.trim(), from: who === 'signed' ? { name: name.trim(), email: email.trim() || undefined } : undefined });
+      await sendMessage(text.trim(), who === 'signed' ? name.trim() : undefined);
       playSwing();
       setState('idle');
       setView('write');
@@ -124,9 +130,8 @@ export const MessageWindow: React.FC = () => {
                 {choice('anonymous', ui.anonymous, ui.anonymousHint)}
               </div>
               {who === 'signed' && (
-                <div className="grid sm:grid-cols-2 gap-2">
-                  <input ref={nameRef} value={name} onChange={(e) => { setName(e.target.value); setMissing(null); }} placeholder={ui.name} aria-label={ui.name} aria-invalid={missing === 'name'} autoComplete="name" maxLength={80} dir="auto" className={field} />
-                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ui.email} aria-label={ui.email} autoComplete="email" maxLength={120} dir="auto" className={field} />
+                <div>
+                  <input ref={nameRef} value={name} onChange={(e) => { setName(e.target.value); setMissing(null); }} placeholder={ui.name} aria-label={ui.name} aria-invalid={missing === 'name'} autoComplete="name" maxLength={NAME_MAX} dir="auto" className={field} />
                 </div>
               )}
             </fieldset>
@@ -138,6 +143,13 @@ export const MessageWindow: React.FC = () => {
                 <PixelIcon name="message" /> {ui.review}
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => { playClick(); setView('inbox'); }}
+              className="min-h-11 font-body text-[12px] text-lavender underline underline-offset-4 hover:text-text"
+            >
+              {ui.inbox.link}
+            </button>
           </form>
         )}
 
@@ -167,9 +179,11 @@ export const MessageWindow: React.FC = () => {
                 <PixelIcon name="send" /> {state === 'sending' ? ui.sending : who === 'anonymous' ? ui.sendAnonymous : ui.send}
               </button>
             </div>
-            <p className="text-[11px] text-lavender">{ui.relay}</p>
+            <p className="text-[11px] text-lavender">{ui.private}</p>
           </section>
         )}
+
+        {!trick.step && view === 'inbox' && <Inbox onBack={() => setView('write')} />}
 
         {trick.step && <After step={trick.step} name={name.trim()} onReveal={trick.reveal} onAgain={trick.stop} />}
       </div>

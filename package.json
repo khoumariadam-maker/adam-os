@@ -11,7 +11,8 @@
     "test:visual": "playwright test",
     "test:circuit": "tsx scripts/circuit/check-solver.ts",
     "test:car": "tsx scripts/car/check-obd.ts",
-    "test:games": "tsx scripts/games/check-games.ts"
+    "test:games": "tsx scripts/games/check-games.ts",
+    "test:message": "tsx scripts/message/check-mailbox.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^8.17.10",

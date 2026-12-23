@@ -2,7 +2,7 @@ import type { Lang } from '@/components/mascot/lines';
 
 const en = {
   heading: 'Leave me a message',
-  intro: 'A hello, a question, a secret. It lands in my inbox.',
+  intro: 'A hello, a question, a secret. No account, no email needed.',
   closed: 'Test mode: the mailbox is not connected yet, so nothing is sent.',
   message: 'Your message',
   placeholder: 'Dear Adam…',
@@ -13,7 +13,6 @@ const en = {
   anonymous: 'Stay anonymous',
   anonymousHint: 'No name on it. I will never know…',
   name: 'Your name',
-  email: 'Email for a reply (optional)',
   needText: 'Write something first.',
   needName: 'Add your name, or stay anonymous.',
   review: 'Seal it',
@@ -25,7 +24,7 @@ const en = {
   sendAnonymous: 'Send it anonymously',
   sending: 'Sending…',
   failed: 'It did not go through. Your message is still here, so you can try again.',
-  relay: 'Delivered to my email by Web3Forms.',
+  private: 'Only I can read it.',
   // The trick, line by line.
   sent: 'Sent! And nobody will ever know it was you…',
   gotcha: 'HA HA HA! I tricked you!',
@@ -42,13 +41,33 @@ const en = {
   relax: 'Relax, I was joking. I have no idea who you are!',
   thanks: (name: string) => `Got it, ${name}! I am carrying it to Adam myself.`,
   another: 'Write another one',
+  inbox: {
+    link: 'I am Adam',
+    title: 'Adam only',
+    hint: 'Nice try! This door needs a password.',
+    password: 'Password',
+    open: 'Open the inbox',
+    opening: 'Opening…',
+    count: (n: number) => (n === 1 ? '1 message' : `${n} messages`),
+    empty: 'No messages yet.',
+    fresh: 'New',
+    remove: 'Delete',
+    sure: 'Delete for good?',
+    refresh: 'Refresh',
+    back: 'Back',
+    problems: {
+      password: 'Wrong password. The spider is watching you.',
+      locked: 'Too many tries. Come back in ten minutes.',
+      offline: 'The inbox did not answer. Try again in a moment.',
+    },
+  },
 };
 
 type Text = typeof en;
 
 const ar: Text = {
   heading: 'اترك لي رسالة',
-  intro: 'تحية، سؤال، أو سر. تصل إلى بريدي مباشرة.',
+  intro: 'تحية، سؤال، أو سر. دون حساب ودون بريد إلكتروني.',
   closed: 'وضع التجربة: صندوق البريد غير موصول بعد، لذلك لن يُرسل شيء.',
   message: 'رسالتك',
   placeholder: 'عزيزي آدم…',
@@ -59,7 +78,6 @@ const ar: Text = {
   anonymous: 'ابقَ مجهولًا',
   anonymousHint: 'بلا اسم. لن أعرف أبدًا…',
   name: 'اسمك',
-  email: 'بريدك للرد (اختياري)',
   needText: 'اكتب شيئًا أولًا.',
   needName: 'أضف اسمك، أو ابقَ مجهولًا.',
   review: 'اختمها',
@@ -71,7 +89,7 @@ const ar: Text = {
   sendAnonymous: 'أرسلها دون اسم',
   sending: 'جارٍ الإرسال…',
   failed: 'لم تصل الرسالة. ما زالت هنا، ويمكنك المحاولة مرة أخرى.',
-  relay: 'تصل إلى بريدي عبر \u2066Web3Forms\u2069.',
+  private: 'لن يقرأها أحد غيري.',
   sent: 'أُرسلت! ولن يعرف أحد أبدًا أنك أنت…',
   gotcha: 'هاهاها! لقد خدعتك!',
   scan: 'أعرف من أنت بالضبط!',
@@ -87,6 +105,26 @@ const ar: Text = {
   relax: 'اطمئن، كنت أمزح. لا فكرة لدي من تكون!',
   thanks: (name) => `وصلت يا \u2068${name}\u2069! سأحملها إلى آدم بنفسي.`,
   another: 'اكتب رسالة أخرى',
+  inbox: {
+    link: 'أنا آدم',
+    title: 'لآدم فقط',
+    hint: 'محاولة جيدة! هذا الباب يحتاج إلى كلمة سر.',
+    password: 'كلمة السر',
+    open: 'افتح الصندوق',
+    opening: 'جارٍ الفتح…',
+    count: (n) => `عدد الرسائل: ${n}`,
+    empty: 'لا توجد رسائل بعد.',
+    fresh: 'جديدة',
+    remove: 'احذف',
+    sure: 'حذف نهائي؟',
+    refresh: 'تحديث',
+    back: 'رجوع',
+    problems: {
+      password: 'كلمة سر خاطئة. العنكبوت يراقبك.',
+      locked: 'محاولات كثيرة. عد بعد عشر دقائق.',
+      offline: 'لم يستجب الصندوق. حاول بعد لحظة.',
+    },
+  },
 };
 
 export const MESSAGE_TEXT: Record<Lang, Text> = { en, ar };
