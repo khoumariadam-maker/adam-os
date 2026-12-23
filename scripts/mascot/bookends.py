@@ -27,10 +27,10 @@ def bare(p: Pose, **kw) -> Pose:
 def staged(loop: List[Pose], n_in: int, start: Keys, n_out: int, end: Keys, enter: Extra = None, leave: Extra = None) -> List[Pose]:
     """start (from standing to the loop's first frame) + loop + end (from that same frame back to standing).
 
-    `start` ends just before the loop; `end` begins one frame after it. Curls and jacket keep swinging in both."""
+    `start` ends just before the loop; `end` begins one frame after it. Hair and jacket keep swinging in both."""
     first = bare(loop[0])
     a = follow(tween(n_in, *start, (n_in, first, "lin")), False)
-    for i, p in enumerate(a):  # hand the curls over to the loop's own swing
+    for i, p in enumerate(a):  # hand the hair over to the loop's own swing
         k = max(0.0, 1 - (n_in - i) / 4)
         a[i] = p.but(hair=tuple(u + (v - u) * k for u, v in zip(p.hair, first.hair)), hem=tuple(u + (v - u) * k for u, v in zip(p.hem, first.hem)))
     b = follow(tween(n_out + 1, (0, first, "io"), *end, (n_out, SMILE, "lin")), False)[1:]

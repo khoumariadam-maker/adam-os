@@ -48,7 +48,7 @@ def gradcap(layer: Layer, c: Pt, p) -> None:
     paint(lay, line((x, y - 2), (x + 12, y - 1)) | line((x + 12, y - 1), (x + 13, y + 5)), "gold")
     paint(lay, rect(x + 11, y + 5, x + 15, y + 9), "gold")
     paint(lay, rect(x + 11, y + 5, x + 15, y + 6) | rect(x + 13, y + 7, x + 14, y + 9), "goldDark")
-    lag = round(p.hair[0] * 0.6)  # the tassel swings with the curls
+    lag = round(p.hair[0] * 0.6)  # the tassel swings with the hair
     if lag:
         low = (lay != px.CLEAR) & (px.YY > y + 5)
         moved = np.where(low, lay, px.CLEAR)

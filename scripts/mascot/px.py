@@ -14,7 +14,7 @@ GROUND = 74.0  # bottom edge of the soles; the ink outline is the row below
 # The first block are "parts": skins recolour them (src/components/mascot/skins.ts mirrors these).
 PALETTE: Dict[str, str] = {
     "mask": "131219", "maskNavy": "23264a", "web": "3a45dc", "webDark": "232a86",
-    "hair": "3d2a20", "hairMid": "4e372a", "hairLight": "6b5142", "hairDeep": "231412",
+    "hair": "3d2a20", "hairLight": "6b5142", "hairDeep": "231412",
     "hood": "eee7d6", "hoodMid": "d5ccbd", "hoodDark": "a89d8d", "seam": "b58e79", "seamDark": "806e67",
     "shirt": "1a1922", "pants": "262a48", "pantsLight": "39406a", "pantsDark": "191b30", "eye": "fefefe", "eyeShade": "c9cdee",
     "shoe": "f4f1ea", "shoeDark": "a9a6b8",

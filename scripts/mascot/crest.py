@@ -1,4 +1,4 @@
-"""Overclocked hair: his own curls turn gold, and seven bumpy locks rise out of them like a flame."""
+"""Overclocked hair: his own hair turns gold, and seven locks rise out of it like a flame."""
 from __future__ import annotations
 
 import math
@@ -22,7 +22,7 @@ LOCKS_BACK = [(-x, y, h, -lean, r) for x, y, h, lean, r in LOCKS_FRONT]
 
 
 def gold(y: float, crest: float) -> bool:
-    """The gold creeps down from the top curls as the power comes up."""
+    """The gold creeps down from the crown as the power comes up."""
     return crest > 0.08 + 0.28 * max(0.0, min(1.0, (y + 16) / 20))
 
 
@@ -32,13 +32,6 @@ def _shade(layer: Layer, m: np.ndarray, lit: np.ndarray) -> None:
     paint(layer, m, "yellow")
     paint(layer, m & ~px.shift(m, -1, -1), "voltDark")
     paint(layer, lit, "volt")
-
-
-def golden_curl(layer: Layer, cx: float, cy: float, r: float) -> None:
-    m = px.ellipse(cx, cy, r, r)
-    d = np.hypot(px.XX - cx, px.YY - cy)
-    arc = m & (d > r - 1.9) & (d <= r - 0.6)
-    _shade(layer, m, arc & (px.YY < cy + 0.4) & (px.XX < cx + 1))
 
 
 def _lock(layer: Layer, c: Pt, lock, k: float, flow: float, lag: Pt, wind: Pt) -> None:
@@ -55,7 +48,7 @@ def _lock(layer: Layer, c: Pt, lock, k: float, flow: float, lag: Pt, wind: Pt) -
         widths.append(2 * (r * (1 - s ** 1.25) ** 0.9 * (0.86 if s > 0 else 1) + 0.3))
     m = px.limb(pts, widths)
     lit = np.zeros_like(m)
-    # Curls along the lock: bumps left and right that get smaller toward the tip.
+    # Tufts along the lock, left and right, that get smaller toward the tip.
     for j, s in enumerate((0.16, 0.34, 0.52, 0.7)):
         if h * s < 3:
             continue
@@ -76,11 +69,12 @@ def _lock(layer: Layer, c: Pt, lock, k: float, flow: float, lag: Pt, wind: Pt) -
 def crest(layer: Layer, c: Pt, view: str, k: float, flow: float, lag: Pt, wind: Pt) -> None:
     locks = LOCKS_SIDE if view == "side" else LOCKS_BACK if view == "back" else LOCKS_FRONT
     for lock in locks:
-        _lock(layer, c, lock, k, flow, lag, wind)
+        if gold(lock[1], k):
+            _lock(layer, c, lock, k, flow, lag, wind)
 
 
 def wick(layer: Layer, c: Pt, bend: float, up: float) -> None:
-    """One single curl that stands up on its own."""
+    """One single strand that stands up on its own."""
     if up <= 0.05:
         return
     x, y = c[0] + 0.5, c[1] - 17.0

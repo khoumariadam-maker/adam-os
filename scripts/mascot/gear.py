@@ -42,7 +42,7 @@ def drone(x: float, y: float, tilt: float = 0.0, power: float = 1.0, tick: int =
 
 
 def on_hair(painter, dy: float = 0.0):
-    """Runs painter(x, y) at the top of his curls."""
+    """Runs painter(x, y) at the top of his hair."""
     def f(fig, rig):
         painter(rig.head[0], rig.head[1] - 22 + dy)(fig, rig)
     return f

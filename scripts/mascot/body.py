@@ -27,7 +27,7 @@ class Pose:
     tilt: float = 0.0  # degrees
     yaw: float = 0.0  # face turned, px (front view)
     pitch: float = 0.0  # face down (+) / up (-), px
-    hair: Tuple[float, float] = (0.0, 0.0)  # curls lag behind the head
+    hair: Tuple[float, float] = (0.0, 0.0)  # the hair lags behind the head
     crest: float = 0.0  # overclocked: how far his hair has risen (1 = full, more = overshoot)
     flow: float = 0.0  # where the flame in it is, in turns
     wind: Tuple[float, float] = (0.0, 0.0)  # the locks stream this way
@@ -277,47 +277,6 @@ MOUTHS: Dict[str, List[str]] = {  # the opening in the mask: moustache, lips, go
 MOUTHS["calm"][0] = ".ssssss."
 MOUTHS["calm"][2] = "ssddddss"
 
-# Curls: centre relative to the head's centre, radius. Drawn back to front.
-CURLS_FRONT = [
-    (-15.0, -3.0, 2.4), (15.0, -3.6, 2.4), (-14.6, -7.6, 3.0), (14.6, -8.0, 3.0),
-    (-11.6, -12.4, 3.4), (11.8, -12.2, 3.3), (-6.4, -15.4, 3.6), (6.6, -15.6, 3.4), (0.2, -16.2, 3.6),
-    (-3.2, -13.0, 3.0), (3.6, -13.2, 3.0), (-8.6, -11.4, 3.0), (8.8, -11.4, 3.0),
-    (-12.0, -8.0, 2.8), (12.0, -8.2, 2.8), (-5.0, -10.4, 2.6), (5.2, -10.6, 2.6), (0.2, -11.2, 2.7),
-]
-CURLS_SIDE = [
-    (-13.0, 5.0, 2.6), (-14.8, 0.8, 3.0), (-15.4, -4.2, 3.2), (14.2, -7.0, 2.4), (-14.0, -9.2, 3.4), (12.8, -11.0, 3.0),
-    (-10.0, -13.6, 3.6), (8.6, -14.6, 3.4), (-4.2, -16.0, 3.6), (2.4, -16.4, 3.6),
-    (-1.0, -13.4, 3.0), (5.4, -13.4, 2.9), (-7.0, -12.0, 3.2), (-11.0, -8.6, 3.2), (-11.6, -3.8, 2.9), (-11.6, 0.8, 2.5),
-    (-7.4, -8.8, 2.8), (10.4, -10.4, 2.4), (-2.4, -10.6, 2.6), (6.2, -11.0, 2.6), (2.0, -11.4, 2.6),
-]
-CURLS_BACK = CURLS_FRONT[:9] + [
-    (-12, -3.4, 3.4), (12, -3.4, 3.4), (-11.5, 2, 3.2), (11.5, 2, 3.2), (-8, -10.4, 3.4), (8, -10.4, 3.4), (0, -11.6, 3.4),
-    (-4, -8.4, 3.2), (4.2, -8.0, 3.2), (-8, -5.0, 3.2), (8, -5.0, 3.2), (0, -4.2, 3.4), (-4.4, -1.4, 3.2), (4.6, -1.0, 3.2),
-    (-8, 3.4, 3.2), (8, 3.2, 3.2), (0, 2.6, 3.3), (-4, 6, 2.9), (4.2, 6, 2.9),
-]
-
-
-def _hair(layer: Layer, c: Pt, curls, lag: Pt, p: Pose) -> None:
-    if p.crest > 0.02:
-        crest.crest(layer, c, p.view, p.crest, p.flow, lag, p.wind)
-    for x, y, r in curls:
-        k = min(1.0, max(0.0, (2 - y) / 17))  # the higher the curl, the more it lags
-        cx, cy = round((c[0] + x + lag[0] * k) * 2) / 2, round((c[1] + y + lag[1] * k) * 2) / 2
-        if crest.gold(y, p.crest):
-            crest.golden_curl(layer, cx, cy, r)
-            continue
-        blob = px.ellipse(cx, cy, r, r)
-        ring = px.grow(blob) & ~blob
-        layer[ring & (layer != px.CLEAR)] = ID["ink"]
-        paint(layer, blob, "hair")
-        d = np.hypot(px.XX - cx, px.YY - cy)
-        # A "c" of light on the upper left of each curl.
-        arc = blob & (d > r - 1.9) & (d <= r - 0.6)
-        paint(layer, arc & (px.YY < cy + 1) & (px.XX < cx + r * 0.7), "hairMid")
-        paint(layer, arc & (px.YY < cy - 0.2) & (px.XX < cx + 1), "hairLight")
-    crest.wick(layer, (c[0] + lag[0], c[1] + lag[1]), *p.wick)
-
-
 # Hair traced from Adam's profile picture, one pixel for one pixel (three plain crown rows left out).
 # "D" deep strands and edge, "h" brown, "L" light; dots are open. Column 25 / row 0 sit at x -0.5, y -21.
 HAIR = """
@@ -345,44 +304,59 @@ HAIR = """
 ............DD....................................
 """.strip().split("\n")
 HAIR_SIDE_TAIL = {17: (10, 17), 18: (10, 16), 19: (10, 16), 20: (10, 16), 21: (11, 16), 22: (11, 16), 23: (12, 16), 24: (12, 16), 25: (13, 16)}
+# From behind there is no face to frame: the strands fall from the crown to an uneven nape.
+# Each strand is (column, row, length, lean per row); the nape says how far down each column reaches.
+HAIR_BACK_STRANDS = [
+    (24, 7, 5, 0.0), (19, 8, 8, -0.3), (30, 8, 7, 0.35), (14, 10, 8, -0.25), (35, 10, 8, 0.25), (26, 14, 9, 0.1), (22, 15, 7, -0.15),
+    (11, 16, 6, 0.1), (39, 15, 7, -0.1), (17, 19, 8, 0.1), (32, 18, 8, 0.0), (36, 20, 6, -0.2), (28, 24, 6, 0.0), (21, 24, 6, 0.1), (13, 21, 4, 0.2),
+]
+HAIR_BACK_NAPE = [(9, 20), (10, 22), (12, 24), (14, 26), (16, 28), (18, 27), (20, 30), (23, 28), (25, 30), (28, 29), (31, 27), (33, 28), (35, 26), (37, 24), (39, 22), (41, 20)]
 _HK = {"D": "hairDeep", "h": "hair", "L": "hairLight"}
-
-
 _GOLD = {"D": "voltDark", "h": "yellow", "L": "volt"}
 
 
-def _hair(layer: Layer, c: Pt, curls, lag: Pt, p: Pose) -> None:
-    if p.crest > 0.02:
-        crest.crest(layer, c, p.view, p.crest, p.flow, lag, p.wind)
-    rows = [list(r) for r in HAIR]
-    rows += [["."] * 50 for _ in range(31 - len(rows))]
-    if curls is CURLS_SIDE:
+def _hair_rows(view: str) -> List[List[str]]:
+    rows = [list(r) for r in HAIR] + [["."] * 50 for _ in range(31 - len(HAIR))]
+    if view == "side":
         for y, (a, b) in HAIR_SIDE_TAIL.items():
             for x in range(a, b):
                 rows[y][x] = "h" if a < x < b - 2 else "D"
-    elif curls is CURLS_BACK:  # strands down to the collar, narrower at the nape
-        for y in range(8, 31):
-            nape = max(0, y - 19) * 3 // 4
-            for x in range(9 + nape, 42 - nape):
-                rows[y][x] = "D" if (x + y // 3) % 7 == 0 or y == 30 else "h"
+    elif view == "back":
+        ends = {x: end for (a, end), (b, _) in zip(HAIR_BACK_NAPE, HAIR_BACK_NAPE[1:] + [(42, 0)]) for x in range(a, b)}
+        for x, end in ends.items():
+            for y in range(8, end + 1):
+                rows[y][x] = "D" if y >= end - 1 or x in (9, 41) else "h"
+        for x, y, n, lean in HAIR_BACK_STRANDS:
+            for i in range(n):
+                rows[y + i][round(x + lean * i)] = "D"
+    return rows
+
+
+def _hair(layer: Layer, c: Pt, eyes: np.ndarray, lag: Pt, p: Pose) -> None:
     art = px.blank()
     ox, oy = round(c[0]) - 25, round(c[1]) - 21
-    for y, r in enumerate(rows):
+    for y, r in enumerate(_hair_rows(p.view)):
         k = max(0.0, 1 - y / 16)  # the higher the strand, the more it lags
         dx, dy = round(lag[0] * k), round(lag[1] * k)
-        key = _GOLD if crest.gold(y - 21.0, p.crest) else _HK
         for x, ch in enumerate(r):
             u, v = ox + x + dx - px.X0, oy + y + dy - px.Y0
             if ch != "." and 0 <= u < px.W and 0 <= v < px.H:
-                art[v, u] = ID[key[ch]]
+                gold = crest.gold(y - 21.0 + (0, 3, 1, 5, 2, 6, 1, 4)[(x + y // 3) % 8], p.crest)  # strand by strand
+                art[v, u] = ID[(_GOLD if gold else _HK)[ch]]
     full = [y for y in range(px.H) if (art[y] != px.CLEAR).any()]
     for y in range(full[0] + 1, full[-1]) if full else ():  # a stretched bounce must not open a gap
         if y not in full:
             art[y] = art[y - 1]
-    on = art != px.CLEAR
-    ring = px.grow(on) & ~on & (layer != px.CLEAR) & (px.YY < c[1] - 5)
+    on = (art != px.CLEAR) & ~eyes  # the fringe parts around his eyes, so every look still reads
+    ring = px.grow(on) & ~on & ~eyes & (layer != px.CLEAR) & (px.YY < c[1] - 5)
     layer[ring] = ID["ink"]
     layer[on] = art[on]
+    if p.crest > 0.02:  # the flames grow out of the crown; below it they stay behind his hair
+        lit = layer.copy()
+        crest.crest(lit, c, p.view, p.crest, p.flow, lag, p.wind)
+        edge = c[1] + lag[1] - 13.5 + np.abs((px.XX - c[0]) * 0.5 % 4 - 2)
+        m = (layer == px.CLEAR) | (px.YY < edge)
+        layer[m] = lit[m]
     crest.wick(layer, (c[0] + lag[0], c[1] + lag[1]), *p.wick)
 
 
@@ -409,7 +383,7 @@ def head(p: Pose, c: Pt, accessory: Optional[Callable] = None) -> Layer:
     skull = px.ellipse(c[0], c[1] + p.sq * 0.4, 14.0 + p.sq * 0.6, 12.4 - p.sq * 0.6) | px.ellipse(c[0], c[1] + 3.5, 11.0 + p.sq * 0.5, 9.6)
     if p.view == "back":
         paint(layer, skull, "mask")
-        _hair(layer, c, CURLS_BACK, lag, p)
+        _hair(layer, c, np.zeros_like(skull), lag, p)
         if accessory:
             accessory(layer, c, p)
         return layer
@@ -421,6 +395,7 @@ def head(p: Pose, c: Pt, accessory: Optional[Callable] = None) -> Layer:
 
     le, re = p.eyes, p.eyes2 or p.eyes
     eye_y = fy - 4
+    seen = np.zeros_like(skull)
     for shape, is_left in ((le, True), (re, False)):
         a = px.art(EYES[shape], _E)
         if not is_left and shape not in ("spiral",):
@@ -442,6 +417,7 @@ def head(p: Pose, c: Pt, accessory: Optional[Callable] = None) -> Layer:
         put(e, a, x, eye_y)
         m = (e != px.CLEAR) & skull
         layer[m] = e[m]
+        seen |= m
 
     if p.mouth != "none":
         a = px.art(MOUTHS[p.mouth], _M)
@@ -454,7 +430,7 @@ def head(p: Pose, c: Pt, accessory: Optional[Callable] = None) -> Layer:
         ring = px.grow(on) & ~on & (layer != px.CLEAR)
         layer[ring] = ID["ink"]
         layer[on] = m[on]
-    _hair(layer, c, CURLS_SIDE if side else CURLS_FRONT, lag, p)
+    _hair(layer, c, seen, lag, p)
     for f in p.face:
         f(layer, fx, fy)
     if accessory:
