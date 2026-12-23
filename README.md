@@ -60,7 +60,9 @@ It pauses while hidden, and with reduced motion the needles jump instead of swee
 
 It has 13 example circuits, undo, Move (pick a part back up), keyboard shortcuts (V select, W wire, R resistor, L LED, B button, Z buzzer, P pot, C capacitor, M meter, S switch, O motor, H light sensor, D diode, F fuse, E ESP32, X delete, Ctrl+Z undo), a top view, a retro pixel mode and an inspector showing current, voltage and tips for the selected part. Phones get a top view for placing parts, the board turned lengthwise and tap-to-place. The 3D engine (three.js via react-three-fiber) only downloads when the app is opened.
 
-**Message.exe** posts to [Web3Forms](https://web3forms.com), which emails the message to me, because a static site can't send mail itself. Put the access key in `messageKey` in `src/lib/profile.ts` (it's public by design: it can only send to my inbox). While it's empty the app says it's in test mode and sends nothing. An anonymous message carries only its text: a name typed before choosing "anonymous" is left out, and a test checks that.
+**Message.exe** needs no account, no email and no other form service. A message goes to one small function on this site (`api/message.ts`, all of it in `src/lib/mailbox.ts`), which keeps it in a Redis store. I read them in the same app: *I am Adam*, `/?open=message&item=inbox` or `inbox` in the terminal, then the password. An anonymous message carries only its text. The sender's address and browser are never read, stored or logged, and a name typed before choosing "anonymous" is left out. Limits: 1000 characters, 30 messages every ten minutes, 500 kept, 10 wrong passwords every ten minutes. `npm run test:message` checks the function.
+
+To connect it, in the Vercel project: **Storage** → create an Upstash **Redis** store and connect it to the project (this adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`), then **Settings → Environment Variables** → add `INBOX_PASSWORD` (8 characters or more), then redeploy. Until all of that exists, or on a host without functions, the app says it's in test mode and sends nothing.
 
 <p align="center"><img src="docs/screenshots/message-desktop.webp" alt="Message.exe: the spider says he knows who you are" width="520"> <img src="docs/screenshots/message-phone-ar.webp" alt="Message.exe on a phone, in Arabic" width="180"></p>
 
@@ -161,6 +163,6 @@ Any path to a file in `public/` must go through `asset()` from `src/lib/asset.ts
 
 ## Tech
 
-Next.js 14 (app router, static export) · React 18 · TypeScript · Tailwind CSS · Framer Motion · three.js with react-three-fiber (Breadboard.exe only, lazy-loaded). Every app is its own lazy-loaded chunk. Sounds are synthesized with the Web Audio API, so there are no audio files. There's no backend of my own, no analytics and no cookies; Message.exe uses a form relay.
+Next.js 14 (app router, static export) · React 18 · TypeScript · Tailwind CSS · Framer Motion · three.js with react-three-fiber (Breadboard.exe only, lazy-loaded). Every app is its own lazy-loaded chunk. Sounds are synthesized with the Web Audio API, so there are no audio files. There are no analytics and no cookies, and no server apart from one small function for Message.exe.
 
 The project started from an AI agent pipeline. The original spec and agent workflows are in `adam-os-spec/` and `.agent/`.
