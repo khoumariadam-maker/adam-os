@@ -235,7 +235,7 @@ High-DPI: I only checked at 1× here. The spider and icons use `image-rendering:
 - [x] Club presidency: since 2024, ongoing, third year (C4)
 - [x] CLS Bouira: no longer teaching there (2024–2025) (C4)
 - [x] Smart Irrigation predicts the plant type; the robot cars used PID control (C4)
-- [ ] LinkedIn URL (C5)
+- [x] LinkedIn URL (C5)
 - [ ] Per project: GitHub repo / demo links, photos, a short video or GIF, and "what I learned" (C6). Can I link this repo (`adam-os`) from "Agentic Dev Team"?
 - [ ] Driver assistant (`car-assist`): the "Why", where it stands now, photos or a clip, lessons, a repo link, and the real harsh-braking / sharp-turn thresholds (Car.exe uses 0.4 g as a demo value)
 - [ ] Lab.exe build video (`public/lab/demo.mp4`) (C9)

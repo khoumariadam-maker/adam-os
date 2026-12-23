@@ -8,7 +8,7 @@ export const PROFILE = {
   location: 'Bouira, Algeria',
   email: 'khoumariadam@gmail.com',
   github: 'https://github.com/khoumariadam-maker',
-  linkedin: '',
+  linkedin: 'https://www.linkedin.com/in/adam-khoumari-522268458',
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://adam-os-two.vercel.app',
   resumes: {
     en: { path: '/resumes/Khoumari_Adam_CV_EN.pdf', download: 'Khoumari_Adam_Resume_EN.pdf' },
