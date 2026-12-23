@@ -12,6 +12,7 @@ export type WindowId =
   | 'terminal'
   | 'downloads'
   | 'contact'
+  | 'message'
   | 'github'
   | 'explorer'
   | 'jukebox'
@@ -50,6 +51,7 @@ export const APPS: AppDef[] = [
   { id: 'breadboard', title: 'Breadboard.exe', titleAr: 'لوحة التجارب.exe', icon: '/icons/app-breadboard.png', glyph: 'breadboard', group: 'portfolio', size: { width: 900, height: 640 }, keywords: 'circuit simulator 3d breadboard led resistor buzzer battery button electronics arduino', onDesktop: true },
   { id: 'downloads', title: 'Resume.exe', titleAr: 'السيرة.exe', icon: '/icons/app-resume.png', glyph: 'resume', group: 'portfolio', size: { width: 540, height: 420 }, keywords: 'cv resume pdf download', onDesktop: true },
   { id: 'contact', title: 'Contact.exe', titleAr: 'الاتصال.exe', icon: '/icons/app-contact.png', glyph: 'contact', group: 'portfolio', size: { width: 500, height: 460 }, keywords: 'email github hire message reach', onDesktop: true },
+  { id: 'message', title: 'Message.exe', titleAr: 'رسالة.exe', icon: '/icons/app-message.png', glyph: 'message', group: 'portfolio', size: { width: 520, height: 560 }, keywords: 'message note letter anonymous guestbook secret write feedback', onDesktop: true },
   { id: 'github', title: 'GitHub.exe', titleAr: 'GitHub.exe', icon: '/icons/app-github.png', glyph: 'github', group: 'portfolio', size: { width: 640, height: 520 }, keywords: 'github code repos commits activity open source git', onDesktop: false },
   { id: 'terminal', title: 'Terminal.exe', titleAr: 'الطرفية.exe', icon: '/icons/app-terminal.png', glyph: 'terminal', group: 'tools', size: { width: 640, height: 440 }, keywords: 'cli shell command console', onDesktop: true },
   { id: 'explorer', title: 'Explorer.exe', titleAr: 'المستكشف.exe', icon: '/icons/app-explorer.png', glyph: 'explorer', group: 'tools', size: { width: 640, height: 460 }, keywords: 'files folders browse', onDesktop: true },
@@ -74,6 +76,7 @@ export const APP_BLURB: Record<WindowId, { en: string; ar: string }> = {
   breadboard: { en: 'Wire LEDs, buttons and resistors on a 3D breadboard', ar: 'وصّل المصابيح والأزرار والمقاومات على لوحة تجارب ثلاثية الأبعاد' },
   downloads: { en: 'Résumé PDFs in English and Arabic', ar: 'السيرة الذاتية PDF بالعربية والإنجليزية' },
   contact: { en: 'Email me or write a message', ar: 'راسلني أو اكتب رسالة' },
+  message: { en: 'Leave me a message, signed or anonymous', ar: 'اترك لي رسالة، باسمك أو دون اسم' },
   github: { en: 'My public GitHub activity', ar: 'نشاطي العام على GitHub' },
   terminal: { en: 'A command line. Type help to start', ar: 'سطر أوامر. اكتب help للبدء' },
   explorer: { en: 'Browse the files of Adam OS', ar: 'تصفّح ملفات Adam OS' },

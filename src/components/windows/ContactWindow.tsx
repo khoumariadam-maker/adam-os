@@ -6,6 +6,7 @@ import { Window } from '../Window';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSound } from '@/context/SoundContext';
 import { useMascot } from '@/context/MascotContext';
+import { useWindowManager } from '@/context/WindowManagerContext';
 import { PROFILE } from '@/lib/profile';
 
 const fieldClass =
@@ -15,6 +16,7 @@ export const ContactWindow: React.FC = () => {
   const { t } = useLanguage();
   const { playClick } = useSound();
   const mascot = useMascot();
+  const { openWindow } = useWindowManager();
   const [copied, setCopied] = useState(false);
   const [name, setName] = useState('');
   const [subject, setSubject] = useState('');
@@ -74,6 +76,10 @@ export const ContactWindow: React.FC = () => {
             </div>
           )}
         </div>
+
+        <button onClick={() => openWindow('message')} className="win9x-button w-full min-h-11 px-3 py-2 font-pixel text-[10px]">
+          <PixelIcon name="message" /> {t.contact.note_btn}
+        </button>
 
         {/* mailto composer: no backend, nothing stored */}
         <form onSubmit={send} className="space-y-2">

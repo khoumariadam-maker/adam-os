@@ -16,6 +16,7 @@ import {
   DownloadsWindow,
   ExplorerWindow,
   GitHubWindow,
+  MessageWindow,
   LineBotWindow,
   RouterWindow,
   SpiderWindow,
@@ -278,6 +279,7 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
       <WhenOpened id="breadboard"><BreadboardWindow /></WhenOpened>
       <WhenOpened id="downloads"><DownloadsWindow onTriggerTheater={handleTriggerTheater} /></WhenOpened>
       <WhenOpened id="contact"><ContactWindow /></WhenOpened>
+      <WhenOpened id="message"><MessageWindow /></WhenOpened>
       <WhenOpened id="github"><GitHubWindow /></WhenOpened>
       <WhenOpened id="linebot"><LineBotWindow /></WhenOpened>
       <WhenOpened id="router"><RouterWindow /></WhenOpened>

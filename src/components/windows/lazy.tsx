@@ -26,6 +26,7 @@ const LOAD = {
   breadboard: () => import('./BreadboardWindow').then((m) => m.BreadboardWindow),
   downloads: () => import('./DownloadsWindow').then((m) => m.DownloadsWindow),
   contact: () => import('./ContactWindow').then((m) => m.ContactWindow),
+  message: () => import('./MessageWindow').then((m) => m.MessageWindow),
   github: () => import('./GitHubWindow').then((m) => m.GitHubWindow),
   linebot: () => import('./LineBotWindow').then((m) => m.LineBotWindow),
   router: () => import('./RouterWindow').then((m) => m.RouterWindow),
@@ -67,6 +68,7 @@ export const PaintWindow = lazyWindow('paint', LOAD.paint);
 export const BreadboardWindow = lazyWindow('breadboard', LOAD.breadboard);
 export const DownloadsWindow = lazyWindow('downloads', LOAD.downloads);
 export const ContactWindow = lazyWindow('contact', LOAD.contact);
+export const MessageWindow = lazyWindow('message', LOAD.message);
 export const GitHubWindow = lazyWindow('github', LOAD.github);
 export const LineBotWindow = lazyWindow('linebot', LOAD.linebot);
 export const RouterWindow = lazyWindow('router', LOAD.router);

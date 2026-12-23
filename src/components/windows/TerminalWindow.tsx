@@ -168,6 +168,7 @@ const HELP: { group: HelpGroup; usage: string; desc: string }[] = [
   { group: 'Portfolio', usage: 'apps', desc: 'List every installed app' },
   { group: 'Portfolio', usage: 'open <app>', desc: 'Open an app window (alias: start)' },
   { group: 'Portfolio', usage: 'contact', desc: 'Email & GitHub (alias: email)' },
+  { group: 'Portfolio', usage: 'message', desc: 'Leave me a message, signed or anonymous' },
   { group: 'Portfolio', usage: 'github', desc: 'Open GitHub profile in a new tab' },
   { group: 'Portfolio', usage: 'cv [en|ar]', desc: 'Download résumé PDF via theater sequence' },
   { group: 'Portfolio', usage: 'resume', desc: 'Plain, printable résumé page' },
@@ -203,7 +204,7 @@ const HELP: { group: HelpGroup; usage: string; desc: string }[] = [
 const NOT_EMOTES: AnimName[] = ['idle', 'blink', 'look-left', 'look-right', 'walk', 'run', 'skate', 'fall', 'land', 'climb', 'dangle', 'hang', 'loading', 'swing', 'tumble', 'talk'];
 
 const COMMAND_NAMES: string[] = [
-  'help', 'about', 'bio', 'projects', 'skills', 'neofetch', 'apps', 'open', 'start', 'contact', 'email', 'tour',
+  'help', 'about', 'bio', 'projects', 'skills', 'neofetch', 'apps', 'open', 'start', 'contact', 'email', 'message', 'tour',
   'github', 'cv', 'resume', 'ls', 'cd', 'pwd', 'cat', 'tree', 'whoami', 'date', 'echo', 'history',
   'wallpaper', 'reboot', 'clear', 'spidey', 'theme', 'spider', 'pet', 'dance', 'nap', 'jump', 'trick', 'web', 'sit', 'emote', 'skin', 'trophies', 'matrix', 'hack', 'sl', 'train', 'ping',
   'coffee', 'sudo', 'exit',
@@ -569,6 +570,10 @@ export const TerminalWindow: React.FC<TerminalWindowProps> = ({ onTriggerTheater
         openWindow(id);
         return <p className="text-green">Launching {app.title}...</p>;
       }
+
+      case 'message':
+        openWindow('message');
+        return <p className="text-green">Launching Message.exe...</p>;
 
       case 'email':
       case 'contact':

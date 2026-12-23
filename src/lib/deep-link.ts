@@ -25,6 +25,8 @@ const ALIASES: Record<string, WindowId> = {
   swing: 'threadline',
   wardrobe: 'spider',
   skins: 'spider',
+  note: 'message',
+  guestbook: 'message',
 };
 
 const ITEM_RE = /^[a-z0-9-]{1,64}$/;

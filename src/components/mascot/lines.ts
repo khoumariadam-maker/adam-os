@@ -67,6 +67,14 @@ export const SPIDER_TIPS: Array<{ frame: SpiderFrame; sound: 'swing' | 'fanfare'
     text: { en: 'Wiggle your cursor over me to pet me. I purr in 8-bit.', ar: 'حرّك المؤشر فوقي يمينًا ويسارًا لتداعبني. أخرخر بدقة 8-بت.' },
   },
   {
+    frame: 'typing',
+    sound: 'click',
+    text: {
+      en: 'Leave Adam a message in Message.exe. You can stay anonymous… I promise.',
+      ar: `اترك لآدم رسالة في ${isolate('رسالة.exe')}. يمكنك أن تبقى مجهولًا… أعدك.`,
+    },
+  },
+  {
     frame: 'dance',
     sound: 'click',
     text: { en: 'Grab me and throw me! I land on windows too.', ar: 'أمسكني وارمني! أهبط على النوافذ أيضًا.' },
