@@ -3,7 +3,7 @@
 import { asset } from '@/lib/asset';
 import { beatTime, isOpen, jabOut, SKILLS, warning, wrapped, type Boss, type BossKind, type World } from '@/lib/games/threadline';
 import { TAILS, type Ammo } from './ammo';
-import { box, hash, INK, line, picture, type Ctx, type Pic } from './kit';
+import { box, hash, INK, line, loadSheet, picture, type Ctx, type Pic, type Sheet } from './kit';
 
 type Move = 'idle' | 'windup' | 'strike' | 'tired' | 'hit' | 'bound' | 'webbing' | 'down';
 export const BOSS_W = 176;
@@ -35,7 +35,7 @@ export const BOSS_STRIPS: Record<BossKind, Strips> = {
 };
 /** Bands of webbing, laid over any of them. */
 const BANDS = 6;
-export type BossSprites = Partial<Record<Move, HTMLImageElement>> & { kind?: BossKind };
+export type BossSprites = Partial<Record<Move, Sheet>> & { kind?: BossKind };
 
 export const BOSS_NAMES: Record<BossKind, { en: string; ar: string }> = {
   kraken: { en: 'Cable Kraken', ar: 'كراكن الكابلات' },
@@ -48,14 +48,14 @@ export const BOSS_NAMES: Record<BossKind, { en: string; ar: string }> = {
 /** Fetches one boss, only when its level is about to start. */
 export function loadBoss(kind: BossKind, done: () => void): BossSprites {
   const out: BossSprites = { kind };
-  const fetchOne = (m: Move, file: string) => {
-    const img = new Image();
-    img.onload = () => {
-      out[m] = img;
-      done();
-    };
-    img.src = asset(`/mascot/bosses/${file}.png`);
-  };
+  const fetchOne = (m: Move, file: string) =>
+    loadSheet(asset(`/mascot/bosses/${file}.png`)).then(
+      (sheet) => {
+        out[m] = sheet;
+        done();
+      },
+      () => undefined
+    );
   (Object.keys(BOSS_STRIPS[kind]) as Array<keyof Strips>).forEach((m) => fetchOne(m, `${kind}-${m}`));
   fetchOne('webbing', 'kraken-webbing');
   return out;

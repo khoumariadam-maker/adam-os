@@ -5,10 +5,10 @@ import { aim, FLOOR, isPerfect, legAt, PX_PER_M, START_X, VIEW, type World } fro
 import { GRIP, hangs, MIDDLE, pose, ropeAngle, STRIPS, type FlightAnim, type Show } from './actor';
 import { ammo, type Ammo } from './ammo';
 import { armPics, drawBeat, drawBoss, drawWind, type ArmPics, type BossSprites } from './boss';
-import { discs, fire, type Discs } from './fire';
+import { discs, fire, outlines, type Discs } from './fire';
 import { drawHud, hud, type Hud } from './hud';
 import { Scenery, ZONES } from './journey';
-import { box, hash, INK, line, mod, picture, type Ctx, type Pic } from './kit';
+import { box, hash, INK, line, mod, pen, picture, type Ctx, type Pic, type Sheet } from './kit';
 import { ceiling, coins, flag, tower } from './objects';
 import { KEY_H, KEY_W, things, type Things } from './things';
 import type { Zone } from './zone';
@@ -17,7 +17,7 @@ import type { Zone } from './zone';
 export const UNIT = 1.5;
 export const ART_H = VIEW.h / UNIT;
 
-export type Sprites = Partial<Record<FlightAnim, HTMLImageElement>>;
+export type Sprites = Partial<Record<FlightAnim, Sheet>>;
 /** Everything on screen that isn't the world itself. */
 export interface Look {
   sprites: Sprites;
@@ -28,6 +28,11 @@ export interface Look {
   lead: number;
 }
 
+/** Room for the longest flame on every side of him, and how often the fire changes a second. */
+const FLAMES = 240;
+const FLAME_RATE = 15;
+const SHADE = 128;
+
 export interface Art {
   scenery: Scenery;
   coins: Record<'0' | '1', Pic[]>;
@@ -35,6 +40,8 @@ export interface Art {
   shade: Pic;
   /** One frame of him in a single colour: drawn just behind him, it is the light that catches his edge. */
   rim: Pic;
+  /** The fire around him, painted a few times and then only moved along with him. */
+  flames: { pic: Pic; key: string; at: number; edges: Map<string, Pic[]> };
   things: Things;
   arms: ArmPics;
   ammo: Ammo;
@@ -46,6 +53,7 @@ export interface Art {
 export const makeArt = (): Art => ({
   scenery: new Scenery(),
   rim: picture(Math.max(...Object.values(STRIPS).map((t) => t.w)), Math.max(...Object.values(STRIPS).map((t) => t.h)), () => {}),
+  flames: { pic: picture(FLAMES, FLAMES, () => {}), key: '', at: 0, edges: new Map() },
   things: things(),
   arms: armPics(),
   ammo: ammo(),
@@ -53,9 +61,9 @@ export const makeArt = (): Art => ({
   hud: hud(),
   coins: coins(),
   flags: [0, 1, 2, 3].map(flag),
-  // The ceiling's shadow on whatever is behind it.
-  shade: picture(4, 10, (g) => {
-    for (let y = 0; y < 10; y++) for (let x = 0; x < 4; x++) if ((x + y * 2) % 4 < 2 - y / 5) box(g, x, y, 1, 1, '#05061a');
+  // The ceiling's shadow on whatever is behind it, in long pieces.
+  shade: picture(SHADE, 10, (g) => {
+    for (let y = 0; y < 10; y++) for (let x = 0; x < SHADE; x++) if ((x + y * 2) % 4 < 2 - y / 5) box(g, x, y, 1, 1, '#05061a');
   }),
 });
 
@@ -206,7 +214,7 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, look
     const wide = art(b.x + b.w) - art(b.x);
     if (!seen(x, wide)) continue;
     const h = art(b.y);
-    if (!b.hot) for (let i = 0; i < wide; i += 4) g.drawImage(a.shade, 0, 0, Math.min(4, wide - i), 10, x + i, h, Math.min(4, wide - i), 10);
+    if (!b.hot) for (let i = 0; i < wide; i += SHADE) g.drawImage(a.shade, 0, 0, Math.min(SHADE, wide - i), 10, x + i, h, Math.min(SHADE, wide - i), 10);
     g.drawImage(ceiling(b, wide, h), x, 0);
   }
 
@@ -380,7 +388,7 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, look
     const edge = isPerfect(w) ? '#ffe55c' : here.rim;
     if (sprite) {
       const outline = (colour: string) => {
-        const e = a.rim.getContext('2d');
+        const e = pen(a.rim);
         if (e) {
           e.globalCompositeOperation = 'copy';
           e.drawImage(sprite, frame * strip.w, 0, strip.w, strip.h, 0, 0, strip.w, strip.h);
@@ -391,16 +399,33 @@ export function drawScene(g: Ctx, a: Art, w: World, s: Show, viewW: number, look
           e.globalCompositeOperation = 'source-in';
           box(e, 0, 0, a.rim.width, a.rim.height, colour);
         }
-        return (dx: number, dy: number) => g.drawImage(a.rim, left + dx, top + dy);
+        return (on: Ctx, dx: number, dy: number) => on.drawImage(a.rim, dx, dy);
       };
-      if (over) fire(g, a.discs, midX, midY - 2, -s.wind.x / UNIT, -s.wind.y / UNIT, w.time, Math.min(1, w.over / 0.6, 0.3 + s.boot * 3), calm, outline);
-      else {
+      if (over) {
+        // It is the dearest thing on screen, so it is painted anew only when he moves or a beat has passed.
+        const { flames } = a;
+        const key = `${anim}/${frame}/${gold ? 1 : 0}`;
+        const f = (flames.key !== key || w.time < flames.at || w.time - flames.at >= 1 / FLAME_RATE) && pen(flames.pic);
+        // His picture's corner inside the fire's.
+        const [fx, fy] = [Math.round((FLAMES - strip.w) / 2), Math.round((FLAMES - strip.h) / 2)];
+        if (f) {
+          flames.key = key;
+          flames.at = w.time;
+          f.clearRect(0, 0, FLAMES, FLAMES);
+          // The same poses come round again and again: their outlines are kept.
+          const edges = flames.edges.get(key) ?? outlines(strip.w, strip.h, outline);
+          if (flames.edges.size >= 40) flames.edges.clear();
+          flames.edges.set(key, edges);
+          fire(f, a.discs, fx + midX - left, fy + midY - 2 - top, -s.wind.x / UNIT, -s.wind.y / UNIT, w.time, Math.min(1, w.over / 0.6, 0.3 + s.boot * 3), calm, edges, fx, fy);
+        }
+        g.drawImage(flames.pic, left - fx, top - fy);
+      } else {
         const put = outline(edge);
-        put(0, -1);
-        put(-1, 0);
+        put(g, left, top - 1);
+        put(g, left - 1, top);
         if (edge !== here.rim) {
-          put(1, 0);
-          put(0, 1);
+          put(g, left + 1, top);
+          put(g, left, top + 1);
         }
       }
       if (ghost) g.globalAlpha = 0.45;

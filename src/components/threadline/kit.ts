@@ -4,6 +4,35 @@
 export type Ctx = CanvasRenderingContext2D;
 export type Pic = HTMLCanvasElement;
 
+/**
+ * A canvas the processor draws, not the graphics chip. The picture is tiny (240 pixels high) but made of
+ * hundreds of little pieces, and handing those over one by one is what makes weak phones stutter.
+ * Every canvas of the game must agree, or copying between them gets slow.
+ */
+export const pen = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true });
+
+/** A sheet of frames, unpacked and ready to draw. */
+export type Sheet = ImageBitmap | HTMLImageElement;
+
+/** Loads a sheet and unpacks it away from the game, so its first use costs nothing. */
+export async function loadSheet(src: string): Promise<Sheet> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const res = await fetch(src);
+      if (res.ok) return await createImageBitmap(await res.blob());
+    } catch {
+      // The old way still works.
+    }
+  }
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  return img;
+}
+export const dropSheet = (s?: Sheet) => {
+  if (s && 'close' in s) s.close();
+};
+
 export const INK = '#03020a';
 
 export const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -18,7 +47,7 @@ export function picture(w: number, h: number, paint: (g: Ctx) => void): Pic {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w));
   c.height = Math.max(1, Math.round(h));
-  const g = c.getContext('2d');
+  const g = pen(c);
   if (g) paint(g);
   return c;
 }
@@ -36,9 +65,13 @@ export function line(g: Ctx, x0: number, y0: number, x1: number, y1: number, col
   const [dx, dy] = [Math.abs(ex - x), -Math.abs(ey - y)];
   const [sx, sy] = [x < ex ? 1 : -1, y < ey ? 1 : -1];
   let err = dx + dy;
+  // Pixels in a row are painted as one piece: far fewer calls for the same picture.
+  const flat = dx >= -dy;
+  let [fromX, fromY] = [x, y];
+  const flush = (toX: number, toY: number) => g.fillRect(Math.min(fromX, toX), Math.min(fromY, toY), Math.abs(toX - fromX) + 1, Math.abs(toY - fromY) + 1);
   for (let i = 0; i < 2000; i++) {
-    g.fillRect(x, y, 1, 1);
-    if (x === ex && y === ey) return;
+    const [px, py] = [x, y];
+    if (x === ex && y === ey) break;
     const e2 = 2 * err;
     if (e2 >= dy) {
       err += dy;
@@ -48,7 +81,12 @@ export function line(g: Ctx, x0: number, y0: number, x1: number, y1: number, col
       err += dx;
       y += sy;
     }
+    if (flat ? y !== py : x !== px) {
+      flush(px, py);
+      [fromX, fromY] = [x, y];
+    }
   }
+  flush(x, y);
 }
 
 /** A cable that hangs between two points. */

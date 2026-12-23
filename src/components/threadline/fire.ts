@@ -17,14 +17,27 @@ export const discs = (): Discs => COLOURS.map((c) => Array.from({ length: 10 }, 
 
 const TONGUES = 18;
 /** How far each pass reaches past his outline, and how much it adds to a tongue. */
-const EDGE = [4, 2, 1];
+export const EDGE = [4, 2, 1];
+/** Room around his picture for the widest outline. */
+export const RIM = 4;
+
+/** His shape in the three colours, each grown outward by its edge. `shape` paints him, in one colour, at a corner. */
+export const outlines = (w: number, h: number, shape: (colour: string) => (g: Ctx, x: number, y: number) => void): Pic[] =>
+  COLOURS.map((colour, pass) => {
+    const put = shape(colour);
+    const e = EDGE[pass];
+    return picture(w + RIM * 2, h + RIM * 2, (g) => {
+      // The thin inner edges need no corners.
+      for (const [ox, oy] of pass ? [[e, 0], [-e, 0], [0, e], [0, -e]] : [[e, 0], [-e, 0], [0, e], [0, -e], [3, 3], [-3, 3], [3, -3], [-3, -3]]) put(g, RIM + ox, RIM + oy);
+    });
+  });
 const GROW = [2.2, 0.4, -1.8];
 
 /**
  * x, y: his middle. wx, wy: how the air moves past him, in art pixels a second. `power` 0..1 is how strong it is.
- * `outline(colour)` paints his shape in one colour and gives back a way to put it down with an offset.
+ * `edges` are his outlines (see above); left, top: the corner of his picture.
  */
-export function fire(g: Ctx, d: Discs, x: number, y: number, wx: number, wy: number, time: number, power: number, calm: boolean, outline: (colour: string) => (dx: number, dy: number) => void) {
+export function fire(g: Ctx, d: Discs, x: number, y: number, wx: number, wy: number, time: number, power: number, calm: boolean, edges: Pic[], left: number, top: number) {
   // It streams away behind him, and always a little upward.
   const v = Math.hypot(wx, wy);
   let [dx, dy] = [wx, wy - 130];
@@ -41,7 +54,7 @@ export function fire(g: Ctx, d: Discs, x: number, y: number, wx: number, wy: num
     const out = u * reach + 6 + up * 20 - Math.abs(side) * 0.45;
     return { x: x + dx * out - dy * (side + wag), y: y + dy * out + dx * (side + wag), r: (1 - u) ** 0.8 * (3.4 + hash(i + 9) * 2.6) * (0.4 + 0.6 * power) };
   });
-  COLOURS.forEach((colour, pass) => {
+  EDGE.forEach((e, pass) => {
     for (const t of tongues) {
       let r = t.r + GROW[pass];
       let [px, py] = [t.x, t.y];
@@ -54,9 +67,6 @@ export function fire(g: Ctx, d: Discs, x: number, y: number, wx: number, wy: num
         r *= 0.6;
       }
     }
-    const put = outline(colour);
-    const e = EDGE[pass];
-    // The thin inner edges need no corners.
-    for (const [ox, oy] of pass ? [[e, 0], [-e, 0], [0, e], [0, -e]] : [[e, 0], [-e, 0], [0, e], [0, -e], [3, 3], [-3, 3], [3, -3], [-3, -3]]) put(Math.round(ox + dx * e), Math.round(oy + dy * e));
+    g.drawImage(edges[pass], left - RIM + Math.round(dx * e), top - RIM + Math.round(dy * e));
   });
 }

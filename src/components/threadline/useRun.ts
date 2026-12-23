@@ -13,6 +13,7 @@ import { endingTime, FIRST_ANIMS, follow, GOLD_ANIMS, newShow, type FlightAnim, 
 import { BOSS_NAMES, loadBoss, type BossSprites } from './boss';
 import { BUZZ, cue, words, type Toast } from './cues';
 import { ZONES } from './journey';
+import { dropSheet, loadSheet, pen } from './kit';
 import { beat, readBest, readSave, writeBest, writeSave, type Save } from './save';
 import { drawScene, makeArt, type Art, type Sprites } from './scene';
 import { TEXT } from './text';
@@ -26,6 +27,7 @@ const read = (w: World) => ({ m: metres(w), bits: w.bitsTaken, score: score(w), 
 /** The start screen shows a place, not a run. */
 const readStart = (w: World): Hud => ({ ...read(w), m: 0, score: 0, bits: 0 });
 export type Hud = ReturnType<typeof read>;
+const COUNTERS: ReadonlySet<keyof Hud> = new Set<keyof Hud>(['m', 'score']);
 
 /** The canvas carries the world it shows, so the browser tests can play a real game with real keys. */
 export type GameCanvas = HTMLCanvasElement & { world?: World };
@@ -51,6 +53,10 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
   world.current ??= save.mode === 'story' ? preview(7, save.at * ZONE_M + 60) : preview(7, reached * ZONE_M + (reached ? 60 : 0));
   const [hud, setHud] = useState<Hud>(() => readStart(world.current as World));
 
+  const shown = useRef(hud);
+  shown.current = hud;
+  const counted = useRef(0);
+
   const input = useRef(idleInput());
   const show = useRef<Show>(newShow());
   const art = useRef<Art | null>(null);
@@ -60,14 +66,15 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
   const canvas = useRef<GameCanvas>(null);
 
   const draw = useCallback(() => {
-    const g = canvas.current?.getContext('2d');
+    const g = canvas.current && pen(canvas.current);
     if (!g || !canvas.current || !world.current) return;
     canvas.current.world = world.current;
     art.current ??= makeArt();
     drawScene(g, art.current, world.current, show.current, viewW, { sprites: sprites.current, boss: boss.current, best, calm, lead: lead.current });
   }, [viewW, best, calm]);
-  const redraw = useRef(draw);
-  redraw.current = draw;
+  const redraw = useRef<() => void>(draw);
+  // While he plays, the next frame shows a new picture anyway.
+  redraw.current = () => phase !== 'playing' && draw();
   useEffect(() => draw(), [draw, phase]);
 
   // He plays in whatever he is wearing. The golden hair can wait until there is a run.
@@ -76,18 +83,18 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
     let live = true;
     const fetchAll = (list: FlightAnim[]) =>
       list.forEach((a) =>
-        skinStrip(settings.mascotSkin, a).then(
-          (src) => {
-            const img = new Image();
-            img.onload = () => {
-              if (!live) return;
-              sprites.current[a] = img;
+        skinStrip(settings.mascotSkin, a)
+          .then(loadSheet)
+          .then(
+            (sheet) => {
+              if (!live) return dropSheet(sheet);
+              dropSheet(sprites.current[a]);
+              sprites.current[a] = sheet;
+              art.current?.flames.edges.clear();
               redraw.current();
-            };
-            img.src = src;
-          },
-          () => undefined
-        )
+            },
+            () => undefined
+          )
       );
     fetchAll(started ? GOLD_ANIMS : FIRST_ANIMS);
     return () => {
@@ -128,9 +135,9 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
       world.current = (next.mode ?? save.mode) === 'story' ? preview(7, (next.at ?? save.at) * ZONE_M + 60) : preview(7, reached * ZONE_M + (reached ? 60 : 0));
       setHud(readStart(world.current));
       setPhase('ready');
-      redraw.current();
+      draw();
     },
-    [change, reached, save.at, save.mode]
+    [change, draw, reached, save.at, save.mode]
   );
 
   const toastRef = useRef<Toast | null>(null);
@@ -204,8 +211,15 @@ export function useRun(front: boolean, calm: boolean, viewW: number) {
         });
         if (e === 'dead' || e === 'won') finish(w);
       }
+      // Score and distance climb all the time: showing them four times a second is plenty, and keeps React
+      // out of the way of the game. Everything else shows at once.
       const now = read(w);
-      setHud((h) => ((Object.keys(now) as Array<keyof Hud>).every((k) => h[k] === now[k]) ? h : now));
+      const h = shown.current;
+      const count = w.time - counted.current > 0.25 || w.time < counted.current || !!w.dead || w.won;
+      const news = (Object.keys(now) as Array<keyof Hud>).filter((k) => h[k] !== now[k]);
+      if (!news.some((k) => count || !COUNTERS.has(k))) return;
+      counted.current = w.time;
+      setHud(now);
     },
     draw
   );
