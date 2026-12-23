@@ -129,7 +129,7 @@ export const BootSequence: React.FC<BootSequenceProps> = ({ onComplete }) => {
             {/* Clouds band, a nod to the Windows 98 splash */}
             <div
               aria-hidden="true"
-              className="absolute inset-x-0 top-[18%] h-[40%] opacity-25 bg-halftone-animate"
+              className="absolute -left-[18px] right-0 top-[18%] h-[40%] opacity-25 bg-halftone-animate"
               style={{
                 backgroundImage: 'radial-gradient(rgb(var(--c-lavender)) 1.5px, transparent 1.5px)',
                 backgroundSize: '14px 14px',

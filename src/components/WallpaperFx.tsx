@@ -64,13 +64,9 @@ export const WallpaperFx: React.FC<{ wallpaper: WallpaperName; enabled: boolean 
     };
     resize();
 
-    let raf = 0;
-    let last = 0;
     let t = 0;
-    const draw = (now: number) => {
-      raf = requestAnimationFrame(draw);
-      if (document.hidden || now - last < 1000 / FPS) return;
-      last = now;
+    const draw = () => {
+      if (document.hidden) return;
       t += 1 / FPS;
       ctx.clearRect(0, 0, w, h);
       for (const p of particles) {
@@ -97,10 +93,12 @@ export const WallpaperFx: React.FC<{ wallpaper: WallpaperName; enabled: boolean 
         }
       }
     };
-    raf = requestAnimationFrame(draw);
+    // A slow timer, not an animation frame: between two pictures the phone can rest.
+    draw();
+    const timer = setInterval(draw, 1000 / FPS);
     window.addEventListener('resize', resize);
     return () => {
-      cancelAnimationFrame(raf);
+      clearInterval(timer);
       window.removeEventListener('resize', resize);
       ctx.clearRect(0, 0, w, h);
     };

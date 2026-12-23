@@ -114,19 +114,20 @@ html[lang='ar'] body {
   opacity: 0.06;
 }
 
-/* Halftone drift — 60s imperceptible ambient motion (spec requirement) */
+/* Halftone drift — 60s imperceptible ambient motion (spec requirement).
+   The whole layer moves, one pixel at a time: moving the background inside it made the browser paint
+   the full screen again on every frame. The element must reach 18px past its box on the top and left.
+   Phones get the still pattern; nobody can see it drift there, but the battery can. */
 @keyframes halftone-drift {
-  0% {
-    background-position: 0 0;
-  }
-
-  100% {
-    background-position: 18px 18px;
+  to {
+    transform: translate(18px, 18px);
   }
 }
 
-.bg-halftone-animate {
-  animation: halftone-drift 60s linear infinite;
+@media (pointer: fine) {
+  .bg-halftone-animate {
+    animation: halftone-drift 60s steps(18) infinite;
+  }
 }
 
 /* Radial cobalt desktop glow */

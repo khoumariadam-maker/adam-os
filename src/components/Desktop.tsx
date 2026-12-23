@@ -52,7 +52,7 @@ interface DesktopProps {
 type Rect = { x: number; y: number; w: number; h: number };
 
 export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
-  const { openWindow } = useWindowManager();
+  const { openWindow, windows } = useWindowManager();
   const { t, lang } = useLanguage();
   const { playClick, playWindowOpen } = useSound();
   const mascot = useMascot();
@@ -69,6 +69,8 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
 
   // Phones get every app on the home screen; the desktop keeps the clutter down.
   const desktopApps = APPS.filter((a) => isMobile || a.onDesktop);
+  // An open app covers a phone's whole screen: nothing has to move behind it.
+  const covered = isMobile && Object.values(windows).some((w) => w.isOpen && !w.isMinimized);
 
   const handleOpen = useCallback(
     (id: WindowId) => {
@@ -201,9 +203,9 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
         className="absolute inset-0 w-full h-full object-cover pixel-art pointer-events-none"
         style={{ opacity: 'var(--desktop-tint)' }}
       />
-      <WallpaperFx wallpaper={mascot.activeWallpaper} enabled={settings.liveWallpaper && settings.theme === 'dark'} />
+      <WallpaperFx wallpaper={mascot.activeWallpaper} enabled={settings.liveWallpaper && settings.theme === 'dark' && !covered} />
       <div className="absolute inset-0 desktop-vignette pointer-events-none" />
-      <div className="absolute inset-0 bg-halftone bg-halftone-overlay bg-halftone-animate pointer-events-none" />
+      <div className="absolute -top-[18px] -left-[18px] right-0 bottom-0 bg-halftone bg-halftone-overlay bg-halftone-animate pointer-events-none" />
       {settings.crtBloom && <div className="crt-bloom-overlay" />}
 
       {contextMenuPos && (
