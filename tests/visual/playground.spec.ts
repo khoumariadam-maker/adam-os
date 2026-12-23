@@ -3,16 +3,18 @@ import { encodeCircuit } from '../../src/lib/circuit/share';
 import { CHALLENGES } from '../../src/lib/circuit/challenges';
 import { ROW_Z, colX, type RowId } from '../../src/lib/circuit/board';
 import type { Part } from '../../src/lib/circuit/parts';
+import { mailboxOpen, messageBody } from '../../src/lib/message';
 import type { GameCanvas } from '../../src/components/threadline/useRun';
 import { noSideScroll, prepare, watchErrors } from './helpers';
 
-// The mascot's wardrobe, the three games and the Breadboard.exe workshop.
+// The mascot's wardrobe, the message app, the three games and the Breadboard.exe workshop.
 
 const APPS = [
   { id: 'spider', en: 'Spider.exe', ar: 'العنكبوت.exe' },
   { id: 'linebot', en: 'LineBot.exe', ar: 'متتبع الخط.exe' },
   { id: 'router', en: 'Router.exe', ar: 'الموصّل.exe' },
   { id: 'threadline', en: 'Threadline.exe', ar: 'الأرجوحة.exe' },
+  { id: 'message', en: 'Message.exe', ar: 'رسالة.exe' },
   { id: 'breadboard', en: 'Breadboard.exe', ar: 'لوحة التجارب.exe' },
 ];
 
@@ -30,6 +32,83 @@ for (const app of APPS)
       expect(inner).toBe(false);
       expect(errors).toEqual([]);
     });
+
+test.describe('Message.exe', () => {
+  const open = async (page: Page, answer: { status: number; success: boolean }) => {
+    const sent: Array<Record<string, string>> = [];
+    await page.route('https://api.web3forms.com/**', async (route) => {
+      sent.push(route.request().postDataJSON() as Record<string, string>);
+      await route.fulfill({ status: answer.status, json: { success: answer.success }, headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await page.goto('/?open=message');
+    return { sent, win: page.getByRole('dialog', { name: 'Message.exe' }) };
+  };
+
+  test('an anonymous message is tricked, then told the truth', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page);
+    const { sent, win } = await open(page, { status: 200, success: true });
+    await win.getByRole('button', { name: 'Seal it' }).click();
+    await expect(win.getByText('Write something first.')).toBeVisible();
+    await win.getByLabel('Your message').fill('Nice spider!');
+    // A name typed before choosing to be anonymous must not go along.
+    await win.getByLabel('Your name').fill('Sara');
+    await win.getByLabel(/Stay anonymous/).check();
+    await win.getByRole('button', { name: 'Seal it' }).click();
+    await expect(win.getByText('Nice spider!')).toBeVisible();
+    await win.getByRole('button', { name: 'Send it anonymously' }).click();
+    await expect(win.getByRole('status')).toHaveText('HA HA HA! I tricked you!', { timeout: 8_000 });
+    await expect(win.getByRole('status')).toHaveText('I know EXACTLY who you are!', { timeout: 8_000 });
+    await expect(win.getByRole('status')).toContainText('I have no idea who you are', { timeout: 8_000 });
+    await expect(win.getByText('not found')).toBeVisible();
+    if (mailboxOpen) {
+      expect(sent).toEqual([messageBody({ text: 'Nice spider!' })]);
+      expect(JSON.stringify(sent)).not.toContain('Sara');
+    } else expect(sent).toEqual([]);
+    await win.getByRole('button', { name: 'Write another one' }).click();
+    await expect(win.getByLabel('Your message')).toHaveValue('');
+    await noSideScroll(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('closing in the middle of the trick still tells the truth', async ({ page }) => {
+    await prepare(page);
+    const { win } = await open(page, { status: 200, success: true });
+    await win.getByLabel('Your message').fill('Hello');
+    await win.getByLabel(/Stay anonymous/).check();
+    await win.getByRole('button', { name: 'Seal it' }).click();
+    await win.getByRole('button', { name: 'Send it anonymously' }).click();
+    await expect(win.getByRole('button', { name: 'Wait, WHAT?!' })).toBeVisible({ timeout: 8_000 });
+    await win.getByRole('button', { name: /^Close/ }).first().click();
+    await expect(page.getByText('Relax, I was joking. I have no idea who you are!').first()).toBeAttached();
+  });
+
+  test('a signed message gets a thank you', async ({ page }) => {
+    await prepare(page);
+    const { sent, win } = await open(page, { status: 200, success: true });
+    await win.getByLabel('Your message').fill('Hello');
+    await win.getByRole('button', { name: 'Seal it' }).click();
+    await expect(win.getByText('Add your name, or stay anonymous.')).toBeVisible();
+    await win.getByLabel('Your name').fill('Sara');
+    await win.getByRole('button', { name: 'Seal it' }).click();
+    await win.getByRole('button', { name: 'Send it', exact: true }).click();
+    await expect(win.getByRole('status')).toContainText('Got it, Sara!');
+    if (mailboxOpen) expect(sent).toEqual([messageBody({ text: 'Hello', from: { name: 'Sara' } })]);
+  });
+
+  test('a message that fails is kept', async ({ page }) => {
+    test.skip(!mailboxOpen, 'nothing is sent until the mailbox is connected');
+    await prepare(page);
+    const { win } = await open(page, { status: 500, success: false });
+    await win.getByLabel('Your message').fill('Do not lose me');
+    await win.getByLabel(/Stay anonymous/).check();
+    await win.getByRole('button', { name: 'Seal it' }).click();
+    await win.getByRole('button', { name: 'Send it anonymously' }).click();
+    await expect(win.getByRole('alert')).toContainText('It did not go through');
+    await win.getByRole('button', { name: 'Change it' }).click();
+    await expect(win.getByLabel('Your message')).toHaveValue('Do not lose me');
+  });
+});
 
 test.describe('Spider.exe', () => {
   test('every emote ends the way it began', async ({ page }) => {
