@@ -20,6 +20,7 @@ A Windows 98-style desktop you can actually use: draggable windows, a Start menu
 | Breadboard.exe | A 3D breadboard circuit simulator with 14 parts, an ESP32 board that runs small programs, an oscilloscope, 12 challenges and shareable circuits. See below |
 | Resume.exe | CV download (EN/AR PDF) with a little spider animation |
 | Contact.exe | Email, copy address, GitHub, and a message form that opens your own mail app |
+| Message.exe | Leave me a message, signed or anonymous. Anonymous ones get a small trick from the spider ("I know who you are!"), and then the truth: he doesn't. See below |
 | Terminal.exe | `help`, `neofetch`, `ls`/`cd`/`cat`, `open <app>`, `sudo hire-adam`, tab completion and history |
 | GitHub.exe | Live public GitHub activity: repos, recent pushes and a 7-week heatmap (no backend) |
 | Paint.exe | Pixel-art editor: drag to draw (finger, pen or mouse), pencil, eraser, fill, eyedropper, line, mirror, undo/redo, 16 or 32 px canvas, autosave, PNG export |
@@ -59,6 +60,10 @@ It pauses while hidden, and with reduced motion the needles jump instead of swee
 
 It has 13 example circuits, undo, Move (pick a part back up), keyboard shortcuts (V select, W wire, R resistor, L LED, B button, Z buzzer, P pot, C capacitor, M meter, S switch, O motor, H light sensor, D diode, F fuse, E ESP32, X delete, Ctrl+Z undo), a top view, a retro pixel mode and an inspector showing current, voltage and tips for the selected part. Phones get a top view for placing parts, the board turned lengthwise and tap-to-place. The 3D engine (three.js via react-three-fiber) only downloads when the app is opened.
 
+**Message.exe** posts to [Web3Forms](https://web3forms.com), which emails the message to me, because a static site can't send mail itself. Put the access key in `messageKey` in `src/lib/profile.ts` (it's public by design: it can only send to my inbox). While it's empty the app says it's in test mode and sends nothing. An anonymous message carries only its text: a name typed before choosing "anonymous" is left out, and a test checks that.
+
+<p align="center"><img src="docs/screenshots/message-desktop.webp" alt="Message.exe: the spider says he knows who you are" width="520"> <img src="docs/screenshots/message-phone-ar.webp" alt="Message.exe on a phone, in Arabic" width="180"></p>
+
 Desktop details: snap windows by dragging them to the screen edges, double-click a title bar to maximize, rubber-band select icons, right-click the desktop, use <kbd>Ctrl</kbd>+<kbd>K</kbd> to search everything, and <kbd>Esc</kbd> to close a window. Window positions, the wallpaper and settings are remembered between visits. Returning visitors skip the boot screen (add `?boot` to replay it).
 
 Phones get a home screen with every app, full-screen app sheets and a bottom tab bar.
@@ -68,7 +73,7 @@ Phones get a home screen with every app, full-screen app sheets and a bottom tab
 - `/?open=car&item=codes` opens Car.exe on a tab (`dash`, `codes`, `how`)
 - `/?open=breadboard&item=challenges` opens the challenge list, `item=challenge-night` one challenge, `item=blink` an example
 - `/?open=router&item=daily` opens the board of the day, `/?open=spider&item=emotes` (or `trophies`) a tab
-- friendly names work too: `pid`, `pcb`, `swing`, `skins`, `cv`, `resume`, `obd`, `drive`, `settings`, `mines`, `music`, `files`, `circuit`, `irrigation`
+- friendly names work too: `note`, `guestbook`, `pid`, `pcb`, `swing`, `skins`, `cv`, `resume`, `obd`, `drive`, `settings`, `mines`, `music`, `files`, `circuit`, `irrigation`
 
 The parameters are removed from the address bar once used, so a reload doesn't reopen closed windows. Unknown values are ignored. <kbd>Ctrl</kbd>+<kbd>K</kbd> also finds projects by name.
 
@@ -156,6 +161,6 @@ Any path to a file in `public/` must go through `asset()` from `src/lib/asset.ts
 
 ## Tech
 
-Next.js 14 (app router, static export) · React 18 · TypeScript · Tailwind CSS · Framer Motion · three.js with react-three-fiber (Breadboard.exe only, lazy-loaded). Every app is its own lazy-loaded chunk. Sounds are synthesized with the Web Audio API, so there are no audio files. There's no backend, no analytics and no cookies.
+Next.js 14 (app router, static export) · React 18 · TypeScript · Tailwind CSS · Framer Motion · three.js with react-three-fiber (Breadboard.exe only, lazy-loaded). Every app is its own lazy-loaded chunk. Sounds are synthesized with the Web Audio API, so there are no audio files. There's no backend of my own, no analytics and no cookies; Message.exe uses a form relay.
 
 The project started from an AI agent pipeline. The original spec and agent workflows are in `adam-os-spec/` and `.agent/`.
