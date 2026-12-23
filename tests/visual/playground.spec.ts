@@ -3,7 +3,8 @@ import { encodeCircuit } from '../../src/lib/circuit/share';
 import { CHALLENGES } from '../../src/lib/circuit/challenges';
 import { ROW_Z, colX, type RowId } from '../../src/lib/circuit/board';
 import type { Part } from '../../src/lib/circuit/parts';
-import { mailboxOpen, messageBody } from '../../src/lib/message';
+import { mailboxOpen } from '../../src/lib/message';
+import type { StoredMessage } from '../../src/lib/message-shape';
 import type { GameCanvas } from '../../src/components/threadline/useRun';
 import { noSideScroll, prepare, watchErrors } from './helpers';
 
@@ -34,11 +35,11 @@ for (const app of APPS)
     });
 
 test.describe('Message.exe', () => {
-  const open = async (page: Page, answer: { status: number; success: boolean }) => {
+  const open = async (page: Page, status = 201) => {
     const sent: Array<Record<string, string>> = [];
-    await page.route('https://api.web3forms.com/**', async (route) => {
+    await page.route('**/api/message/**', async (route) => {
       sent.push(route.request().postDataJSON() as Record<string, string>);
-      await route.fulfill({ status: answer.status, json: { success: answer.success }, headers: { 'Access-Control-Allow-Origin': '*' } });
+      await route.fulfill({ status, json: status < 400 ? { ok: true } : { error: 'store' } });
     });
     await page.goto('/?open=message');
     return { sent, win: page.getByRole('dialog', { name: 'Message.exe' }) };
@@ -47,7 +48,7 @@ test.describe('Message.exe', () => {
   test('an anonymous message is tricked, then told the truth', async ({ page }) => {
     const errors = watchErrors(page);
     await prepare(page);
-    const { sent, win } = await open(page, { status: 200, success: true });
+    const { sent, win } = await open(page);
     await win.getByRole('button', { name: 'Seal it' }).click();
     await expect(win.getByText('Write something first.')).toBeVisible();
     await win.getByLabel('Your message').fill('Nice spider!');
@@ -61,10 +62,7 @@ test.describe('Message.exe', () => {
     await expect(win.getByRole('status')).toHaveText('I know EXACTLY who you are!', { timeout: 8_000 });
     await expect(win.getByRole('status')).toContainText('I have no idea who you are', { timeout: 8_000 });
     await expect(win.getByText('not found')).toBeVisible();
-    if (mailboxOpen) {
-      expect(sent).toEqual([messageBody({ text: 'Nice spider!' })]);
-      expect(JSON.stringify(sent)).not.toContain('Sara');
-    } else expect(sent).toEqual([]);
+    expect(sent).toEqual(mailboxOpen ? [{ text: 'Nice spider!' }] : []);
     await win.getByRole('button', { name: 'Write another one' }).click();
     await expect(win.getByLabel('Your message')).toHaveValue('');
     await noSideScroll(page);
@@ -73,7 +71,7 @@ test.describe('Message.exe', () => {
 
   test('closing in the middle of the trick still tells the truth', async ({ page }) => {
     await prepare(page);
-    const { win } = await open(page, { status: 200, success: true });
+    const { win } = await open(page);
     await win.getByLabel('Your message').fill('Hello');
     await win.getByLabel(/Stay anonymous/).check();
     await win.getByRole('button', { name: 'Seal it' }).click();
@@ -85,7 +83,7 @@ test.describe('Message.exe', () => {
 
   test('a signed message gets a thank you', async ({ page }) => {
     await prepare(page);
-    const { sent, win } = await open(page, { status: 200, success: true });
+    const { sent, win } = await open(page);
     await win.getByLabel('Your message').fill('Hello');
     await win.getByRole('button', { name: 'Seal it' }).click();
     await expect(win.getByText('Add your name, or stay anonymous.')).toBeVisible();
@@ -93,13 +91,50 @@ test.describe('Message.exe', () => {
     await win.getByRole('button', { name: 'Seal it' }).click();
     await win.getByRole('button', { name: 'Send it', exact: true }).click();
     await expect(win.getByRole('status')).toContainText('Got it, Sara!');
-    if (mailboxOpen) expect(sent).toEqual([messageBody({ text: 'Hello', from: { name: 'Sara' } })]);
+    expect(sent).toEqual(mailboxOpen ? [{ text: 'Hello', name: 'Sara' }] : []);
+  });
+
+  test('the inbox opens for Adam only', async ({ page }) => {
+    test.skip(!mailboxOpen, 'there is no inbox until the mailbox is connected');
+    const errors = watchErrors(page);
+    await prepare(page);
+    let kept: StoredMessage[] = [
+      { id: 'b', at: Date.UTC(2026, 11, 22, 9), text: 'I loved the swinging game', name: 'Sara' },
+      { id: 'a', at: Date.UTC(2026, 11, 21, 9), text: '<b>Hello</b> from nobody' },
+    ];
+    await page.route('**/api/message/**', async (route) => {
+      const req = route.request();
+      if (req.headers().authorization !== `Bearer ${encodeURIComponent('كلمة سر')}`) return route.fulfill({ status: 401, json: { error: 'password' } });
+      if (req.method() === 'DELETE') kept = kept.filter((m) => m.id !== new URL(req.url()).searchParams.get('id'));
+      return route.fulfill({ json: { messages: kept } });
+    });
+    await page.goto('/?open=message&item=inbox');
+    const win = page.getByRole('dialog', { name: 'Message.exe' });
+    await win.getByLabel('Password').fill('guess');
+    await win.getByRole('button', { name: 'Open the inbox' }).click();
+    await expect(win.getByRole('alert')).toContainText('Wrong password');
+    await win.getByLabel('Password').fill('كلمة سر');
+    await win.getByRole('button', { name: 'Open the inbox' }).click();
+    await expect(win.getByRole('heading', { name: '2 messages' })).toBeVisible();
+    // A message is only ever text, never markup.
+    await expect(win.getByText('<b>Hello</b> from nobody')).toBeVisible();
+    await expect(win.getByText('Anonymous')).toBeVisible();
+    const last = win.getByRole('listitem').last();
+    await last.getByRole('button', { name: 'Delete' }).click();
+    await expect(win.getByRole('listitem')).toHaveCount(2);
+    await last.getByRole('button', { name: 'Delete for good?' }).click();
+    await expect(win.getByRole('heading', { name: '1 message' })).toBeVisible();
+    await noSideScroll(page);
+    // Closing the window locks it again.
+    await win.getByRole('button', { name: /^Close/ }).first().click();
+    expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('كلمة سر');
+    expect(errors.filter((e) => !/401/.test(e))).toEqual([]);
   });
 
   test('a message that fails is kept', async ({ page }) => {
     test.skip(!mailboxOpen, 'nothing is sent until the mailbox is connected');
     await prepare(page);
-    const { win } = await open(page, { status: 500, success: false });
+    const { win } = await open(page, 502);
     await win.getByLabel('Your message').fill('Do not lose me');
     await win.getByLabel(/Stay anonymous/).check();
     await win.getByRole('button', { name: 'Seal it' }).click();
@@ -155,15 +190,17 @@ test.describe('Spider.exe', () => {
       // On the desktop he plays it too, and the hoop opens toward the middle of the screen.
       const sprite = page.locator('[data-mascot="spider"] [data-anim]').first();
       await expect(sprite).toHaveAttribute('data-anim', 'basketball');
-      const { hoop, width } = await sprite.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        let flipped = false;
-        for (let n: Element | null = el; n; n = n.parentElement) if (new DOMMatrix(getComputedStyle(n).transform).a < 0) flipped = !flipped;
-        // The backboard is 118 px into a 136 px frame.
-        return { hoop: r.left + r.width * (flipped ? 1 - 118 / 136 : 118 / 136), width: window.innerWidth };
-      });
-      expect(hoop).toBeGreaterThan(0);
-      expect(hoop).toBeLessThan(width);
+      const hoopInside = () =>
+        sprite.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          let flipped = false;
+          for (let n: Element | null = el; n; n = n.parentElement) if (new DOMMatrix(getComputedStyle(n).transform).a < 0) flipped = !flipped;
+          // The backboard is 118 px into a 136 px frame.
+          const hoop = r.left + r.width * (flipped ? 1 - 118 / 136 : 118 / 136);
+          return hoop > 0 && hoop < window.innerWidth;
+        });
+      // Polled: with reduced motion he still has his old direction for the one frame in which he turns.
+      await expect.poll(hoopInside, { timeout: 1_000 }).toBe(true);
       await expect(sprite).not.toHaveAttribute('data-anim', 'basketball', { timeout: 9_000 });
     }
     await expect(onStage).toHaveAttribute('data-anim', 'idle', { timeout: 9_000 });
