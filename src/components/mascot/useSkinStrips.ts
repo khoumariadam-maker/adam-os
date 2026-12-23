@@ -22,25 +22,31 @@ export function useSkinStrips(skin: string): {
 } {
   const [ready, setReady] = useState<{ skin: string; urls: Urls } | null>(null);
   const [, bump] = useState(0);
-  const missing = useRef<Urls>({});
+  // Which plain strips can really be drawn. One that is still on its way would leave an empty spot.
+  const loaded = useRef(new Set<AnimName>());
+  const wanted = useRef<AnimName | null>(null);
 
   useEffect(() => {
     let live = true;
-    let idle: ReturnType<typeof setTimeout>;
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+    const fetchPlain = (n: AnimName, tries = 3) => {
+      if (loaded.current.has(n)) return;
+      const img = new Image();
+      img.onload = () => {
+        loaded.current.add(n);
+        if (live && (wanted.current === n || n === 'idle')) bump((v) => v + 1);
+      };
+      // A bad connection: try again in a moment.
+      img.onerror = () => {
+        if (live && tries > 1) timers.push(setTimeout(() => fetchPlain(n, tries - 1), 4000));
+      };
+      img.src = plain(n);
+    };
     if (skin === 'classic') {
       setReady(null);
-      const load = (names: readonly AnimName[]) =>
-        names.forEach((n) => {
-          const img = new Image();
-          img.onerror = () => {
-            missing.current[n] = '1';
-            if (live) bump((v) => v + 1);
-          };
-          img.src = plain(n);
-        });
-      load(CORE_ANIMS);
+      CORE_ANIMS.forEach((n) => fetchPlain(n));
       // The emotes wait until the page has settled.
-      idle = setTimeout(() => load(LATER), 6000);
+      timers.push(setTimeout(() => LATER.forEach((n) => fetchPlain(n)), 6000));
     } else {
       (async () => {
         const { skinStrip } = await import('./recolour');
@@ -55,7 +61,12 @@ export function useSkinStrips(skin: string): {
             )
           );
         await load(CORE_ANIMS);
-        if (!live || !urls.idle) return;
+        if (!live) return;
+        if (!urls.idle) {
+          // The outfit didn't arrive: better him in his usual jacket than nobody.
+          fetchPlain('idle');
+          return;
+        }
         setReady({ skin, urls });
         await load(LATER);
         if (live) bump((v) => v + 1);
@@ -63,7 +74,7 @@ export function useSkinStrips(skin: string): {
     }
     return () => {
       live = false;
-      clearTimeout(idle);
+      timers.forEach(clearTimeout);
     };
   }, [skin]);
 
@@ -79,6 +90,7 @@ export function useSkinStrips(skin: string): {
       const img = new Image();
       img.src = plain(a);
       await img.decode();
+      loaded.current.add(a);
     },
     [ready]
   );
@@ -86,6 +98,11 @@ export function useSkinStrips(skin: string): {
   return {
     ensure,
     url: (a) => (ready ? (ready.urls[a] ?? ready.urls.idle ?? plain(a)) : plain(a)),
-    has: (a) => (ready ? !!ready.urls[a] : !missing.current[a]),
+    has: (a) => {
+      if (ready) return !!ready.urls[a];
+      if (loaded.current.has(a)) return true;
+      wanted.current = a;
+      return false;
+    },
   };
 }

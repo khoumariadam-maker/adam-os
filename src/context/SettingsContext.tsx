@@ -1,7 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { readJSON, writeStorage } from '@/lib/storage';
+import { isPhoneViewport } from '@/lib/hooks/useIsMobile';
+import { readJSON, readStorage, writeStorage } from '@/lib/storage';
 
 export type ThemeName = 'dark' | 'classic';
 
@@ -19,6 +20,21 @@ export interface Settings {
 
 const DEFAULTS: Settings = { theme: 'dark', crtBloom: false, scanlines: 30, screensaver: true, liveWallpaper: true, customCursor: true, mascot: true, mascotSkin: 'classic' };
 const KEY = 'adam_os_settings';
+const MASCOT_BACK_KEY = 'adam_os_mascot_back';
+
+const initial = (): Settings => {
+  const saved = { ...DEFAULTS, ...readJSON<Partial<Settings>>(KEY, {}) };
+  // The mascot's menu used to have "Hide" right under the thumb on phones, and one stray tap was remembered
+  // for good. So a phone brings him back once; hiding him in Settings after that is respected.
+  if (isPhoneViewport() && readStorage(MASCOT_BACK_KEY) === null) {
+    writeStorage(MASCOT_BACK_KEY, '1');
+    if (!saved.mascot) {
+      saved.mascot = true;
+      writeStorage(KEY, JSON.stringify(saved));
+    }
+  }
+  return saved;
+};
 
 interface SettingsContextType {
   settings: Settings;
@@ -30,7 +46,7 @@ const SettingsContext = createContext<SettingsContextType | undefined>(undefined
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Lazy init (client-only provider): saved settings apply on the first frame, so a classic-theme
   // visitor no longer sees one dark frame before the desktop turns teal.
-  const [settings, setSettings] = useState<Settings>(() => ({ ...DEFAULTS, ...readJSON<Partial<Settings>>(KEY, {}) }));
+  const [settings, setSettings] = useState<Settings>(initial);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--scanline-opacity', String(settings.scanlines / 100));

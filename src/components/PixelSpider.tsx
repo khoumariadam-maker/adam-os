@@ -12,7 +12,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useWindowManager, type WindowId, type WindowState } from '@/context/WindowManagerContext';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
 import { asset } from '@/lib/asset';
-import { ledgeTop, onLedge } from '@/lib/ledge';
+import { floorTop, ledgeTop, onLedge } from '@/lib/ledge';
 import { PixelIcon } from './PixelIcon';
 import { useLanguage } from '@/context/LanguageContext';
 import { SPIDER_LINES, type SpiderMenuCommand } from './mascot/lines';
@@ -91,14 +91,14 @@ export const PixelSpider: React.FC = () => {
 
   const metrics = useCallback(() => {
     const g = geo.current;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const vw = document.documentElement.clientWidth || window.innerWidth;
     // The top edge of the taskbar, or on a phone of the tab bar and whatever box stands on it.
-    const floorTop = Math.min(vh - (g.isMobile ? 56 : 40), (g.isMobile && ledgeTop()) || vh) - 2;
+    const bar = floorTop() ?? window.innerHeight - (g.isMobile ? 56 : 40);
+    const ground = Math.min(bar, (g.isMobile && ledgeTop()) || bar) - 2;
     // Home is the free bottom corner: right in English, left in Arabic (RTL puts the desktop icons on the right).
     const margin = g.isMobile ? 8 : 20;
     const rtl = document.documentElement.dir === 'rtl';
-    return { vw, vh, floorY: floorTop - g.feet, homeX: rtl ? margin : vw - g.size - margin };
+    return { vw, floorY: ground - g.feet, homeX: rtl ? margin : vw - g.size - margin };
   }, []);
 
   // ---------------------------------------------------------------- assets
@@ -313,18 +313,34 @@ export const PixelSpider: React.FC = () => {
     // Phones don't always send a resize: coming back to the tab, a turn, or bars that slide in can change
     // the screen quietly. So look again then, and step in only when he would be outside it.
     const lookAgain = () => {
-      if (E.current.mode === 'drag' || E.current.mode === 'fall' || E.current.mode === 'travel') return;
+      const e = E.current;
+      if (e.mode === 'drag' || e.mode === 'fall' || e.mode === 'travel') return;
+      place();
       const { vw, floorY } = metrics();
-      if (mx.get() < 0 || mx.get() > vw - geo.current.size || my.get() > floorY + 1 || my.get() < -geo.current.size / 2) goHomeInstant();
+      const { size: wide } = geo.current;
+      // Where the browser really shows him, not only where he was told to be.
+      const at = box.current?.getBoundingClientRect() ?? { left: mx.get(), top: my.get() };
+      if (at.left < -1 || at.left > vw - wide + 1 || at.top > floorY + 1 || at.top < -wide / 2) goHomeInstant();
+      else if (e.mode === 'stand' && e.surface.kind === 'floor' && floorY - at.top > 1) my.set(floorY);
     };
+    // Whatever a phone does to its screen, he is never gone for more than a moment.
+    const guard = setInterval(() => {
+      if (!document.hidden && E.current.mode === 'stand') lookAgain();
+    }, 2000);
+    // The shell follows the real height of the screen, so this also hears what sends no event at all.
+    const shell = document.querySelector('.os-shell');
+    const watch = shell && new ResizeObserver(lookAgain);
+    if (shell) watch?.observe(shell);
     const quiet: Array<[EventTarget | null, string]> = [[window, 'pageshow'], [window, 'orientationchange'], [document, 'visibilitychange'], [window.visualViewport, 'resize']];
     window.addEventListener('resize', onResize);
     quiet.forEach(([on, event]) => on?.addEventListener(event, lookAgain));
     return () => {
+      clearInterval(guard);
+      watch?.disconnect();
       window.removeEventListener('resize', onResize);
       quiet.forEach(([on, event]) => on?.removeEventListener(event, lookAgain));
     };
-  }, [goHomeInstant, metrics, mx, my]);
+  }, [goHomeInstant, metrics, mx, my, place]);
 
   // ---------------------------------------------------------------- landing & falling
   const land = useCallback(
@@ -1400,6 +1416,7 @@ export const PixelSpider: React.FC = () => {
       {menu && (
         <SpiderMenu
           lines={linesRef.current}
+          canHide={!isMobile}
           x={menu.x}
           y={menu.y}
           onClose={() => setMenu(null)}
@@ -1422,12 +1439,14 @@ export const PixelSpider: React.FC = () => {
 // Right-click menu on the spider itself.
 const SpiderMenu: React.FC<{
   lines: (typeof SPIDER_LINES)[keyof typeof SPIDER_LINES];
+  /** On a phone the menu opens on top of him, so a stray tap must not send him away for good. */
+  canHide: boolean;
   x: number;
   y: number;
   onClose: () => void;
   onPick: (cmd: SpiderMenuCommand) => void;
   onWardrobe: () => void;
-}> = ({ lines, x, y, onClose, onPick, onWardrobe }) => {
+}> = ({ lines, canHide, x, y, onClose, onPick, onWardrobe }) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('button')?.focus();
@@ -1455,7 +1474,7 @@ const SpiderMenu: React.FC<{
     { cmd: 'follow', icon: 'spider' },
     { cmd: 'nap', icon: 'clock' },
     { cmd: 'home', icon: 'desktop' },
-    { cmd: 'hide', icon: 'close' },
+    ...(canHide ? [{ cmd: 'hide' as const, icon: 'close' as const }] : []),
   ];
   const left = Math.min(x, (typeof window === 'undefined' ? 1280 : window.innerWidth) - 190);
   const top = Math.max(4, Math.min(y, (typeof window === 'undefined' ? 800 : window.innerHeight) - 440));
@@ -1481,7 +1500,7 @@ const SpiderMenu: React.FC<{
       <div className="my-1 border-t border-slate/40" />
       {items.map((it, i) => (
         <React.Fragment key={it.cmd}>
-          {i === items.length - 1 && <div className="my-1 border-t border-slate/40" />}
+          {it.cmd === 'hide' && <div className="my-1 border-t border-slate/40" />}
           <button
             role="menuitem"
             onClick={() => onPick(it.cmd)}

@@ -280,6 +280,58 @@ test.describe('Spider.exe', () => {
     expect(b.y).toBeGreaterThan(real.height / 2);
   });
 
+  test('a phone brings back a mascot that was hidden by a stray tap, once', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phones only: the menu opens under the thumb');
+    await prepare(page);
+    await page.goto('/?skipboot');
+    await page.evaluate(() => {
+      localStorage.removeItem('adam_os_mascot_back');
+      localStorage.setItem('adam_os_settings', JSON.stringify({ mascot: false, liveWallpaper: false, screensaver: false, theme: 'classic' }));
+    });
+    await page.reload();
+    const spider = page.locator('[data-mascot="spider"]');
+    await expect(spider).toBeVisible();
+    // The other settings are untouched.
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic');
+    // His menu can't send him away any more.
+    await spider.dispatchEvent('contextmenu', { clientX: 200, clientY: 500, bubbles: true });
+    await expect(page.getByRole('menuitem', { name: 'Dance' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Hide/ })).toHaveCount(0);
+    // Switched off in Settings, he stays away.
+    await page.evaluate(() => localStorage.setItem('adam_os_settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('adam_os_settings')!), mascot: false })));
+    await page.reload();
+    await expect(page.locator('[data-icon-id="about"]')).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(spider).toHaveCount(0);
+  });
+
+  test('the mascot shows a picture while his animations are still on the way', async ({ page }) => {
+    await prepare(page);
+    await page.route('**/mascot/v3/*.png', () => new Promise(() => undefined));
+    await page.goto('/?skipboot');
+    const sprite = page.locator('[data-mascot="spider"] [data-anim]');
+    await expect(sprite).toBeVisible();
+    expect(await sprite.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('/mascot/idle-01.png');
+  });
+
+  test('nothing repaints behind an open app on a phone', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'an app covers the whole screen only on phones');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await prepare(page);
+    await page.addInitScript(() => localStorage.setItem('adam_os_settings', JSON.stringify({ screensaver: false })));
+    await page.goto('/?skipboot');
+    // Is anything drawn on the wallpaper's own little canvas?
+    const alive = () =>
+      page.locator('.os-shell canvas').first().evaluate((el: HTMLCanvasElement) => el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data.some((v) => v > 0));
+    await expect.poll(alive).toBe(true);
+    expect(await page.locator('.bg-halftone-animate').evaluate((el) => el.getAnimations().length)).toBe(0);
+    await page.locator('[data-icon-id="contact"]').click();
+    await expect(page.locator('[data-window-id="contact"]')).toBeVisible();
+    await expect.poll(alive).toBe(false);
+    await page.waitForTimeout(400);
+    expect(await alive()).toBe(false);
+  });
+
   test('the mascot is drawn on whole pixels', async ({ page, isMobile }) => {
     await prepare(page);
     await page.goto('/?skipboot');

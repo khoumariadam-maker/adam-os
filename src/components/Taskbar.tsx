@@ -55,6 +55,7 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
     return (
       <nav
         aria-label={t.a11y.mainNav}
+        data-floor
         className="fixed bottom-0 inset-x-0 z-[600] h-14 bg-panel2 border-t-2 border-slate flex items-stretch pb-[env(safe-area-inset-bottom)]"
       >
         {navItems.map((item) => {
@@ -102,6 +103,7 @@ export const Taskbar: React.FC<TaskbarProps> = ({ onShutdown, onOpenPalette }) =
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.stopPropagation()}
+        data-floor
         className="fixed bottom-0 left-0 right-0 z-[600] h-10 bg-panel2 border-t-2 border-slate shadow-[inset_0_1px_0_rgb(var(--c-hilite)/0.2)] flex items-center gap-1.5 px-1.5 select-none"
       >
         <button
