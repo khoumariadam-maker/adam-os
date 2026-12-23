@@ -45,7 +45,7 @@ def tween(n: int, *keys: Tuple[float, Pose, str]) -> List[Pose]:
 
 
 def follow(ps: List[Pose], loop: bool, stiff: float = 0.42, damp: float = 0.62, limit: float = 2.6) -> List[Pose]:
-    """Overlapping action: the curls hang on a spring behind the head, the jacket's hem behind the hips."""
+    """Overlapping action: the hair hangs on a spring behind the head, the jacket's hem behind the hips."""
     out = _spring(ps, "hair", [(p.x + p.sway + p.lean + p.hx + p.tilt * 0.18, -p.air + p.hip - p.chest + p.hy) for p in ps], loop, stiff, damp, limit)
     return _spring(out, "hem", [(p.x + p.sway + p.lean * 0.5, -p.air + p.hip * 0.6) for p in ps], loop, 0.36, 0.6, 2.4)
 

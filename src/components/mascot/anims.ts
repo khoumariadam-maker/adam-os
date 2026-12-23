@@ -219,7 +219,7 @@ export const playPlan = ({ frames, fps, from, to }: AnimMeta, ms: number): { ms:
 
 // Where things are inside the 64px character box (fractions, so they scale with the display size).
 export const SPRITE_GEOMETRY = {
-  headTop: 2 / 64, // top of the hair
+  headTop: 1 / 64, // top of the hair
   feet: 59 / 64, // bottom of the soles
   centerX: 0.5,
   gripX: 49 / 64, // the hand that holds the thread (climb, dangle, swing), facing right

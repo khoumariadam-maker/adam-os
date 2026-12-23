@@ -86,13 +86,13 @@ def iron(fig: Layer, curl: float, heat: float, pull: Pt, wobble: float = 0.0) ->
     body = fat != px.CLEAR
     for k in range(4):
         paint(fat, band(grip, 0.16 + 0.22 * k, 14, 5.4) & body, "shirt")
-        paint(fat, band(grip, 0.13 + 0.22 * k, 14, 1.4) & body, "hairMid")
+        paint(fat, band(grip, 0.13 + 0.22 * k, 14, 1.4) & body, "charcoal")
     light = body & ~px.shift(body, 1, 1)
     paint(fat, light & (fat == px.ID["yellow"]), "volt")
     paint(fat, light & (fat == px.ID["shirt"]), "slate")
     dark = body & ~px.shift(body, -2, -2)
     paint(fat, dark & (fat == px.ID["yellow"]), "voltDark")
-    paint(fat, dark & (fat == px.ID["hairMid"]), "shirt")
+    paint(fat, dark & (fat == px.ID["charcoal"]), "shirt")
     collar = band(grip, 0.97, 6.4, 3.0)
     paint(fat, collar, "acc")
     paint(fat, collar & ~px.shift(collar, 0, 1), "web")
@@ -157,7 +157,7 @@ def head(fig: Layer, mood: str, t: float, pull: Pt, bite: float) -> None:
     m = ellipse(x, y, 13, 12)
     paint(skull, m, "slate")
     paint(skull, m & ~ellipse(x + 2, y + 2, 13, 12), "steel")
-    paint(skull, m & ~ellipse(x - 1, y - 2, 13, 12), "hairMid")
+    paint(skull, m & ~ellipse(x - 1, y - 2, 13, 12), "charcoal")
     stamp(fig, skull, "ink")
     # Safety goggles for eyes.
     glass, light, dark = {"calm": ("red", "pink", "crimson"), "angry": ("red", "volt", "crimson"), "bound": ("red", "volt", "crimson"), "tired": ("amber", "amberLight", "amberDark"), "hurt": ("shirt", "shirt", "ink")}[mood]
@@ -179,7 +179,7 @@ def head(fig: Layer, mood: str, t: float, pull: Pt, bite: float) -> None:
         paint(fig, rect(ex - 3, ey - 1, ex, ey + 3), "ink")
         if mood in ("angry", "bound"):
             lid = lens & (px.YY < ey - 1 - (px.XX - ex) * 0.55)
-            paint(fig, lid, "hairMid")
+            paint(fig, lid, "charcoal")
             paint(fig, px.shift(lid, 0, 1) & lens & ~lid, "ink")
 
 

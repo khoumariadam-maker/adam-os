@@ -233,7 +233,7 @@ def cat() -> List[Pose]:
             return Cat(x=x, y=y, face=-1, pose="leap", rise=r, eyes="wide"), "over"
         if i < 63:
             return Cat(face=-1, pose="walk", low=2.0, eyes="wide", tail=0.5), "head"
-        if i < 67:  # treads the curls flat
+        if i < 67:  # treads the hair flat
             return Cat(face=-1, pose="walk", low=1.5 + (i % 2), step=(i % 4) / 4, eyes="open", tail=0.6 if i % 2 else -0.6), "head"
         if i < 79:
             return Cat(face=-1, pose="loaf", eyes="shut", step=0.5 + 0.5 * sin((i - 67) / 8), ear=1 if i in (72, 73) else 0), "head"

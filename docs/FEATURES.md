@@ -105,6 +105,7 @@ another domain, a privacy question and a number that may look small. *Not recomm
 | --- | --- | --- | --- |
 | Mascot skins, emotes, moves | 12 skins, 13 new animations, Spider.exe | A character people remember, and a reason to come back | Original designs only. The skins recolour the PNG palette in the browser |
 | Mascot redraw | Pixel Spider drawn again from scratch: 47 animations, real joints, hands and springy hair | The first version stretched one still picture, so his hands and movements looked wrong | Frame-by-frame pixel art from `scripts/mascot/`; no new dependency |
+| Brown hair | Pixel Spider wears the hair from my profile picture instead of black curls, in every move, outfit and skin; the overclocked flames grow out of it | He looks more like me | Same drawing code and frame sizes; no new dependency |
 | Mascot scenes | Basketball, a cat, a drone, a power-up that breaks him into pixels, a web hammock and a new dance, on wider frames. Every emote now has a start and an end. A tool checks and shows every frame | Emotes used to be cut off in the middle and had no room for props | The five long scenes are only downloaded when they are played |
 | Breadboard workshop | 6 new parts, ESP32 programs, scope, 12 challenges, share links | Shows embedded know-how in the visitor's hands | Simplified models: the motor is a resistance, and the light sensor is a log curve |
 | LineBot.exe | PID tuning as a race | Adam's robot cars used PID controllers, and here a visitor feels what each gain does | Simulation; the numbers are not from Adam's robots |

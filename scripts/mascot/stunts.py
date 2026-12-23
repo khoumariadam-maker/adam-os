@@ -108,7 +108,7 @@ def power_up() -> List[Pose]:
         (59, P(air=3, lh=(-8, 4), rh=(8, 4), ls="open", rs="open", eyes="wide", mouth="o"), "in"), (66, P(air=0, lh=(-8, 4), rh=(8, 4), ls="open", rs="open", eyes="wide", mouth="o"), "out"),
         (68, P(hip=3, chest=-1, lh=(-6, 6), rh=(6, 6), ls="open", rs="open", eyes="squint", mouth="flat"), "io"), (70, puzzled, "io"), (73, puzzled.but(tilt=-6, yaw=-1.0), "io"), (75, P(eyes="happy", mouth="grin", lh=(-5, 8), rh=(5, 8)), "io"), (77, P(mouth="smile"), "lin"),
     )
-    for i in range(5, 40):  # the charge pulls curls and jacket up
+    for i in range(5, 40):  # the charge pulls hair and jacket up
         k = min(1.0, (i - 4) / 6)
         t = (i - a) / 24
         shake = (0.6 if i % 4 < 2 else -0.6) if i >= a else 0.0

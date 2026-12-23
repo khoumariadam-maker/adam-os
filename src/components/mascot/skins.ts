@@ -9,8 +9,8 @@ export type Outfit = '' | 'headphones' | 'gradcap' | 'goggles' | 'crown';
 
 // Must match the first block of PALETTE in scripts/mascot/px.py.
 export const PART_RGB = {
-  mask: '131219', maskNavy: '23264a', web: '3a45dc', webDark: '232a86', hair: '17161d',
-  hairMid: '2d2d38', hairLight: '514f5f', hood: 'eee7d6', hoodMid: 'd5ccbd', hoodDark: 'a89d8d',
+  mask: '131219', maskNavy: '23264a', web: '3a45dc', webDark: '232a86', hair: '3d2a20',
+  hairLight: '6b5142', hairDeep: '231412', hood: 'eee7d6', hoodMid: 'd5ccbd', hoodDark: 'a89d8d',
   seam: 'b58e79', seamDark: '806e67', shirt: '1a1922', pants: '262a48', pantsLight: '39406a',
   pantsDark: '191b30', eye: 'fefefe', eyeShade: 'c9cdee', shoe: 'f4f1ea', shoeDark: 'a9a6b8',
   acc: '212cf5', accDark: '161d9a', accLight: 'c3c6ee', gold: 'ffe55d', goldDark: 'c9a227',
@@ -113,7 +113,7 @@ export const SKINS: Skin[] = [
     colours: {
       shoe: 'ffffff',
       hood: '3a5fe0', hoodMid: '2f4fc4', hoodDark: '243e9e', seam: 'ffffff', seamDark: 'c3c6ed',
-      mask: '1b2f86', maskNavy: '16276e', web: 'ffffff', webDark: '9db0f5', hair: '16246a', hairMid: '1f3392', hairLight: '6f8bf0',
+      mask: '1b2f86', maskNavy: '16276e', web: 'ffffff', webDark: '9db0f5', hair: '1f3392', hairLight: '6f8bf0', hairDeep: '16246a',
       shirt: '16276e', pants: '1b2f86',
     },
   },
@@ -140,7 +140,7 @@ export const SKINS: Skin[] = [
     outfit: '',
     colours: {
       shoe: 'ffe55c',
-      hair: '8a5a12', hairMid: 'ffe55c', hairLight: 'fff6b8',
+      hair: 'd8a32a', hairLight: 'fff6b8', hairDeep: '8a5a12',
       hood: '212cf4', hoodMid: '1a22c0', hoodDark: '141a90', seam: 'ffe55c', seamDark: 'd8a32a',
       web: 'ffe55c', webDark: 'd8a32a', eye: 'fff6b8', shirt: 'ffe55c', pants: '1a1922',
     },

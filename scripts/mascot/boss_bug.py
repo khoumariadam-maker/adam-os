@@ -75,7 +75,7 @@ def shell(fig: Layer, open_: float, pull: Pt, shine: int = -1) -> None:
         top, low = (y - 22, y) if side < 0 else (y, y + 22)
         half = rrect(x - 2, top, x + 56, low) & ~poly([(x + 47, y + 23 * side), (x + 58, y + 23 * side), (x + 58, y + 12 * side)])
         lay = blank()
-        paint(lay, half, "hairMid")
+        paint(lay, half, "charcoal")
         paint(lay, half & ~px.shift(half, 1, 1), "slate")
         paint(lay, half & ~px.shift(half, -1, -1), "shirt")
         paint(lay, half & rect(x - 2, y - 1, x + 56, y + 1), "ink")
@@ -112,7 +112,7 @@ def head(fig: Layer, mood: str, t: float, pull: Pt, bite: float) -> None:
         stamp(fig, lay, "ink")
     skull = ellipse(x - 2, y, 14, 15)
     lay = blank()
-    paint(lay, skull, "hairMid")
+    paint(lay, skull, "charcoal")
     paint(lay, skull & ~ellipse(x, y + 2, 14, 15), "slate")
     paint(lay, skull & ~ellipse(x - 3, y - 2, 14, 15), "shirt")
     stamp(fig, lay, "ink")
@@ -139,7 +139,7 @@ def head(fig: Layer, mood: str, t: float, pull: Pt, bite: float) -> None:
         if mood == "angry":
             paint(fig, eye & ((px.YY - y) * s < 6.5 + (px.XX - ex) * 0.5), "shirt")
         elif mood == "tired":
-            paint(fig, eye & (px.YY < ey - 0.5), "hairMid")
+            paint(fig, eye & (px.YY < ey - 0.5), "charcoal")
         elif mood == "calm" and 0.86 < t % 1.0:
             paint(fig, eye, "slate")
 

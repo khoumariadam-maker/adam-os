@@ -1,7 +1,7 @@
 """All of his moves. A move is a function that returns its poses, one per frame.
 
 Rules the moves follow: wind up before anything fast, go past the target and settle, hold the
-poses that tell the story, travel in arcs, and let the curls arrive last (see `follow`).
+poses that tell the story, travel in arcs, and let the hair arrive last (see `follow`).
 """
 from __future__ import annotations
 
@@ -198,7 +198,7 @@ def climb():
 
 
 def hang():
-    """Upside down on the thread, arms folded, curls pulled by gravity."""
+    """Upside down on the thread, arms folded, hair pulled by gravity."""
     n = 16
     ps = []
     for i in range(n):
