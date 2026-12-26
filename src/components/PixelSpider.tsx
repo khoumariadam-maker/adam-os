@@ -12,7 +12,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useWindowManager, type WindowId, type WindowState } from '@/context/WindowManagerContext';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
 import { asset } from '@/lib/asset';
-import { floorTop, ledgeTop, onLedge } from '@/lib/ledge';
+import { floorTop, ledgeTop, onLedge, RINGSIDE } from '@/lib/ledge';
 import { PixelIcon } from './PixelIcon';
 import { useLanguage } from '@/context/LanguageContext';
 import { SPIDER_LINES, type SpiderMenuCommand } from './mascot/lines';
@@ -54,6 +54,7 @@ const APP_EMOTE: Partial<Record<WindowId, AnimName>> = {
   linebot: 'cool',
   router: 'solder',
   threadline: 'flex',
+  fight: 'kick',
   skills: 'juggle',
 };
 type Surface = { kind: 'floor' } | { kind: 'window'; id: WindowId; offsetX: number };
@@ -963,6 +964,12 @@ export const PixelSpider: React.FC = () => {
         return;
       }
       if (now < e.nextActionAt) return;
+      // While Fight.exe is in front he watches from beside it: its buttons are where he would stroll.
+      if (activeRef.current === 'fight') {
+        e.nextActionAt = now + rand(4_500, 9_000);
+        if (e.surface.kind === 'floor') fidget();
+        return;
+      }
       e.nextActionAt = now + rand(4_500, 9_000);
       // While you're clicking or typing he stays put (small fidgets only): no swinging or jumping across what you're reading.
       const busy = now - e.lastInput < 1_500;
@@ -1225,7 +1232,10 @@ export const PixelSpider: React.FC = () => {
 
   // ---------------------------------------------------------------- render
   const anyWindowVisible = Object.values(windows).some((w) => w.isOpen && !w.isMinimized);
-  if (!settings.mascot || (isMobile && anyWindowVisible)) return null;
+  // Fight.exe has a Pixel Spider of its own. Where there is no floor left beside its window, the ring stays free of a second one.
+  const ring = activeWindowId === 'fight' ? windows.fight : null;
+  const crowded = !!ring && (ring.isMaximized || Math.max(ring.position.x, window.innerWidth - ring.position.x - ring.size.width) < RINGSIDE);
+  if (!settings.mascot || crowded || (isMobile && anyWindowVisible)) return null;
 
   const contextAnim = mascot.frame !== 'idle' && mascot.frame !== 'swinging' ? MOOD_TO_ANIM[mascot.frame] : null;
   const physical: Partial<Record<Mode, AnimName>> = { drag: 'swing', fall: tumbling ? 'tumble' : 'fall', land: 'land', hop: hopAnim, walk: skating ? 'skate' : running ? 'run' : 'walk', travel: travelAnim, hang: 'hang' };

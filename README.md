@@ -29,6 +29,7 @@ A Windows 98-style desktop you can actually use: draggable windows, a Start menu
 | LineBot.exe | Tune a PID controller (Kp, Ki, Kd, speed) and race a line-following robot on 3 tracks, against the ghost of your best lap |
 | Router.exe | A circuit-board puzzle: join the pads without crossing traces, using as little copper as you can. 24 boards plus a board of the day |
 | Threadline.exe | A swinging game: hold to shoot a thread, let go to fly, shoot webs while you swing. It is a journey through a PC: server hall, copper forest, cooling, power supply and processor core. **Story** ends each of the five with a boss (Cable Kraken, Solder Wasp, Turbine, Surge and the Bug): dodge, wrap it in webs, then pull on the beat. Any level you have reached can be picked again. **Endless** has no bosses, 150 m a zone, then round again. Three difficulties, hearts, power-ups and an Overclock mode. You play in the skin you're wearing. Turn a phone sideways for full screen |
+| Fight.exe | A one-on-one fighting game on a motherboard at night. Four fighters: Adam (that's me, with an ESP32 glove), Pixel Spider, Watchdog and Null. **Ladder** is your fighter against the other three, **Versus** is any pair, against the CPU or a friend on the same keyboard. Three difficulties, combos, blocks, shots, supers and an Overclock. Keyboard or touch. See below |
 | SpiderSnake, Minesweeper | Two more games. All best scores are saved locally |
 
 **Car.exe** is a simulation of my final-year project: an ESP32-S3 that reads the car through an ELM327 OBD-II adapter over Bluetooth Low Energy, with GPS, an IMU, a screen and voice. Nothing talks to a real car, and the window says so. It uses the real protocol formats, though (`src/lib/car/obd.ts`, checked by `npm run test:car`):
@@ -66,6 +67,24 @@ To connect it, in the Vercel project: **Storage** → create an Upstash **Redis*
 
 <p align="center"><img src="docs/screenshots/message-desktop.webp" alt="Message.exe: the spider says he knows who you are" width="520"> <img src="docs/screenshots/message-phone-ar.webp" alt="Message.exe on a phone, in Arabic" width="180"></p>
 
+**Fight.exe** is best of three rounds, 60 seconds each. Press **Fight** and it starts: tapping one button already gives a three-hit combo, and the rest can wait.
+- **Rules:** the fight runs at a fixed 60 steps per second, in plain TypeScript that never touches the screen (`src/lib/games/fight/`). The same buttons and the same seed always give the same fight, so bots can play thousands of them. `npm run test:fight` checks the rules, that no fighter is hopeless against another, and that the CPU gets harder from Easy to Hard.
+- **CPU:** it sees what you see, never the buttons you press, and it needs time to react like a person does. On Normal the ladder starts gentle and gets harder with each fight.
+- **Charge:** hold it to fill the meter, and you are wide open while you do. A full meter pays for one super. Or keep holding for **Overclock**: a burst throws the other one back, then you are faster and hit harder for 8 seconds, once per round.
+- **Blocking:** holding it works until your guard breaks. Pressing it right before the hit costs nothing and leaves the attacker open.
+- **Pictures and sound:** there are no image or audio files. The fighters are jointed puppets drawn in code on a 216-pixel-high canvas, always a whole number of screen pixels per art pixel, and every sound is synthesized.
+
+<p align="center"><img src="docs/screenshots/fight-desktop.webp" alt="Fight.exe: Adam's Overclock Burst throws Watchdog back" width="520"> <img src="docs/screenshots/fight-phone-ar.webp" alt="Fight.exe on a phone, in Arabic" width="180"></p>
+
+| | One player | Two players: left | Two players: right |
+| --- | --- | --- | --- |
+| Move, jump, charge (hold) | <kbd>A</kbd> <kbd>D</kbd>, <kbd>W</kbd>, <kbd>S</kbd> or the arrows | <kbd>A</kbd> <kbd>D</kbd>, <kbd>W</kbd>, <kbd>S</kbd> | the arrows |
+| Light, heavy, block (hold) | <kbd>J</kbd>, <kbd>K</kbd>, <kbd>L</kbd> | <kbd>F</kbd>, <kbd>G</kbd>, <kbd>H</kbd> | <kbd>K</kbd>, <kbd>L</kbd>, <kbd>;</kbd> |
+| Shot, super | <kbd>U</kbd>, <kbd>I</kbd> | <kbd>R</kbd>, <kbd>T</kbd> | <kbd>I</kbd>, <kbd>O</kbd> |
+| Dash | <kbd>Space</kbd>, or a direction twice | left <kbd>Shift</kbd> | right <kbd>Shift</kbd> or <kbd>/</kbd> |
+
+<kbd>P</kbd> pauses, <kbd>F</kbd> is full screen (one player), <kbd>M</kbd> mutes. Keys are read by position, so AZERTY and Arabic layouts work. On a phone the left thumb has a stick and the right one the buttons; turn it sideways to fill the screen. The game pauses when its window loses focus or is minimised, and reduced motion turns off the shake and the flashes.
+
 Desktop details: snap windows by dragging them to the screen edges, double-click a title bar to maximize, rubber-band select icons, right-click the desktop, use <kbd>Ctrl</kbd>+<kbd>K</kbd> to search everything, and <kbd>Esc</kbd> to close a window. Window positions, the wallpaper and settings are remembered between visits. Returning visitors skip the boot screen (add `?boot` to replay it).
 
 Phones get a home screen with every app, full-screen app sheets and a bottom tab bar.
@@ -75,7 +94,7 @@ Phones get a home screen with every app, full-screen app sheets and a bottom tab
 - `/?open=car&item=codes` opens Car.exe on a tab (`dash`, `codes`, `how`)
 - `/?open=breadboard&item=challenges` opens the challenge list, `item=challenge-night` one challenge, `item=blink` an example
 - `/?open=router&item=daily` opens the board of the day, `/?open=spider&item=emotes` (or `trophies`) a tab
-- friendly names work too: `note`, `guestbook`, `pid`, `pcb`, `swing`, `skins`, `cv`, `resume`, `obd`, `drive`, `settings`, `mines`, `music`, `files`, `circuit`, `irrigation`
+- friendly names work too: `note`, `guestbook`, `pid`, `pcb`, `swing`, `brawl`, `arena`, `versus`, `skins`, `cv`, `resume`, `obd`, `drive`, `settings`, `mines`, `music`, `files`, `circuit`, `irrigation`
 
 The parameters are removed from the address bar once used, so a reload doesn't reopen closed windows. Unknown values are ignored. <kbd>Ctrl</kbd>+<kbd>K</kbd> also finds projects by name.
 
@@ -95,7 +114,7 @@ The Start menu and `/resume` show a **Last updated** date: the date of the last 
   - yank a window he's standing on and he loses his balance; throw him hard and he lands dizzy; hover over him for a reaction, park your cursor near him and he waves
   - right-click him for a menu (pet, dance, jump, wave, web-swing, shoot web, trick, thumbs up, sit, nap, go home, hide); *Follow cursor*, backflip, skate and hang are there too (on a phone, press and hold him; *hide* is only in Settings there); the terminal has `emote <name>`, `skin <name>`, `trophies`, `pet`, `dance`, `nap`, `jump`, `trick`, `web` and `sit`; the Jukebox makes him dance; the Konami code starts a dance break
   - he's shown at exactly 2× on a desktop and 1× on a phone, always on whole pixels; hide him in Settings or with Ctrl+K
-- **Skins** are recoloured in the browser: each part of the art has its own palette slot, so a skin only rewrites the PNG's palette. Eight are open from the start and four are unlocked by trophies. **Trophies** (12) are earned across the desktop: petting the spider, exploring apps, the games and the Breadboard challenges. He also reacts to the app you open.
+- **Skins** are recoloured in the browser: each part of the art has its own palette slot, so a skin only rewrites the PNG's palette. Eight are open from the start and four are unlocked by trophies. **Trophies** (13) are earned across the desktop: petting the spider, exploring apps, the games and the Breadboard challenges. He also reacts to the app you open.
 
 <p align="center"><img src="docs/screenshots/spider-moves.gif" alt="Pixel Spider walking, doing a backflip, dancing, skating, drinking tea and swinging" width="576"></p>
 <p align="center"><img src="docs/screenshots/spider-emotes-desktop.webp" alt="Spider.exe, the emotes tab with the power-up playing" width="520"> <img src="docs/screenshots/spider-phone-ar.webp" alt="Spider.exe in Arabic on a phone" width="180"></p>
@@ -121,10 +140,11 @@ npm run typecheck
 npm run test:visual   # screenshot tests (run `npm run build` first)
 npm run test:circuit  # checks the circuit solver against hand calculations
 npm run test:games    # plays the games headless: every track, board and boss can be won. `npm run test:games -- wasp` plays one boss
+npm run test:fight    # Fight.exe headless: rules, balance and CPU. `npm run test:fight -- cpu` runs one of them
 npm run test:car      # checks the OBD-II decoding and the demo drive cycle
 ```
 
-The visual tests compare desktop and phone screenshots (dark, classic, Arabic, Projects, /resume) with the baselines in `tests/visual/__screenshots__/`, and check that phones never scroll sideways. `tests/visual/features.spec.ts` tests deep links, Car.exe, the tour and the last-updated date on desktop and phone, in English and Arabic, and fails on console errors. `tests/visual/playground.spec.ts` does the same for Spider.exe, the three new games and the Breadboard workshop. After an intended visual change, update the baselines with `npm run test:visual -- --update-snapshots`. Baselines were made on Linux Chromium; other systems render fonts slightly differently.
+The visual tests compare desktop and phone screenshots (dark, classic, Arabic, Projects, /resume) with the baselines in `tests/visual/__screenshots__/`, and check that phones never scroll sideways. `tests/visual/features.spec.ts` tests deep links, Car.exe, the tour and the last-updated date on desktop and phone, in English and Arabic, and fails on console errors. `tests/visual/playground.spec.ts` does the same for Spider.exe, the three new games and the Breadboard workshop, and `tests/visual/fight.spec.ts` plays Fight.exe with real keys and two fingers. After an intended visual change, update the baselines with `npm run test:visual -- --update-snapshots`. Baselines were made on Linux Chromium; other systems render fonts slightly differently.
 
 ## Deploy
 
@@ -154,6 +174,7 @@ Environment variables (both optional):
 | Mascot animation frames | `python3 scripts/mascot/build.py` draws every frame into `public/mascot/v3/` with `anims.json`. He is a jointed puppet (`body.py`), and each move is a list of poses in `moves.py`. His brown hair is the `HAIR` picture in `body.py`, one letter per pixel; its colours are `hair`, `hairLight` and `hairDeep` in `px.py` and, for the skins, `skins.ts`. To look before writing: `--only walk --dry --sheet sheet.png` or `--gif walk.gif`. Copy changed frame counts from `anims.json` into `src/components/mascot/anims.ts` |
 | Mascot scenes and frame review | `scripts/mascot/scenes.py` holds the long moves that have a start, a part that repeats and an end (basketball, cat, dance), `stunts.py` the drone, the power-up and the hammock with their props in `gear.py`, `overclock.py` the transformation with the golden hair from `crest.py`, `bookends.py` the starts and ends of the older emotes, `flight.py` the ones for Threadline.exe (and the golden hair the game lays on top), and `bosses.py` the game's bosses (one `boss_*.py` each, `boss_kit.py` for what they share). `python3 scripts/mascot/review.py --check` tests every frame; `python3 scripts/mascot/review.py page.html` builds a page to step through them. Last step before a commit: `python3 scripts/mascot/build.py --squeeze` makes the files about 15% smaller without changing a pixel (needs `pip install zopfli`, only on your computer) |
 | Threadline.exe | Rules in `src/lib/games/threadline/` (no screen needed, so bots can play them): `world.ts`, `step.ts`, `powers.ts`, `bosses.ts` (how a fight goes) and `attacks.ts` (what can hit him). The picture in `src/components/threadline/`: `journey.ts` (the zones), one file per zone, `objects.ts` and `things.ts` (ceiling, towers, bits, keys, gifts), `scene.ts` (one picture), `actor.ts` (his pose and the effects), `fire.ts` (the Overclock flames), `boss.ts`, `ammo.ts` (what bosses throw), `hud.ts`. `Stage.tsx` is the screen with its menus, `text.ts` every word in both languages |
+| Fight.exe | The rules in `src/lib/games/fight/` (no screen needed): `types.ts` (the contract), `step.ts`, `roster.ts` and `fighters/` (every move and its numbers), `cpu.ts`. The picture in `src/components/fight/art/`, the menus and controls next to it, `text.ts` every word in both languages. The design is in `adam-os-spec/fight-exe.md` |
 | Mascot skins | `src/components/mascot/skins.ts` (colours per part); accessories are drawn in `scripts/mascot/outfits.py` |
 | Trophies | `src/lib/trophies.ts` |
 | Theme colours | CSS variables at the top of `src/app/globals.css` |

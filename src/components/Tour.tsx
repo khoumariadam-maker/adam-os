@@ -9,6 +9,7 @@ import { useReducedMotion } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMascot } from '@/context/MascotContext';
 import { useSound } from '@/context/SoundContext';
+import { useWindowManager } from '@/context/WindowManagerContext';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
 import { openedFromLink } from '@/lib/deep-link';
 import { markTourSeen, onStartTour, tourSeen } from '@/lib/tour';
@@ -77,6 +78,7 @@ export const Tour: React.FC = () => {
   const isMobile = useIsMobile();
   const reduceMotion = useReducedMotion();
   const [phase, setPhase] = useState<Phase>('off');
+  const fighting = useWindowManager().activeWindowId === 'fight';
   const [ring, setRing] = useState<Box | null>(null);
   const [card, setCard] = useState<{ left: number; top: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -181,6 +183,8 @@ export const Tour: React.FC = () => {
     setPhase(p);
   };
 
+  // It would lie on the arena. The offer waits until he is done.
+  if (phase === 'offer' && fighting) return null;
   if (phase === 'offer') {
     return (
       <div

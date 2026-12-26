@@ -21,6 +21,7 @@ import {
   RouterWindow,
   SpiderWindow,
   ThreadlineWindow,
+  FightWindow,
   JukeboxWindow,
   LabWindow,
   CarWindow,
@@ -286,6 +287,7 @@ export const Desktop: React.FC<DesktopProps> = ({ onReboot }) => {
       <WhenOpened id="linebot"><LineBotWindow /></WhenOpened>
       <WhenOpened id="router"><RouterWindow /></WhenOpened>
       <WhenOpened id="threadline"><ThreadlineWindow /></WhenOpened>
+      <WhenOpened id="fight"><FightWindow /></WhenOpened>
       <WhenOpened id="spider"><SpiderWindow /></WhenOpened>
 
       <PixelSpider />

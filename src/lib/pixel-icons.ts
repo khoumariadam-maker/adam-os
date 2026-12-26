@@ -66,6 +66,7 @@ export const PIXEL_ICON_NAMES = [
   'linebot',
   'router',
   'threadline',
+  'fight',
 ] as const;
 
 export type IconName = (typeof PIXEL_ICON_NAMES)[number];
@@ -1167,6 +1168,27 @@ export const PIXEL_ICONS: Record<IconName, PixelIconDef> = {
       '.....kaaaaaaak..',
       '......kaaaaak...',
       '.......kkkkk....',
+      '................',
+    ],
+  },
+  'fight': {
+    size: 16,
+    rows: [
+      '.....kkkkkk.....',
+      '....krrrrrrkk...',
+      '...krllrrrrrrk..',
+      '...krlrrrryrrk..',
+      '.kkkrrrrryyrrk..',
+      'krrkrrrryyrrrk..',
+      'krrrkrryyyyrrk..',
+      'krrrrrrryyrrrk..',
+      '.krrrrryyrrrrk..',
+      '..krrrryrrrrk...',
+      '...krrrrrrrrk...',
+      '...kkkkkkkkkk...',
+      '...kwwwwwwwsk...',
+      '...kwwgwgwwsk...',
+      '...kkkkkkkkkk...',
       '................',
     ],
   },

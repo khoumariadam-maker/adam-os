@@ -20,3 +20,6 @@ export function onLedge(cb: () => void): () => void {
   window.addEventListener(EVENT, cb);
   return () => window.removeEventListener(EVENT, cb);
 }
+
+/** The floor he needs beside the window of Fight.exe to watch from there, in px. With less he stays away. */
+export const RINGSIDE = 110;

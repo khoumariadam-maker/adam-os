@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /** A phone held sideways. */
-const SIDEWAYS = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+export const SIDEWAYS = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
 
 /**
  * Lets one element fill the screen without ever being rebuilt: it lives in a host node that moves between

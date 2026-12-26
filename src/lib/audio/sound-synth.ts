@@ -8,6 +8,7 @@ export type GameCue =
 class SoundSynth {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = true;
+  private onMute?: () => void;
 
   constructor() {
     // Lazy initialization on user gesture
@@ -31,10 +32,19 @@ class SoundSynth {
   public setMuted(muted: boolean) {
     this.isMuted = muted;
     writeStorage('adam_os_muted', String(muted));
+    if (muted) this.onMute?.();
   }
 
   public getMuted(): boolean {
     return this.isMuted;
+  }
+
+  /** For apps that mix their own sound (Fight.exe): the shared context, running; null while muted or without WebAudio.
+   *  `onMute` is called the moment the sound is turned off. */
+  public output(onMute: () => void): AudioContext | null {
+    this.onMute = onMute;
+    if (!this.isMuted) this.initCtx();
+    return this.isMuted ? null : this.ctx;
   }
 
   public playClick() {

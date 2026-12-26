@@ -24,6 +24,7 @@ export type WindowId =
   | 'linebot'
   | 'router'
   | 'threadline'
+  | 'fight'
   | 'spider';
 
 export type AppGroup = 'portfolio' | 'tools' | 'games';
@@ -63,6 +64,7 @@ export const APPS: AppDef[] = [
   { id: 'linebot', title: 'LineBot.exe', titleAr: 'متتبع الخط.exe', icon: '/icons/app-linebot.png', glyph: 'linebot', group: 'games', size: { width: 880, height: 600 }, keywords: 'game line follower robot pid tuning race track kp ki kd control', onDesktop: true },
   { id: 'router', title: 'Router.exe', titleAr: 'الموصّل.exe', icon: '/icons/app-router.png', glyph: 'router', group: 'games', size: { width: 460, height: 640 }, keywords: 'game puzzle pcb trace routing connect daily', onDesktop: true },
   { id: 'threadline', title: 'Threadline.exe', titleAr: 'الأرجوحة.exe', icon: '/icons/app-threadline.png', glyph: 'threadline', group: 'games', size: { width: 760, height: 736 }, keywords: 'game swing rope endless runner spider', onDesktop: true },
+  { id: 'fight', title: 'Fight.exe', titleAr: 'النزال.exe', icon: '/icons/app-fight.png', glyph: 'fight', group: 'games', size: { width: 968, height: 724 }, keywords: 'game fight fighting fighter arcade arena brawl versus vs two players duel combo watchdog null', onDesktop: true },
   { id: 'spider', title: 'Spider.exe', titleAr: 'العنكبوت.exe', icon: '/icons/app-wardrobe.png', glyph: 'wardrobe', group: 'tools', size: { width: 660, height: 540 }, keywords: 'mascot spider skins emotes wardrobe outfit trophies achievements costume', onDesktop: true },
 ];
 
@@ -88,6 +90,7 @@ export const APP_BLURB: Record<WindowId, { en: string; ar: string }> = {
   linebot: { en: 'Tune a PID controller and race a line-following robot', ar: 'اضبط متحكم PID وسابق بروبوت يتبع الخط' },
   router: { en: 'Route the traces of a circuit board without crossing them', ar: 'وصّل مسارات اللوحة دون أن تتقاطع' },
   threadline: { en: 'Swing through a PC on a thread, shoot webs and beat the boss', ar: 'تأرجح بالخيط داخل حاسوب، وأطلق الشبكة، واهزم الزعيم' },
+  fight: { en: 'A one-on-one fighting game on a motherboard, against the CPU or a friend', ar: 'لعبة قتال فردي على لوحة أم، ضد الحاسوب أو صديق' },
   spider: { en: 'Skins, emotes and trophies for Pixel Spider', ar: 'مظاهر وحركات وكؤوس العنكبوت' },
 };
 

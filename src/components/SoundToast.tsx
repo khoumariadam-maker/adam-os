@@ -5,6 +5,7 @@ import { PixelIcon } from '@/components/PixelIcon';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { useSound } from '@/context/SoundContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { useWindowManager } from '@/context/WindowManagerContext';
 import { moveLedge } from '@/lib/ledge';
 import { readStorage, writeStorage } from '@/lib/storage';
 
@@ -24,6 +25,8 @@ const Ledge: React.FC<{ className: string; children: React.ReactNode }> = ({ cla
 export const SoundToast: React.FC = () => {
   const { toggleSound, isMuted } = useSound();
   const s = useLanguage().t.soundToast;
+  // It would lie on the Fight button. The game has its own sound button, and the question comes back afterwards.
+  const covers = useWindowManager().activeWindowId === 'fight';
   const [visible, setVisible] = useState<boolean>(false);
 
   useEffect(() => {
@@ -49,7 +52,7 @@ export const SoundToast: React.FC = () => {
 
   return (
     <AnimatePresence>
-      {visible && (
+      {visible && !covers && (
         <Ledge className="fixed bottom-[68px] inset-x-3 md:bottom-14 z-[900] flex justify-center pointer-events-none">
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.95 }}

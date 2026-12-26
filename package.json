@@ -12,6 +12,7 @@
     "test:circuit": "tsx scripts/circuit/check-solver.ts",
     "test:car": "tsx scripts/car/check-obd.ts",
     "test:games": "tsx scripts/games/check-games.ts",
+    "test:fight": "tsx scripts/fight/run.ts",
     "test:message": "tsx scripts/message/check-mailbox.ts"
   },
   "dependencies": {

@@ -265,6 +265,12 @@ html[lang='ar'] body {
   100% { transform: translateY(-8px) scale(1); opacity: 0; }
 }
 
+/* Fight.exe: a glint that runs along a full charge meter. */
+@keyframes fight-shine {
+  0% { left: -25%; }
+  60%, 100% { left: 125%; }
+}
+
 /* Touch targets: 44px minimum on phones and touch screens (spec: no exceptions). */
 @media (max-width: 767px), (pointer: coarse) {
   .tap {

@@ -31,6 +31,7 @@ const LOAD = {
   linebot: () => import('./LineBotWindow').then((m) => m.LineBotWindow),
   router: () => import('./RouterWindow').then((m) => m.RouterWindow),
   threadline: () => import('./ThreadlineWindow').then((m) => m.ThreadlineWindow),
+  fight: () => import('./FightWindow').then((m) => m.FightWindow),
   spider: () => import('./SpiderWindow').then((m) => m.SpiderWindow),
 };
 
@@ -73,6 +74,7 @@ export const GitHubWindow = lazyWindow('github', LOAD.github);
 export const LineBotWindow = lazyWindow('linebot', LOAD.linebot);
 export const RouterWindow = lazyWindow('router', LOAD.router);
 export const ThreadlineWindow = lazyWindow('threadline', LOAD.threadline);
+export const FightWindow = lazyWindow('fight', LOAD.fight);
 export const SpiderWindow = lazyWindow('spider', LOAD.spider);
 
 /** Renders an app only once its window has been opened, then keeps it mounted (state survives close). */
