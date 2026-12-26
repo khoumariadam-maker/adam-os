@@ -32,3 +32,20 @@ export const watchErrors = (page: Page) => {
 
 export const noSideScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+/**
+ * Turns the phone. Goes through the emulator, like the browser's own device toolbar: `setViewportSize` also
+ * resizes the browser's window, which newer Chromium versions refuse while a game is in real full screen.
+ */
+export const turnPhone = async (page: Page, to: { width: number; height: number }) => {
+  const cdp = await page.context().newCDPSession(page);
+  const wide = to.width > to.height;
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    ...to,
+    screenWidth: to.width,
+    screenHeight: to.height,
+    deviceScaleFactor: await page.evaluate(() => window.devicePixelRatio),
+    mobile: true,
+    screenOrientation: { type: wide ? 'landscapePrimary' : 'portraitPrimary', angle: wide ? 90 : 0 },
+  });
+};

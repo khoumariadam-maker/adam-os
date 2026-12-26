@@ -6,7 +6,7 @@ import type { Part } from '../../src/lib/circuit/parts';
 import { mailboxOpen } from '../../src/lib/message';
 import type { StoredMessage } from '../../src/lib/message-shape';
 import type { GameCanvas } from '../../src/components/threadline/useRun';
-import { noSideScroll, prepare, watchErrors } from './helpers';
+import { noSideScroll, prepare, turnPhone, watchErrors } from './helpers';
 
 // The mascot's wardrobe, the message app, the three games and the Breadboard.exe workshop.
 
@@ -436,13 +436,13 @@ test.describe('games', () => {
     const size = page.viewportSize()!;
     if (isMobile) {
       // Turning the phone is all it takes.
-      await page.setViewportSize({ width: size.height, height: size.width });
+      await turnPhone(page, { width: size.height, height: size.width });
       await expect(stage).toHaveAttribute('data-full', 'true');
       await expect(stage).toHaveAttribute('data-phase', 'paused');
       const box = (await stage.boundingBox())!;
       expect([box.width, box.height]).toEqual([size.height, size.width]);
       await stage.getByRole('button', { name: 'Resume' }).click();
-      await page.setViewportSize(size);
+      await turnPhone(page, size);
     } else {
       await stage.getByRole('button', { name: 'Full screen' }).click();
       await expect(stage).toHaveAttribute('data-full', 'true');
