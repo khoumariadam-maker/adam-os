@@ -74,7 +74,7 @@ export const SPIDER_REST: Book['moves'] = {
     rest: [p({ hip: [1, 34], lean: 0, nf: [20, 22], ff: [-8, 16], nh: [-14, 42], fh: [14, 52], look: 'focus' })],
   },
   shot: {
-    wind: [p({ hip: [-5, 21], lean: 6, twist: -1, nh: [-22, 24], ns: 'grip', fh: [18, 44], nf: [-15, 0], ff: [14, 4], fa: 16, look: 'focus' })],
+    wind: [p({ hip: [-5, 21], lean: 6, twist: -1, nh: [-22, 24], ns: 'grip', fh: [25, 29], nf: [-15, 0], ff: [14, 4], fa: 16, look: 'focus' })],
     hit: [throwAt],
     rest: [p({ hip: [1, 23], lean: 18, twist: 0.4, nh: [20, 48], fh: [2, 34], look: 'calm' })],
   },
@@ -97,7 +97,7 @@ export const SPIDER_REST: Book['moves'] = {
     rest: [p({ hip: [0, 20], lean: 26, twist: 0.4, nh: [24, 34], fh: [-8, 28], nf: [-20, 0], ff: [17, 0], look: 'grit', wind: [2, 2] })],
   },
   super: {
-    wind: [p({ hip: [-5, 19], lean: 4, twist: -1, nh: [-22, 26], ns: 'grip', fh: [16, 46], nf: [-17, 0], ff: [15, 4], fa: 18, look: 'grit' })],
+    wind: [p({ hip: [-5, 19], lean: 4, twist: -1, nh: [-22, 26], ns: 'grip', fh: [24, 27], nf: [-17, 0], ff: [15, 4], fa: 18, look: 'grit' })],
     hit: [
       throwAt,
       // Through the opponent, a new shape for every pass.

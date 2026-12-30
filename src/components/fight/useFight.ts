@@ -34,8 +34,8 @@ type Watcher = (w: World, camX: number, camY: number) => void;
 
 /** After a pause: three, two, one, in steps. */
 export const COUNT_STEP = 34;
-/** From the end of the match (the winner has had his pose by then) to the result, in steps. */
-const RESULT_AFTER = 24;
+/** From the end of the match to the result, in steps: the winner has the picture to himself for a moment. */
+const RESULT_AFTER = 72;
 /** Pictures that take longer than this to paint must not keep anyone waiting. */
 const PATIENCE = 2500;
 
@@ -226,13 +226,15 @@ export function useFight({ front, calm, viewW, touch }: { front: boolean; calm: 
     setScreen((s) => (s === 'paused' ? 'playing' : s));
   }, [hands]);
   const toMenu = useCallback(() => {
+    // He paused right after the last blow of a ladder: he still gets to see how it ends.
+    if (finale.current && screen === 'paused') return setScreen('done');
     const b = boutOf(save, touch, world.current?.opts.stage);
     setUp(b, 'easy', true);
     setBout(b);
     playUi('back');
     setScreen('menu');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [save, touch]);
+  }, [save, touch, screen]);
 
   // Another window, another tab, another program: the fight waits.
   useEffect(() => {

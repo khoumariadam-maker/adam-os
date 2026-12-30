@@ -2,7 +2,7 @@
 
 import type { Ctx } from '../../threadline/kit';
 import type { Around, Fx } from './fx';
-import { over, rise, under, years } from './fx-cron-big';
+import { PAPER, UNROLL, over, rise, under, years } from './fx-cron-big';
 import { b, hue, on, pointer, tick, tower } from './fx-cron-kit';
 import { CRON_JOBS, CRON_SHOTS } from './fx-cron-shots';
 import { ripple } from './pics';
@@ -91,6 +91,11 @@ export const CRON_FX: Fx = {
     }
   },
   live: (s, w, f, calm) => {
+    if (f.move === 'final' && f.touched === 'hit') {
+      // The paper of his final is as bright as a flash, so it counts as one while it opens and while it goes.
+      if (f.t >= PAPER && f.t < 196) s.pale = s.t + 2;
+      if ((f.t >= PAPER - 24 && f.t < PAPER + UNROLL) || f.t >= 180) s.lastFlash = s.t;
+    }
     if (calm || w.stop > 0) return;
     const k = hue(w.fighters[0].id === w.fighters[1].id && f.side === 1);
     // In the air he sheds seconds, straight down, one after the other.

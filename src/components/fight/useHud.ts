@@ -262,7 +262,11 @@ export function useHud({ fight, root, ui, calm, u, width, high, big, thumbs, tag
     const stop = [watch(frame), hear(onEvent)];
     const { current: s } = fight.show;
     if (fight.world.current && s) frame(fight.world.current, s.camX, s.camY);
-    return () => stop.forEach((f) => f());
+    return () => {
+      stop.forEach((f) => f());
+      // Another language or another size: nobody would take these words away again.
+      [digits, ...lines].forEach((l) => l.hush());
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [say, watch, hear, count, u, width, high, big, thumbs, tagged]);
 }

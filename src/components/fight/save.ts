@@ -11,7 +11,7 @@ export const SKILLS: Skill[] = ['easy', 'normal', 'hard'];
 /** Where to fight, or: surprise me. */
 export type Place = StageId | 'random';
 export const PLACES: Place[] = [...STAGE_IDS, 'random'];
-const HINTS: HintId[] = ['charge', 'over', 'fly'];
+const HINTS: HintId[] = ['charge', 'over', 'fly', 'shot', 'chase'];
 
 export interface Save {
   mode: Mode;

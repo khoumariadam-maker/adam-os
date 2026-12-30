@@ -93,7 +93,7 @@ export const ADAM_ROOT: NonNullable<Book['form']> = {
     },
     // Solder Shot, as Root: he only throws his hand up. Three beads come off it.
     shot: {
-      wind: [p({ hip: [-4, 23], lean: 12, twist: -0.9, nh: [-20, 18], ns: 'fist', fh: [22, 44], nf: [-18, 0], ff: [15, 0], look: 'grit', wind: [1, 1] })],
+      wind: [p({ hip: [-4, 23], lean: 12, twist: -0.9, nh: [-20, 18], ns: 'fist', fh: [27, 31], nf: [-18, 0], ff: [15, 0], look: 'grit', wind: [1, 1] })],
       hit: [p({ chin: true, hip: [4, 25], lean: 4, twist: 1, nh: [30, 60], ns: 'open', fh: [-18, 36], fs: 'fist', nf: [-19, 1], na: -20, ff: [18, 0], head: [-1, 0, -4], look: 'shout', wind: [5, -2], smear: [{ kind: 'arc', at: [2, 44], r: 42, from: -120, to: 30, w: 16, ...HOT }] })],
       rest: [p({ hip: [1, 25], lean: 4, twist: 0.6, nh: [18, 56], fh: [0, 38], nf: [-17, 0], ff: [16, 0] })],
     },
@@ -106,8 +106,8 @@ export const ADAM_ROOT: NonNullable<Book['form']> = {
     // Serial Burst, as Root: he doesn't even brace himself.
     beam: {
       wind: [
-        p({ hip: [-3, 25], lean: 6, twist: -0.6, nh: [-14, 40], ns: 'fist', fh: [4, 48], fs: 'fist', nf: [-18, 0], ff: [15, 0], head: [0, 0, 6], look: 'grit', wind: [2, -4] }),
-        p({ hip: [-4, 25], lean: -4, twist: -0.8, nh: [-18, 34], ns: 'fist', fh: [10, 60], fs: 'open', nf: [-19, 0], ff: [16, 0], head: [0, 0, 4], look: 'focus', wind: [3, -6] }),
+        p({ hip: [-3, 25], lean: 6, twist: -0.6, nh: [-14, 40], ns: 'fist', fh: [14, 34], fs: 'fist', nf: [-18, 0], ff: [15, 0], head: [0, 0, 6], look: 'grit', wind: [2, -4] }),
+        p({ hip: [-4, 25], lean: -4, twist: -0.8, nh: [-18, 34], ns: 'fist', fh: [13, 38], fs: 'open', nf: [-19, 0], ff: [16, 0], head: [0, 0, 4], look: 'focus', wind: [3, -6] }),
       ],
       hit: [p({ hip: [0, 26], lean: 2, twist: -0.8, fh: [36, 48], fs: 'open', farOver: true, nh: [-18, 28], ns: 'fist', nf: [-21, 0], ff: [18, 0], head: [-1, 0, 0], look: 'shout', wind: [9, -4] })],
       rest: [p({ hip: [-1, 26], lean: 4, twist: -0.4, fh: [28, 42], farOver: true, nh: [-14, 28], ns: 'fist', nf: [-18, 0], ff: [16, 0], look: 'focus' })],

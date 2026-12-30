@@ -95,6 +95,9 @@ function strokes(g: Ctx, a: Around, first: number, end: number, count: number): 
 // ------------------------------------------------------------------ Year 2038
 
 const SPLIT = 154;
+/** The counter turns over, and the paper begins to open; so many steps until it covers everything. */
+export const PAPER = 50;
+export const UNROLL = 14;
 const FULL = '2147483647';
 const EMPTY = '-2147483648';
 
@@ -131,10 +134,19 @@ function overflow(g: Ctx, a: Around): void {
   const slip = hit && since >= 0 ? Math.min(34, since * 7) : 0;
   for (let i = 0; i * strip < H; i++) {
     const high = (strip + 1) * clamp(u * 1.6 - i * 0.06);
-    if (high > 0) b(g, 0, i * strip, v.w, high, hit && t >= 50 ? 'cronIvoryDark' : i % 2 ? k.night : k.deep);
+    if (high > 0) b(g, 0, i * strip, v.w, high, i % 2 ? k.night : k.deep);
   }
   if (u < 1 && !hit) return;
-  if (hit && t >= 50) {
+  if (hit && t >= PAPER) {
+    // It opens from the middle, up and down: never from dark to pale in one step.
+    const open = clamp((t - PAPER + 1) / UNROLL) * clamp(u * 1.6);
+    const top = Math.round(98 - 98 * open);
+    const end = Math.round(98 + (H - 98) * open);
+    g.save();
+    g.beginPath();
+    g.rect(0, top, v.w, end - top);
+    g.clip();
+    b(g, 0, 0, v.w, H, 'cronIvoryDark');
     // The years on long paper strips, side by side, all of them running back.
     const tapes = years();
     for (let c = 0; c * 62 < v.w + 62; c++) {
@@ -148,6 +160,12 @@ function overflow(g: Ctx, a: Around): void {
       const p = gear(a.sprite.twin, r, n, 'cronIvoryDeep');
       stamp(g, p[calm || since >= 0 ? 0 : (((t >> 1) * way) % 4 + 4) % 4], px + (py < 100 ? -slip : slip), py, 1);
     }
+    if (calm) {
+      // By lamplight: with less motion there is less light, too.
+      g.globalAlpha = 0.6;
+      b(g, 0, 0, v.w, H, k.night);
+    }
+    g.restore();
   }
   if (since >= 0 && since < 26 && hit) b(g, 0, 98 - (26 - since) * 0.3, v.w, (26 - since) * 0.6, 'white');
 }

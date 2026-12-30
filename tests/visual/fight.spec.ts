@@ -162,6 +162,25 @@ test.describe('Fight.exe', () => {
     expect(errors).toEqual([]);
   });
 
+  test('whoever pauses right after the last blow of a ladder still sees its ending', async ({ page, isMobile }) => {
+    await prepare(page, { storage: { adam_os_fight: { mode: 'ladder', me: 'ping', rung: { ping: RUNGS - 1 } } } });
+    await open(page);
+    await button(page, 'Fight').click();
+    await screenIs(page, 'playing');
+    await dummy(page);
+    await hurry(page);
+    await set(page, 0, { wins: 1 });
+    await winRound(page, isMobile);
+    await expect.poll(() => read(page, (w) => w.phase)).toBe('over');
+    await button(page, 'Pause').click();
+    await screenIs(page, 'paused');
+    await button(page, 'Menu').click();
+    await screenIs(page, 'done');
+    await expect(stage(page)).toContainText(TEXT.en.endings.ping);
+    await button(page, 'Menu').click();
+    await screenIs(page, 'menu');
+  });
+
   test('it stands still while minimised, and when something else has the focus', async ({ page, isMobile }) => {
     await prepare(page);
     await open(page);
@@ -291,8 +310,33 @@ test.describe('Fight.exe', () => {
     await expect(async () => {
       await faceOff(page, { state: 'idle', stun: 0 });
       await press(page, 'KeyK');
-      await expect.poll(() => read(page, (w) => w.fighters[0].hp), { timeout: 700, intervals: [50] }).toBeLessThan(1000);
+      await expect.poll(() => read(page, (w) => w.fighters[0].hp), { timeout: 700, intervals: [50] }).toBeLessThan(ROSTER.adam.health);
     }).toPass({ timeout: 10_000 });
+  });
+
+  test('the bar under the fight shows every key, of one player and of two', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'needs a keyboard');
+    await prepare(page);
+    await open(page);
+    /** The keys that can really be read: nothing around them cuts them off. */
+    const caps = () => stage(page).locator('[data-keys] kbd').evaluateAll((all) => all.filter((k) => {
+      const b = k.getBoundingClientRect();
+      for (let up = k.parentElement; up; up = up.parentElement) {
+        const box = up.getBoundingClientRect();
+        if (getComputedStyle(up).overflow !== 'visible' && (b.left < box.left || b.right > box.right || b.top < box.top || b.bottom > box.bottom)) return false;
+      }
+      return b.width > 0;
+    }).map((k) => k.textContent));
+    for (const width of [1440, 1366]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 900 : 768 });
+      await start(page);
+      await expect.poll(caps).toEqual(['A', 'D', 'W', 'J', 'K', 'L', 'U', 'I', 'Space', 'S']);
+      await button(page, 'Pause').click();
+      await button(page, 'Menu').click();
+    }
+    await twoPlayers(page);
+    await start(page);
+    await expect.poll(caps).toEqual(['A', 'D', '←', '→', 'F', 'K', 'G', 'L', 'H', ';', 'R', 'I', 'T', 'O']);
   });
 
   test('two thumbs: one walks, one hits', async ({ page, isMobile }) => {
@@ -397,6 +441,27 @@ test.describe('Fight.exe', () => {
     await expect.poll(async () => (await box())!.width).toBeLessThan(from.width - 50);
   });
 
+  test('turning a tablet keeps the whole window in sight, and the fight waits', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'phones have no windows');
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await prepare(page);
+    await open(page);
+    await start(page);
+    const inside = async (width: number, height: number) => {
+      const b = (await page.getByRole('dialog', { name: 'Fight.exe' }).boundingBox())!;
+      return b.x >= 0 && b.y >= 0 && b.x + b.width <= width && b.y + b.height <= height;
+    };
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await expect.poll(() => inside(820, 1180)).toBe(true);
+    await screenIs(page, 'paused');
+    await button(page, 'Resume').click();
+    await screenIs(page, 'playing');
+    // A browser window that only gets smaller interrupts nobody.
+    await page.setViewportSize({ width: 800, height: 1000 });
+    await expect.poll(() => inside(800, 1000)).toBe(true);
+    await screenIs(page, 'playing');
+  });
+
   test('the whole menu fits a phone whose browser shows its bars', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phones only');
     await prepare(page);
@@ -455,6 +520,16 @@ test.describe('Fight.exe', () => {
     await expect(stage(page)).toHaveAttribute('data-full', 'false');
     await noSideScroll(page);
     expect(errors).toEqual([]);
+  });
+
+  test('full screen on an upright phone says that sideways is bigger', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phones only');
+    await prepare(page);
+    await open(page);
+    await button(page, 'Full screen').tap();
+    await expect(stage(page)).toHaveAttribute('data-full', 'true');
+    await start(page);
+    await expect(stage(page)).toContainText(TEXT.en.turn);
   });
 
   test('a small phone on its side gets a big picture', async ({ page, isMobile }) => {
@@ -726,6 +801,29 @@ test.describe('Fight.exe', () => {
     const inner = await win.evaluate((el) => Array.from(el.querySelectorAll('.overflow-auto')).some((n) => n.scrollWidth > n.clientWidth + 1));
     expect(inner).toBe(false);
     expect(errors).toEqual([]);
+  });
+
+  test('another size of the window leaves no old words over the fight', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the bar with the languages is under the game there');
+    await prepare(page);
+    await open(page);
+    await button(page, 'Fight').click();
+    await screenIs(page, 'playing');
+    const caller = stage(page).locator('[data-hud="caller"]');
+    await expect(caller).toBeVisible();
+    await expect(caller).toHaveText(TEXT.en.roundN(1));
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await expect(caller).toBeHidden();
+    await expect(caller).toHaveText(TEXT.en.go, { timeout: 10_000 });
+  });
+
+  test('in Arabic, a rival who is a woman is called one', async ({ page }) => {
+    const ar = TEXT.ar;
+    await prepare(page, { lang: 'ar', storage: { adam_os_fight: { mode: 'ladder', me: 'ping' } } });
+    await open(page);
+    expect(ladderOf('ping')[RUNGS - 1]).toBe('baud');
+    await expect(stage(page)).toContainText(ar.rival('baud'));
+    expect(ar.rival('baud')).not.toBe(ar.rival('cron'));
   });
 
   test('draws one art pixel on a whole number of screen pixels', async ({ page }) => {

@@ -51,7 +51,7 @@ export const Menu: React.FC<MenuProps> = ({ fight, ui, px, ar, tall, touch, shor
     <p className={`text-[12px] leading-4 ${versus ? 'truncate' : 'line-clamp-2'}`}>
       <span className="text-lavender">{ui.stage}: </span>
       <span className="text-text">{place}</span>
-      {!versus && at === RUNGS - 1 && <span className="text-textDim">. {ui.rival}: {ui.rivalNote}</span>}
+      {!versus && at === RUNGS - 1 && <span className="text-textDim">. {ui.rival(foe)}: {ui.rivalNote(foe)}</span>}
     </p>
   );
   const places = <Places value={save.place} onPick={(p) => change({ place: p })} ui={ui} touch={touch} />;
@@ -67,7 +67,7 @@ export const Menu: React.FC<MenuProps> = ({ fight, ui, px, ar, tall, touch, shor
   // ------------------------------------------------------------------ under the picture: a phone held upright
   if (tall)
     return (
-      <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-1 ${short ? 'pt-0.5 gap-1' : 'pt-1.5 gap-2'} flex flex-col bg-panel text-textDim`}>
+      <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${short ? 'pt-0.5 gap-1' : 'px-1 pt-1.5 gap-2'} flex flex-col bg-panel text-textDim`}>
         <div className="grid grid-cols-2 gap-x-2">
           <section className="min-w-0">
             {!short && <div className="px-1">{who(0)}</div>}
@@ -83,8 +83,8 @@ export const Menu: React.FC<MenuProps> = ({ fight, ui, px, ar, tall, touch, shor
           ) : (
             <section className="min-w-0 space-y-0.5 overflow-hidden pe-1">
               {short && who(0, true)}
-              {form(save.me)}
-              {about(save.me, short ? 'line-clamp-3' : 'line-clamp-5')}
+              {!short && form(save.me)}
+              {about(save.me, short ? 'line-clamp-4' : 'line-clamp-5')}
             </section>
           )}
         </div>

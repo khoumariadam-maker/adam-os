@@ -7,7 +7,7 @@ import { EN } from './text-en';
 
 export type ButtonName = 'light' | 'heavy' | 'block' | 'dash' | 'shot' | 'super' | 'move' | 'jump' | 'charge';
 /** The three things a newcomer is told once. */
-export type HintId = 'charge' | 'over' | 'fly';
+export type HintId = 'charge' | 'over' | 'fly' | 'shot' | 'chase';
 /** What the help dialog explains besides the buttons. */
 export type TrickId = 'fly' | 'over' | 'perfect' | 'chase' | 'escape' | 'struggle';
 
@@ -36,7 +36,7 @@ export interface Text {
   wins: (id: FighterId) => string; youWin: string; youLose: string;
   ladderStep: (n: number, of: number) => string; ladderDone: string;
   /** The last one of a ladder, and what is special about that fight. */
-  rival: string; rivalNote: string;
+  rival: (id: FighterId) => string; rivalNote: (id: FighterId) => string;
   /** Small calls next to the bars. */
   perfect: string; guardBreak: string; full100: string; overclock: string; formOver: string; noCharge: string; clash: string;
   wallBreak: string; escape: string; chase: string;
@@ -49,7 +49,7 @@ export interface Text {
   /** `{key}` is where the key goes. */
   hints: Record<HintId, string>; touchHints: Record<HintId, string>;
   /** Help: controls. */
-  helpTips: string; tricks: Record<TrickId, { name: string; how: string }>; touchTips: string[];
+  helpTips: string; tricks: Record<TrickId, { name: string; how: string }>; touchTips: string[]; turn: string;
   keyMouse: { space: string; shift: string; or: string; twice: string; left: string; right: string };
   onePlayer: string; action: string;
   /** Help: the move list. */

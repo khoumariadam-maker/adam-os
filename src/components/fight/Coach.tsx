@@ -6,25 +6,32 @@ import { Btn, type Hand } from './Caps';
 import type { HintId } from './text';
 import type { Fight } from './useFight';
 
-/** The key each hint is about. */
-const KEY: Record<HintId, Button> = { charge: 'charge', over: 'charge', fly: 'up' };
 /** Most useful first: each has its moment, and nobody is told what he is doing already. */
-const ORDER: HintId[] = ['over', 'fly', 'charge'];
+const ORDER: HintId[] = ['over', 'chase', 'fly', 'charge', 'shot'];
 const NOW: Record<HintId, (f: Fighter) => boolean> = {
   over: (f) => f.charge >= RULES.CHARGE_MAX && !f.form && f.rest <= 0,
   fly: (f) => f.state === 'air',
   charge: (f) => f.charge < RULES.CHARGE_MAX / 2 && !f.form && f.y === 0,
+  shot: (f) => f.charge >= RULES.COST.shot[f.form ? 1 : 0] && (f.state === 'idle' || f.state === 'walk'),
+  chase: (f) => f.chaseLeft > 0,
 };
 const DONE: Record<HintId, (f: Fighter) => boolean> = {
-  over: (f) => f.state === 'overclock' || f.form,
+  over: (f) => f.state === 'overclock' || f.form || f.move === 'super',
   fly: (f) => f.state === 'fly',
   charge: (f) => f.state === 'charge' && f.t > 30,
+  shot: (f) => f.move === 'shot' || f.move === 'special' || f.move === 'beam',
+  chase: (f) => f.state === 'chase',
+};
+/** What it says is no longer true. */
+const LATE: Partial<Record<HintId, (f: Fighter) => boolean>> = {
+  over: (f) => f.charge < RULES.CHARGE_MAX,
+  charge: (f) => f.charge >= RULES.CHARGE_MAX,
 };
 /** Steps: how long one stays, the quiet between two, and before the first. */
 const STAY = 420;
 const QUIET = 360;
 
-/** Three short lines for a newcomer, one at a time, each once ever. Doing it takes the line away. */
+/** Five short lines for a newcomer, one at a time, each once ever. Doing it takes the line away. */
 export const Coach: React.FC<{ fight: Fight; hand: Hand; wait: number; className: string; onShow: (up: boolean) => void }> = ({ fight, hand, wait, className, onShow }) => {
   const { watch, told, bout, save, world } = fight;
   const [hint, setHint] = useState<HintId | null>(null);
@@ -43,7 +50,7 @@ export const Coach: React.FC<{ fight: Fight; hand: Hand; wait: number; className
     };
     const look = (w: World) => {
       const f = w.fighters[0];
-      if (now && (w.phase !== 'fight' || w.time > end || DONE[now](f))) {
+      if (now && (w.phase !== 'fight' || w.time > end || DONE[now](f) || LATE[now]?.(f))) {
         quiet = w.time + QUIET;
         show(null);
       }
@@ -72,14 +79,13 @@ export const Coach: React.FC<{ fight: Fight; hand: Hand; wait: number; className
   }, [hint, onShow]);
 
   const { ui, touch } = hand;
-  const [before, after] = hint ? (touch ? ui.touchHints : ui.hints)[hint].split('{key}') : [];
+  /** Words and, at the odd places, the keys between them. */
+  const parts = hint ? (touch ? ui.touchHints : ui.hints)[hint].split(/\{(\w+)\}/) : [];
   return (
     <div role="status" className={`pointer-events-none flex justify-center ${className}`}>
       {hint && (
         <p data-hint={hint} dir="auto" className="win9x-box-raised bg-panel text-text text-[13px] leading-5 px-3 py-1.5 inline-flex flex-wrap items-center justify-center gap-x-1.5 text-center">
-          <span>{before.trim()}</span>
-          {after !== undefined && <Btn of={KEY[hint]} hand={hand} />}
-          {after && <span>{after.trim()}</span>}
+          {parts.map((part, i) => (i % 2 ? <Btn key={i} of={part as Button} hand={hand} /> : part.trim() && <span key={i}>{part.trim()}</span>))}
         </p>
       )}
     </div>

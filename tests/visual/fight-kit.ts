@@ -63,7 +63,7 @@ export const square = (page: Page, { gap = 36, x, me = {}, foe = {} }: { gap?: n
           x: at + i * apart, y: 0, vx: 0, vy: 0, face: (i ? -1 : 1) * Math.sign(apart), state: 'idle', t: 0, move: null, stun: 0, safe: 0, shotSafe: 0, guard: 100, shove: 0, spiked: false,
           landed: 0, touched: 'no', slow: { to: 1, left: 0 }, combo: { hits: 0, damage: 0, juggle: 0 }, chases: 0, chaseLeft: 0, escapeWait: 0, wings: 170, airDash: true, ...(i ? two : one),
         });
-        Object.assign(f.own, { aloft: false, riposte: 0, age: 0, blows: 0, lastShot: 0, splats: 0, big: false, through: 0 });
+        Object.assign(f.own, { aloft: false, riposte: 0, age: 0, blows: 0, lastShot: 0, splats: 0, big: false, through: 0, typed: [] });
       });
     },
     [x ?? RULES.STAGE_W / 2 - gap / 2, gap, me, foe] as const

@@ -134,6 +134,14 @@ export const FightWindow: React.FC = () => {
     return () => window.removeEventListener('pointerdown', away, true);
   }, [screen, host, pause]);
 
+  // A tablet that is turned moves the window under his fingers.
+  useEffect(() => {
+    if (screen !== 'playing' || full) return;
+    const turned = window.matchMedia('(orientation: portrait)');
+    turned.addEventListener('change', pause);
+    return () => turned.removeEventListener('change', pause);
+  }, [screen, full, pause]);
+
   // This window is nearly as big as a small laptop's screen. New windows open a step further than the last one,
   // which would push the Fight button under the taskbar: it moves back in once, and is the visitor's from then on.
   useEffect(() => {
@@ -203,19 +211,22 @@ export const FightWindow: React.FC = () => {
   const friends = fight.save.mode === 'versus' && fight.save.friend && !touch;
   // Everybody's keys. In the bar whole keys drop out when it is too narrow; elsewhere they take a second line.
   const hints = (wrap: boolean) => (
-    <div dir={friends ? 'ltr' : undefined} className={`flex flex-wrap items-center overflow-hidden ${friends ? 'gap-x-4' : 'gap-x-3'} ${wrap ? 'justify-center' : 'h-7'}`}>
+    <div data-keys className={`flex flex-wrap items-center overflow-hidden ${friends ? 'gap-x-4' : 'gap-x-3'} ${wrap ? 'justify-center' : 'h-7'}`}>
       {friends
-        ? ([[1, LEFT], [2, RIGHT]] as const).map(([n, keys]) => (
-            // Player 1 stands on the left in every language.
-            <span key={n} dir={ar ? 'rtl' : 'ltr'} className="flex items-center gap-x-2 h-7">
-              <span className="text-lavender whitespace-nowrap">{ui.player(n)}</span>
-              {caps([keys.left[0], keys.right[0]], ui.buttons.move)}
-              {caps(keys.light, ui.buttons.light)}
-              {caps(keys.heavy, ui.buttons.heavy)}
-              {caps(keys.block, ui.buttons.block)}
+        ? // What each button does, once, with the keys of both: yellow is player 1 and red player 2, like the numbers over their heads.
+          (['move', 'light', 'heavy', 'block', 'shot', 'super'] as const).map((name) => (
+            <span key={name} className="inline-flex items-center gap-1.5 h-7 whitespace-nowrap">
+              <span dir="ltr" className="inline-flex gap-1">
+                {([[1, LEFT, 'border-[#ffe55c]'], [2, RIGHT, 'border-[#ff3a66]']] as const).map(([n, keys, tone]) => (
+                  <span key={n} title={ui.player(n)} className={`inline-flex gap-0.5 pb-px border-b-2 ${tone}`}>
+                    {(name === 'move' ? [keys.left[0], keys.right[0]] : [keys[name][0]]).map((c) => <Cap key={c}>{capLabel(c, ui, layout)}</Cap>)}
+                  </span>
+                ))}
+              </span>
+              <span>{ui.buttons[name]}</span>
             </span>
           ))
-        : ([[['KeyA', 'KeyD'], 'move'], [['KeyW'], 'jump'], [['KeyJ'], 'light'], [['KeyK'], 'heavy'], [['KeyL'], 'block'], [['Space'], 'dash'], [['KeyS'], 'charge']] as const).map(([codes, name]) => (
+        : ([[['KeyA', 'KeyD'], 'move'], [['KeyW'], 'jump'], [['KeyJ'], 'light'], [['KeyK'], 'heavy'], [['KeyL'], 'block'], [['KeyU'], 'shot'], [['KeyI'], 'super'], [['Space'], 'dash'], [['KeyS'], 'charge']] as const).map(([codes, name]) => (
             <React.Fragment key={name}>{caps(codes, ui.buttons[name])}</React.Fragment>
           ))}
     </div>
@@ -287,7 +298,7 @@ export const FightWindow: React.FC = () => {
       )}
       {tall && screen === 'menu' && <Menu {...{ fight, ui, px, ar, tall, touch }} short={view.small} onFight={main} hints={friends ? hints(true) : undefined} />}
       {tall && playing && early && !touch && <div className="px-3 py-2 text-[12px] text-textDim">{hints(true)}</div>}
-      {tall && playing && touch && <Pads {...{ fight, ui, px, calm }} over={false} />}
+      {tall && playing && touch && <Pads {...{ fight, ui, px, calm }} over={false} turn={full} />}
       {tall && !playing && screen !== 'menu' && <Panel {...{ fight, ui, px, ar, tall, touch, onHelp }} short={tall && view.small} onMain={main} onAgain={() => go(fight.again)} />}
 
       {/* The end of the ladder is the one result the bars don't announce: they are gone by then. */}

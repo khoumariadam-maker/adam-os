@@ -132,7 +132,7 @@ const Struggle: React.FC<{ ui: Text; px: string; ar: boolean; calm: boolean; tou
       ) : (
         caps(SOLO)
       )}
-      <p data-hud="ahead" dir="auto" className={`${px} text-[12px] leading-4`} style={{ textShadow: INK, fontWeight: ar ? 700 : undefined }} />
+      <p data-hud="ahead" dir="auto" className={`${px} text-[12px] leading-4 ${touch ? 'bg-base px-1.5 empty:hidden' : ''}`} style={{ textShadow: INK, fontWeight: ar ? 700 : undefined }} />
     </div>
   );
 };

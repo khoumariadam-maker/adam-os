@@ -15,7 +15,7 @@ const MID = RULES.STAGE_W / 2;
 
 /** Straight into a fight of these two, with the hints for newcomers already told. */
 const versus = async (page: Page, me: FighterId, foe: FighterId, more: Record<string, unknown> = {}) => {
-  await prepare(page, { storage: { adam_os_fight: { mode: 'versus', me, foe, place: 'board', told: ['charge', 'over', 'fly'], ...more } } });
+  await prepare(page, { storage: { adam_os_fight: { mode: 'versus', me, foe, place: 'board', told: ['charge', 'over', 'fly', 'shot', 'chase'], ...more } } });
   await open(page);
   await button(page, EN.fight).click();
   await screenIs(page, 'playing');
@@ -58,6 +58,28 @@ test.describe('Fight.exe, move by move', () => {
     expect(await read(page, (w) => w.fighters[1].hp)).toBe(PLENTY.hp - (await total(page, 0)));
     await expect(stage(page).locator('[data-hud="combo-0"]')).toContainText(EN.hits(combo.hits));
     expect(errors).toEqual([]);
+  });
+
+  test('typed at a person\'s own speed, ahead of the blows: the whole string comes out', async ({ page, isMobile }) => {
+    await versus(page, 'firewall', 'spider');
+    await dummy(page);
+    const hands = new Hands(page, isMobile);
+    const swings = async () => (await eventsOf(page, 'swing')).filter((e) => e.side === 0).map((e) => e.move);
+    for (const [buttons, moves] of [
+      [['heavy', 'heavy', 'heavy'], ['heavy', 'heavy2', 'heavy3']],
+      [['light', 'light', 'light', 'heavy'], ['light1', 'light2', 'light3', 'mixB']],
+    ] as Array<[Button[], MoveId[]]>) {
+      await again(async () => {
+        await square(page, { foe: PLENTY });
+        await record(page);
+        // Nobody waits for the blow to land before he presses the next one.
+        for (const b of buttons) {
+          await hands.tap(b, 60);
+          await page.waitForTimeout(70);
+        }
+        await expect.poll(swings, { timeout: 2500 }).toEqual(moves);
+      });
+    }
   });
 
   test('heavy, light: Cold Joint, and his feet stick to the floor', async ({ page, isMobile }) => {

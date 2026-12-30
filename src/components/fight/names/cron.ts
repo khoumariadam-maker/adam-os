@@ -9,8 +9,8 @@ export const CRON_NAMES: Record<'en' | 'ar', Names> = {
     moves: {
       light1: 'On the Dot', light2: 'Second Hand', light3: 'Double Booked', light4: 'Round the Clock',
       heavy: 'Minute Hand', heavy2: 'Hour Hand', heavy3: 'Full Rotation', smash: 'Mainspring',
-      launch: 'High Noon', mixA: 'Quarter Past', mixB: 'Five to Twelve', mixC: 'Half Past', mixD: 'Overtime',
-      sweep: 'Low Tick', lunge: 'Early Arrival', ram: 'Rush Hour',
+      launch: 'Noon', mixA: 'Quarter Past', mixB: 'Five to Twelve', mixC: 'Half Past', mixD: 'Overtime',
+      sweep: 'Low Tick', lunge: 'Early Arrival', ram: 'Peak Hour',
       airLight: 'Split Second', airLight2: 'Time Flies', airLight3: 'Wind Up', airHeavy: 'Deadline', airMix: 'Fast Forward',
       shot: 'Tick', special: 'Scheduled Task', beam: 'Time Slice', super: 'Midnight', final: 'Year 2038',
     },

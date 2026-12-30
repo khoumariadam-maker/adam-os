@@ -41,7 +41,7 @@ const Arrow: React.FC<{ className: string; d: string }> = ({ className, d }) => 
 );
 
 /** The controls of a phone. Over the picture (`over`) they let a little of it shine through. */
-export const Pads: React.FC<{ fight: Fight; ui: Text; px: string; over: boolean; calm: boolean }> = ({ fight, ui, px, over, calm }) => {
+export const Pads: React.FC<{ fight: Fight; ui: Text; px: string; over: boolean; calm: boolean; /** Upright, although the whole screen is his. */ turn?: boolean }> = ({ fight, ui, px, over, calm, turn }) => {
   const { watch, hear, hands, world } = fight;
   const { stickZone, padZone, base, knob, stickHandlers, padHandlers } = useTouch(hands, () => world.current?.fighters[0].state === 'fly');
 
@@ -96,7 +96,7 @@ export const Pads: React.FC<{ fight: Fight; ui: Text; px: string; over: boolean;
         className={`relative pointer-events-auto ${over ? 'w-[42%] h-full' : 'flex-1 min-w-0'}`}
         style={{ touchAction: 'none' }}
       >
-        {!over && <p dir="auto" className="absolute top-2 left-3 w-[calc(100vw-108px)] [@media(min-height:740px)]:w-[calc(100vw-24px)] text-[12px] leading-4 text-textDim pointer-events-none">{ui.touchTips[0]}</p>}
+        {!over && <p dir="auto" className="absolute top-2 left-3 w-[calc(100vw-108px)] [@media(min-height:740px)]:w-[calc(100vw-24px)] text-[12px] leading-4 text-textDim pointer-events-none">{ui.touchTips[0]}{turn && <span className="block pt-1 text-text">{ui.turn}</span>}</p>}
         <div
           ref={base}
           className={`absolute rounded-full border-2 border-slate bg-panel2 text-lavender shadow-[inset_2px_2px_0_rgb(var(--c-shade)),inset_-2px_-2px_0_rgb(var(--c-hilite))] ${see}`}

@@ -135,7 +135,7 @@ const Result: React.FC<PartProps> = ({ fight, ui, px, ar, short }) => {
           <p className="text-[13px] leading-5 min-w-0">
             <span className="text-lavender">{ui.upNext}: </span>
             <b className="text-text font-semibold">{ui.names[next.id]}</b>. {ui.stages[next.place]}.
-            {at === RUNGS - 1 && <> {ui.rival}: {ui.rivalNote}</>}
+            {at === RUNGS - 1 && <> {ui.rival(next.id)}: {ui.rivalNote(next.id)}</>}
           </p>
         </div>
       )}

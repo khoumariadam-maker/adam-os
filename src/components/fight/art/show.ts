@@ -63,6 +63,8 @@ export interface Show {
   /** Two steps in two tones, on the biggest hits. */
   impact: { x: number; y: number; t: number; by: Side; c: Shade } | null;
   lastSlam: number;
+  /** Until this step the picture is as pale as a flash already: an impact in two tones would beat against it. */
+  pale: number;
   /** How dark the stage is behind them, 0 to 3. */
   dim: number;
   /** The picture enlarged round a place on the stage: 1, 1.5 or 2 times. */
@@ -92,7 +94,7 @@ export interface Show {
 
 export const newShow = (): Show => ({
   camX: RULES.STAGE_W / 2, camY: 0, lead: 0, craters: [], t: 0, bits: [], nextBit: 0, bursts: [], ghosts: [], wires: [], streaks: [], bolts: [], stones: [], cracks: [], prints: [], fades: [],
-  shake: 0, shakeX: 0, shakeY: 0, flash: { c: 'white', left: 0 }, lastFlash: -FLASH_GAP, impact: null, lastSlam: -999, dim: 0, lens: { z: 1, x: 0, y: 0 }, rush: { dir: 1, left: 0, c: 'slate' },
+  shake: 0, shakeX: 0, shakeY: 0, flash: { c: 'white', left: 0 }, lastFlash: -FLASH_GAP, impact: null, lastSlam: -999, pale: -1, dim: 0, lens: { z: 1, x: 0, y: 0 }, rush: { dir: 1, left: 0, c: 'slate' },
   pulses: [], waves: [], band: null, ko: null, roll: null, struck: [0, 0], lastStruck: -99, tuck: [0, 0], last: [null, null], landed: [-99, -99],
 });
 /** A new round: the floor is whole again. The clock of the flashes goes on. */
@@ -182,6 +184,7 @@ export function flash(s: Show, c: Shade, steps: number, calm: boolean): boolean 
 }
 /** The frame of the hit itself, in two tones. Counts as a flash. */
 export function slam(s: Show, x: number, y: number, by: Side, c: Shade, calm: boolean): boolean {
+  if (s.t < s.pale) return flash(s, 'white', 3, calm);
   if (!take(s, calm)) return false;
   s.impact = { x, y, t: 0, by, c };
   s.lastSlam = s.t;

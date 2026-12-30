@@ -140,7 +140,7 @@ export const CRON_MOVES: Partial<Record<MoveId, Swing>> = {
     hit: [p({ hip: [12, 21], lean: 34, twist: -0.9, farOver: true, fh: [47, 46], short: -2, nh: [-16, 50], long: 172, nf: [-30, 5], na: -52, ff: [26, 0], head: [2, 1, -18], look: 'grit', wind: [12, 2], smear: [{ kind: 'streak', a: [-40, 44], b: [71, 45.6], w: 14, ...STAB }] })],
     rest: [p({ hip: [10, 23], lean: 24, twist: -0.6, farOver: true, fh: [38, 42], short: 14, nh: [-14, 44], long: 184, nf: [-22, 0], ff: [23, 0], look: 'focus', wind: [4, 1] })],
   },
-  // Rush Hour: head down, and the whole clock goes first, spinning on its edge.
+  // Peak Hour: head down, and the whole clock goes first, spinning on its edge.
   ram: {
     wind: [p({ hip: [-6, 22], lean: 24, nh: [-18, 24], long: 200, fh: [4, 28], short: 200, nf: [-20, 0], ff: [12, 0], head: [0, -2, 30], look: 'grit', wind: [-2, 0] })],
     hit: [p({ hip: [10, 23], lean: 58, nh: [-18, 40], long: 172, fh: [-10, 32], short: 186, nf: [-30, 8], na: -62, ff: [18, 0], head: [2, -2, 78], look: 'shout', wind: [16, 3], smear: [{ kind: 'arc', at: [30, 38], r: 34, from: -84, to: 84, w: 13, ...EDGE }, { kind: 'streak', a: [-70, 34], b: [16, 38], w: 30, back: true, ...THIN }] })],

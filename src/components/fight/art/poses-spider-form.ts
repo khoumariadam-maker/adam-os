@@ -108,7 +108,7 @@ export const SPIDER_WEB: NonNullable<Book['form']> = {
     },
     // Thread Pool: he doesn't hold the rope any more. He points.
     beam: {
-      wind: [q({ hip: [-5, 23], lean: -10, twist: -0.6, nh: [-24, 28], fh: [4, 58], fs: 'fist', nf: [-18, 0], ff: [15, 0], look: 'grit', wind: [-2, -4] })],
+      wind: [q({ hip: [-5, 23], lean: -10, twist: -0.6, nh: [-24, 28], fh: [15, 30], fs: 'fist', nf: [-18, 0], ff: [15, 0], look: 'grit', wind: [-2, -4] })],
       hit: [q({ hip: [1, 22], lean: 12, twist: -0.8, farOver: true, nh: [-28, 40], ns: 'open', fh: [40, 47], fs: 'flat', nf: [-22, 0], na: -10, ff: [19, 0], head: [-1, 0, -4], look: 'shout', wind: [9, -4], smear: [{ kind: 'streak', a: [-10, 46], b: [42, 47], w: 14, ...BLUE }] })],
       rest: [q({ hip: [0, 24], lean: 12, nh: [-18, 32], fh: [26, 38], wind: [3, 2] })],
     },

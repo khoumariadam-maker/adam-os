@@ -90,7 +90,7 @@ export const Ladder: React.FC<{ me: FighterId; at: number; ui: Text; px: string;
         const rival = i === RUNGS - 1;
         const beaten = i < at;
         return (
-          <li key={id} aria-current={i === at ? 'step' : undefined} aria-label={`${ui.names[id]}, ${ui.stages[where[i]]}${rival ? `, ${ui.rival}` : ''}`} title={`${ui.names[id]}, ${ui.stages[where[i]]}`} className="relative min-w-0">
+          <li key={id} aria-current={i === at ? 'step' : undefined} aria-label={`${ui.names[id]}, ${ui.stages[where[i]]}${rival ? `, ${ui.rival(id)}` : ''}`} title={`${ui.names[id]}, ${ui.stages[where[i]]}`} className="relative min-w-0">
             <span aria-hidden="true" className={`block ${FRAME} ${i === at ? CHOSEN.red : 'border-slate'}`}>
               <span className={`flex items-center justify-center overflow-hidden ${short ? 'h-10' : 'h-12'} ${i === at ? '' : beaten ? 'opacity-40' : 'opacity-70'}`}>
                 <Portrait id={id} mirror />
@@ -99,7 +99,7 @@ export const Ladder: React.FC<{ me: FighterId; at: number; ui: Text; px: string;
             </span>
             {beaten && <PixelIcon name="check" size={32} className="absolute inset-x-0 top-1.5 mx-auto" />}
             {rival && (
-              <span aria-hidden="true" className={`absolute ${places ? 'top-[36px]' : 'bottom-0'} inset-x-0 mx-auto w-max max-w-full px-1 bg-[#ff3a66] text-[#0b0b10] border border-[#0b0b10] text-center leading-4 text-[11px] ${px} ${ar ? 'font-bold' : ''}`}>{ui.rival}</span>
+              <span aria-hidden="true" className={`absolute ${places ? 'top-[36px]' : 'bottom-0'} inset-x-0 mx-auto w-max max-w-full px-1 bg-[#ff3a66] text-[#0b0b10] border border-[#0b0b10] text-center leading-4 text-[11px] ${px} ${ar ? 'font-bold' : ''}`}>{ui.rival(id)}</span>
             )}
           </li>
         );

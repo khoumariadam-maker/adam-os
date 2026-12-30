@@ -55,6 +55,8 @@ export function focus(show: Show, w: World, calm: boolean): void {
   lens.z = 1;
   if (calm) return;
   if (w.flash?.kind === 'overclock') {
+    // Both at once: neither of them is the star, and both have to be in the picture.
+    if (w.fighters.every((f) => f.state === 'overclock')) return;
     const f = w.fighters[w.flash.side];
     if (f.state !== 'overclock') return;
     [lens.x, lens.y] = [f.x, f.y];
