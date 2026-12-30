@@ -84,6 +84,16 @@ export const clampPosition = (pos: Point, size: Size): Point => {
   };
 };
 
+// After the browser window or the tablet has turned or shrunk: all of it back on the screen, if it fits there.
+const insidePosition = (pos: Point, size: Size): Point => {
+  const { w, h } = viewport();
+  const p = clampPosition(pos, size);
+  return {
+    x: size.width <= w ? Math.max(0, Math.min(p.x, w - size.width)) : p.x,
+    y: Math.max(0, Math.min(p.y, h - TASKBAR_HEIGHT - size.height)),
+  };
+};
+
 const cascadePosition = (size: Size, openCount: number): Point => {
   const { w, h } = viewport();
   const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
@@ -180,7 +190,7 @@ const reducer = (state: State, action: Action): State => {
       state.order.forEach((id) => {
         const win = next.windows[id];
         const size = fitSize(win.size);
-        next = patch(next, id, { size, position: clampPosition(win.position, size) });
+        next = patch(next, id, { size, position: insidePosition(win.position, size) });
       });
       return next;
     }
