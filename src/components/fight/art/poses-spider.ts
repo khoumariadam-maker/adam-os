@@ -1,19 +1,14 @@
-// Pixel Spider's poses. He never stands still: loose hands, high knees, and kicks where others punch.
+// Pixel Spider's poses. He never stands still: loose hands, high knees, and kicks where others punch. His moves are in
+// poses-spider-moves and -more, his form in poses-spider-form.
 
 import type { Book } from './book';
-import type { Pose } from './pose';
+import { G, p } from './poses-spider-base';
+import { SPIDER_WEB } from './poses-spider-form';
+import { SPIDER_STRIKES } from './poses-spider-moves';
+import { SPIDER_REST } from './poses-spider-more';
+import { PROP } from './spider-props';
 
-const G: Pose = {
-  hip: [-1, 24], lean: 16, twist: -0.1, head: [0, 0, -4], nh: [9, 28], fh: [24, 32], nb: 1, fb: 1, ns: 'open', fs: 'open',
-  nf: [-14, 0], ff: [13, 0], na: -4, fa: 0, nk: 1, fk: 1, look: 'calm', rot: 0, wind: [0, 0], prop: 0,
-};
-const p = (d: Partial<Pose>): Pose => ({ ...G, ...d });
-const PALE = { c: 'lavender', core: 'white' } as const;
-const BLUE = { c: 'cobaltPale', core: 'white' } as const;
-
-const down = p({ hip: [2, 9], rot: -90, lean: 0, head: [0, -1, 8], nh: [-3, 24], fh: [0, 36], nf: [4, -16], ff: [10, -12], na: 0, look: 'hurt' });
-const throwAt = p({ hip: [3, 23], lean: 20, twist: 0.8, chin: true, nh: [28, 42], fh: [-8, 34], nf: [-17, 1], na: -24, ff: [16, 0], look: 'focus', head: [-3, 1, -6], wind: [3, 0], smear: [{ kind: 'arc', at: [2, 40], r: 32, from: -110, to: 4, w: 9, ...PALE }] });
-
+const down = p({ hip: [2, 13], rot: -90, lean: 0, head: [0, -1, 8], nh: [-3, 24], fh: [0, 36], nf: [4, -16], ff: [10, -12], na: 0, look: 'hurt' });
 export const SPIDER: Book = {
   guard: G,
   idle: [
@@ -69,14 +64,15 @@ export const SPIDER: Book = {
   ],
   // He winds up a thread between his hands, faster and faster.
   charge: [
-    p({ hip: [-1, 20], lean: 10, nh: [11, 43], fh: [25, 33], ns: 'grip', fs: 'grip', prop: 1, nf: [-17, 0], ff: [16, 0], head: [0, -1, 6], look: 'grit', wind: [0, -4] }),
-    p({ hip: [-1, 19], lean: 12, nh: [11, 32], fh: [25, 43], ns: 'grip', fs: 'grip', prop: 1, nf: [-17, 0], ff: [16, 0], head: [0, -1, 8], look: 'grit', wind: [1, -6] }),
+    p({ hip: [-1, 20], lean: 10, nh: [11, 43], fh: [25, 33], ns: 'grip', fs: 'grip', prop: PROP.thread, nf: [-17, 0], ff: [16, 0], head: [0, -1, 6], look: 'grit', wind: [0, -4] }),
+    p({ hip: [-1, 19], lean: 12, nh: [11, 32], fh: [25, 43], ns: 'grip', fs: 'grip', prop: PROP.thread, nf: [-17, 0], ff: [16, 0], head: [0, -1, 8], look: 'grit', wind: [1, -6] }),
   ],
-  // Curls up around the thread, then snaps it: arms and legs like an opened umbrella.
+  // Pulls the thread round himself, arms crossed, until there is hardly anything of him to see; then he snaps it.
   overclock: {
     wind: [
-      p({ hip: [-1, 14], lean: 44, nh: [12, 20], fh: [18, 24], ns: 'grip', fs: 'grip', prop: 1, look: 'grit', head: [0, 0, 16] }),
-      p({ hip: [0, 12], lean: 52, nh: [8, 14], fh: [16, 16], ns: 'grip', fs: 'grip', prop: 1, look: 'grit', head: [0, 0, 20], wind: [0, 3] }),
+      p({ hip: [-1, 19], lean: 16, nh: [18, 36], fh: [24, 30], ns: 'grip', fs: 'grip', prop: PROP.thread, look: 'grit', head: [-2, -1, 14] }),
+      p({ hip: [-2, 22], lean: 2, twist: 0, nh: [13, 40], fh: [5, 38], ns: 'grip', fs: 'grip', nf: [-7, 0], ff: [8, 0], look: 'grit', head: [0, -2, 10], wind: [0, 1] }),
+      p({ hip: [-2, 21], lean: 2, twist: 0, nh: [13, 42], fh: [5, 40], ns: 'grip', fs: 'grip', nf: [-6, 0], ff: [6, 0], look: 'down', head: [0, -3, 14], wind: [0, 2] }),
     ],
     go: [
       p({ hip: [0, 32], lean: -6, twist: 0, nh: [-26, 52], fh: [26, 54], ns: 'open', fs: 'open', nf: [-17, 6], na: -30, ff: [17, 7], fa: -10, head: [0, 1, -10], look: 'shout', wind: [0, -8] }),
@@ -99,72 +95,53 @@ export const SPIDER: Book = {
     p({ hip: [-1, 26], lean: 2, nh: [-10, 28], fh: [21, 60], nf: [-9, 0], ff: [9, 0], look: 'smile' }),
     p({ hip: [-1, 26], lean: 2, nh: [-10, 28], fh: [15, 62], nf: [-9, 0], ff: [9, 0], look: 'smile' }),
   ],
-  moves: {
-    light1: {
-      wind: [p({ hip: [-3, 23], lean: 8, twist: 0.5, fh: [4, 44], nh: [4, 36], look: 'focus' })],
-      hit: [p({ hip: [3, 23], lean: 18, twist: -0.2, farOver: true, fh: [36, 46], fs: 'flat', nh: [-9, 34], nf: [-17, 1], na: -20, ff: [16, 0], head: [-3, 0, -4], look: 'focus', wind: [3, 0], smear: [{ kind: 'streak', a: [-8, 42], b: [37, 47], w: 12, ...PALE }] })],
-      rest: [p({ hip: [1, 24], lean: 16, twist: -0.3, fh: [25, 42], nh: [0, 34], look: 'focus' })],
-    },
-    light2: {
-      wind: [p({ hip: [-3, 27], lean: -4, ff: [8, 18], fa: 0, nf: [-7, 0], nh: [-8, 36], fh: [16, 46], look: 'focus' })],
-      hit: [
-        p({ hip: [2, 27], lean: -14, ff: [36, 32], fa: 12, nf: [-7, 0], nh: [-14, 34], fh: [14, 46], look: 'focus', wind: [3, 0], smear: [{ kind: 'arc', at: [2, 30], r: 38, from: -60, to: 4, w: 12, back: true, ...PALE }] }),
-        p({ hip: [2, 29], lean: -26, ff: [35, 53], fa: 34, nf: [-7, 0], na: -6, nh: [-20, 36], fh: [8, 48], look: 'shout', wind: [3, -2], smear: [{ kind: 'arc', at: [2, 32], r: 42, from: -50, to: 34, w: 14, back: true, ...PALE }] }),
-      ],
-      rest: [p({ hip: [1, 26], lean: 2, ff: [18, 14], fa: 4, nf: [-8, 0], nh: [-4, 34], fh: [18, 42], look: 'focus' })],
-    },
-    light3: {
-      wind: [p({ hip: [-2, 25], lean: 22, twist: 0.8, nf: [-16, 12], na: -40, ff: [4, 0], nh: [16, 32], fh: [2, 34], look: 'focus' })],
-      hit: [p({ hip: [4, 28], lean: -22, twist: 0.8, nf: [40, 45], na: 20, ff: [0, 0], nh: [-12, 40], fh: [-16, 34], look: 'shout', wind: [5, -1], smear: [{ kind: 'arc', at: [2, 36], r: 46, from: -160, to: 8, w: 16, flat: 0.6, back: true, ...BLUE }] })],
-      rest: [p({ hip: [3, 26], lean: 4, twist: 0.4, nf: [22, 22], na: 0, ff: [2, 0], nh: [-4, 36], fh: [8, 36], look: 'focus' })],
-    },
-    heavy: {
-      wind: [
-        p({ hip: [-4, 17], lean: 30, twist: -0.8, nh: [-16, 26], fh: [6, 24], nf: [-15, 0], ff: [10, 0], look: 'grit' }),
-        p({ hip: [-2, 24], lean: 14, twist: -1, nh: [-20, 34], fh: [-10, 36], nf: [-8, 0], ff: [12, 14], fa: -10, look: 'grit', wind: [-2, 0] }),
-      ],
-      hit: [
-        p({ hip: [4, 30], lean: -14, ff: [42, 40], fa: 16, nf: [-6, 4], na: -30, nh: [-16, 44], fh: [8, 52], look: 'shout', wind: [5, 0], smear: [{ kind: 'arc', at: [4, 34], r: 44, from: -100, to: 6, w: 16, flat: 0.7, back: true, ...PALE }] }),
-        p({ hip: [6, 34], lean: -28, twist: 0.8, nf: [44, 52], na: 26, ff: [-2, 14], fa: -40, nh: [-14, 40], fh: [-18, 50], look: 'shout', wind: [7, -2], smear: [{ kind: 'arc', at: [4, 40], r: 50, from: -170, to: 12, w: 19, flat: 0.62, back: true, ...BLUE }] }),
-      ],
-      rest: [p({ hip: [4, 20], lean: 26, twist: 0.4, nf: [18, 0], na: 10, ff: [-10, 0], nh: [-6, 26], fh: [14, 24], look: 'focus', wind: [1, 3] })],
-    },
-    launch: {
-      wind: [p({ hip: [-3, 13], lean: 40, nh: [-12, 14], fh: [10, 10], nf: [-13, 0], ff: [10, 0], look: 'grit' })],
-      hit: [p({ hip: [3, 38], lean: -34, rot: -14, twist: 0.4, nf: [31, 62], na: 62, ff: [6, 14], fa: -40, nh: [-22, 32], fh: [-8, 58], look: 'shout', head: [0, 0, 10], wind: [2, -7], smear: [{ kind: 'arc', at: [2, 46], r: 45, from: -80, to: 60, w: 17, back: true, ...BLUE }] })],
-      rest: [p({ hip: [1, 30], lean: -6, nf: [14, 26], na: 10, ff: [-4, 0], nh: [-14, 38], fh: [12, 50], look: 'focus', wind: [0, 3] })],
-    },
-    lunge: {
-      wind: [p({ hip: [0, 22], lean: 30, nf: [-18, 2], na: -40, ff: [10, 12], nh: [-14, 34], fh: [-8, 30], look: 'grit', wind: [5, 1] })],
-      hit: [p({ hip: [2, 27], lean: -34, ff: [37, 36], fa: 12, nf: [10, 22], na: -30, nh: [-22, 32], fh: [4, 50], look: 'shout', head: [1, 0, 12], wind: [9, 0], smear: [{ kind: 'streak', a: [-44, 38], b: [36, 38], w: 20, back: true, ...PALE }] })],
-      rest: [p({ hip: [1, 17], lean: 20, ff: [17, 0], fa: 10, nf: [-13, 0], nh: [-10, 26], fh: [16, 28], look: 'focus', wind: [3, 2] })],
-    },
-    airLight: {
-      wind: [p({ hip: [-2, 33], lean: 20, nf: [-12, 18], na: -30, ff: [10, 26], nh: [-10, 40], fh: [14, 46], look: 'focus' })],
-      hit: [p({ hip: [1, 35], lean: -14, ff: [33, 27], fa: 8, nf: [-10, 22], na: -40, nh: [-18, 44], fh: [12, 56], look: 'focus', wind: [3, 3], smear: [{ kind: 'streak', a: [-6, 44], b: [35, 29], w: 14, back: true, ...PALE }] })],
-      rest: [p({ hip: [0, 33], lean: 10, ff: [16, 16], nf: [-10, 14], nh: [-8, 42], fh: [16, 48], look: 'focus' })],
-    },
-    airHeavy: {
-      wind: [p({ hip: [-2, 33], lean: -20, nf: [14, 72], na: 70, ff: [-6, 12], fa: -40, nh: [-18, 42], fh: [-4, 60], look: 'grit' })],
-      hit: [p({ hip: [3, 35], lean: 26, nf: [27, 8], na: -12, ff: [-12, 22], fa: -50, nh: [-14, 52], fh: [14, 58], look: 'shout', wind: [3, 7], smear: [{ kind: 'arc', at: [-2, 34], r: 44, from: 96, to: -34, w: 18, back: true, ...BLUE }] })],
-      rest: [p({ hip: [1, 33], lean: 16, nf: [8, 6], ff: [-8, 14], nh: [-10, 44], fh: [18, 50], look: 'focus' })],
-    },
-    shot: {
-      wind: [p({ hip: [-5, 21], lean: 6, twist: -1, nh: [-22, 24], ns: 'grip', fh: [18, 44], nf: [-15, 0], ff: [14, 4], fa: 16, look: 'focus' })],
-      hit: [throwAt],
-      rest: [p({ hip: [1, 23], lean: 18, twist: 0.4, nh: [20, 48], fh: [2, 34], look: 'calm' })],
-    },
-    super: {
-      wind: [p({ hip: [-5, 19], lean: 4, twist: -1, nh: [-22, 26], ns: 'grip', fh: [16, 46], nf: [-17, 0], ff: [15, 4], fa: 18, look: 'grit' })],
-      hit: [
-        throwAt,
-        // Through the opponent, a new shape for every pass.
-        p({ hip: [0, 34], lean: 30, rot: 24, ff: [34, 30], fa: 10, nf: [-12, 26], na: -50, nh: [-16, 50], fh: [-8, 56], look: 'shout', wind: [9, 2], smear: [{ kind: 'streak', a: [-50, 46], b: [36, 32], w: 20, back: true, ...BLUE }] }),
-        p({ hip: [2, 32], lean: 50, nh: [36, 46], ns: 'fist', chin: true, twist: 1, fh: [-14, 40], nf: [-26, 22], na: -60, ff: [-14, 26], fa: -60, look: 'shout', head: [-2, 3, -20], wind: [9, 0], smear: [{ kind: 'streak', a: [-52, 34], b: [38, 46], w: 20, ...PALE }] }),
-        p({ hip: [1, 28], lean: 24, nh: [14, 14], fh: [24, 22], ns: 'grip', fs: 'grip', nf: [-15, 0], ff: [15, 0], look: 'shout', wind: [2, -5], smear: [{ kind: 'arc', at: [2, 34], r: 40, from: 100, to: -40, w: 16, ...BLUE }] }),
-      ],
-      rest: [p({ hip: [-1, 17], lean: 30, nh: [-12, 24], fh: [18, 18], nf: [-15, 0], ff: [14, 0], look: 'focus' }), p({ hip: [-1, 25], lean: 6, nh: [-8, 30], fh: [18, 40], look: 'smile' })],
-      miss: [p({ hip: [2, 21], lean: 30, nh: [22, 20], fh: [16, 24], look: 'hurt', head: [2, -1, 12] })],
-    },
+  // A parcel on a thread, down and up again. Then a trick with it, and then again.
+  bored: [
+    p({ hip: [-1, 26], lean: 2, prop: PROP.yoyo, nh: [-12, 28], fh: [25, 45], fs: 'grip', nf: [-9, 0], ff: [10, 0], fa: 8, look: 'calm', head: [0, 0, 4] }),
+    p({ hip: [-2, 25.4], lean: 0, prop: PROP.yoyo, nh: [-13, 28], fh: [25, 50], fs: 'grip', nf: [-9, 0], ff: [10, 0], look: 'calm', head: [0, 0, 10] }),
+    p({ hip: [-3, 25], lean: -8, prop: PROP.yoyo, nh: [-16, 38], fh: [28, 60], fs: 'grip', nf: [-10, 0], ff: [11, 4], fa: 24, look: 'smile', head: [0, 0, -12], wind: [0, 1] }),
+    p({ hip: [-1, 26], lean: 4, prop: PROP.yoyo, nh: [-10, 28], fh: [25, 47], fs: 'grip', nf: [-9, 0], ff: [10, 0], look: 'smile', head: [0, 0, 6] }),
+  ],
+  // He stands on a small browser window and rides it.
+  fly: {
+    hover: [
+      p({ hip: [-2, 31], lean: 14, twist: 0.2, prop: PROP.board, nh: [-22, 42], fh: [23, 48], nf: [-15, 9], na: 0, ff: [13, 12], fa: 4, look: 'focus', wind: [1, 2] }),
+      p({ hip: [-2, 32.6], lean: 10, twist: 0.2, prop: PROP.board, nh: [-22, 46], fh: [24, 45], nf: [-15, 12], na: 0, ff: [13, 11], fa: -2, look: 'focus', wind: [2, 1] }),
+    ],
+    ahead: p({ hip: [-4, 25], lean: 46, twist: 0.4, prop: PROP.board, nh: [-30, 38], fh: [28, 30], nf: [-19, 12], na: -8, ff: [14, 8], fa: -8, head: [1, 3, -20], look: 'focus', wind: [10, 1] }),
+    back: p({ hip: [-7, 27], lean: -16, prop: PROP.board, nh: [-22, 26], fh: [17, 52], nf: [-17, 7], na: 16, ff: [13, 16], fa: 16, head: [0, 0, 8], look: 'grit', wind: [-7, 1] }),
+    up: p({ hip: [-6, 34], lean: 20, prop: PROP.board, nh: [-26, 35], fh: [20, 63], nf: [-16, 9], na: 40, ff: [8, 29], fa: 40, head: [0, 1, -18], look: 'focus', wind: [2, -6] }),
+    down: p({ hip: [-5, 39], lean: 40, prop: PROP.board, nh: [-30, 59], fh: [22, 53], nf: [-15, 28], na: -36, ff: [9, 10], fa: -36, head: [0, 0, -4], look: 'focus', wind: [3, 8] }),
   },
+  airBlock: p({ hip: [-5, 34], lean: 30, twist: 0.2, nf: [2, 20], na: 14, ff: [11, 27], fa: 20, nh: [15, 58], fh: [18, 48], ns: 'fist', fs: 'fist', head: [-3, -2, 14], look: 'grit', wind: [-3, 3] }),
+  // Along a thread nobody saw, and out of it feet first.
+  chase: [
+    p({ hip: [4, 26], lean: 74, twist: 0.6, prop: PROP.taut, nh: [34, 44], ns: 'grip', fh: [22, 36], fs: 'grip', nf: [-32, 20], na: -80, ff: [-24, 28], fa: -80, head: [0, 4, -40], look: 'focus', wind: [11, 1] }),
+    p({ hip: [-2, 38], lean: -24, nh: [-22, 40], fh: [2, 62], nf: [14, 40], na: 30, ff: [-10, 18], fa: -44, look: 'shout', wind: [3, 4] }),
+  ],
+  // The rope against another beam: everything he has leans into it.
+  strain: [
+    p({ hip: [4, 16], lean: 34, twist: 0.9, chin: true, prop: PROP.rope, nh: [34, 45], ns: 'flat', fh: [-22, 24], fs: 'grip', nf: [-29, 2], na: -40, ff: [19, 0], head: [-3, 0, 8], look: 'grit', wind: [6, -3] }),
+    p({ hip: [1, 15], lean: 30, twist: 0.9, chin: true, prop: PROP.rope, nh: [32, 45], ns: 'flat', fh: [-25, 26], fs: 'grip', nf: [-30, 1], na: -34, ff: [19, 0], head: [-3, 0, 14], look: 'shout', wind: [9, -2] }),
+  ],
+  hurtLow: [
+    p({ hip: [-9, 27], lean: 66, head: [2, 0, 0], nh: [10, 26], fh: [16, 22], nf: [-8, 6], na: -20, ff: [6, 5], fa: 10, look: 'hurt', wind: [-6, 2] }),
+    p({ hip: [-6, 17], lean: 4, twist: -0.6, head: [0, -1, 26], nh: [-22, 28], fh: [14, 18], nf: [-10, 0], ff: [16, 9], fa: 40, look: 'hurt', wind: [-3, 5] }),
+  ],
+  // Folded in the middle, hands and feet still where he was.
+  blown: [
+    p({ hip: [-8, 36], lean: 6, rot: -40, head: [1, 0, 26], nh: [20, 60], fh: [14, 70], nf: [30, 40], na: 30, ff: [28, 28], fa: 14, look: 'hurt', wind: [-9, 1] }),
+    p({ hip: [-8, 36], lean: 2, rot: -46, head: [1, 0, 30], nh: [12, 70], fh: [22, 62], nf: [28, 30], na: 14, ff: [30, 42], fa: 34, look: 'hurt', wind: [-9, -3] }),
+  ],
+  spiked: p({ hip: [0, 52], lean: 14, rot: -162, head: [0, 0, 24], nh: [-20, 76], fh: [16, 82], nf: [4, 30], na: 20, ff: [18, 34], fa: 30, look: 'hurt', wind: [0, 9] }),
+  tripped: p({ hip: [0, 24], lean: 16, rot: 62, head: [0, 0, -16], nh: [16, 48], fh: [20, 56], nf: [-14, 6], na: -40, ff: [-4, -2], fa: -30, look: 'hurt', wind: [2, 6] }),
+  splat: p({ hip: [-9, 36], lean: -6, twist: 0, head: [-3, 0, 20], nh: [-20, 58], fh: [4, 74], nf: [-16, 17], na: -50, ff: [10, 14], fa: 40, look: 'hurt', wind: [-3, 5] }),
+  // He sits down first, as if he had decided to. Then he tips over.
+  crumple: [
+    p({ hip: [-6, 20], lean: -6, head: [0, -1, 18], nh: [-14, 24], fh: [6, 26], nf: [-12, 0], ff: [10, 0], fa: 12, look: 'out' }),
+    p({ hip: [-7, 7], lean: 6, head: [0, -2, 34], nh: [-16, 8], fh: [10, 14], nf: [12, 0], na: 20, ff: [19, 0], fa: 26, look: 'out', wind: [0, 4] }),
+    p({ hip: [-4, 9], lean: -30, rot: -30, head: [-1, 0, 10], nh: [-14, 20], fh: [4, 26], nf: [14, 0], na: 20, ff: [20, 2], fa: 30, look: 'out', wind: [-1, 4] }),
+  ],
+  moves: { ...SPIDER_STRIKES, ...SPIDER_REST },
+  form: SPIDER_WEB,
 };

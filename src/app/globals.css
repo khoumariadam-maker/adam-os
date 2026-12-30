@@ -270,6 +270,11 @@ html[lang='ar'] body {
   0% { left: -25%; }
   60%, 100% { left: 125%; }
 }
+/* Two beams have locked: "Push!" and the attack buttons beat, in size and never in light. */
+@keyframes fight-push {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
 
 /* Touch targets: 44px minimum on phones and touch screens (spec: no exceptions). */
 @media (max-width: 767px), (pointer: coarse) {

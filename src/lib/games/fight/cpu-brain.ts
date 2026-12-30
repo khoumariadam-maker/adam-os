@@ -1,10 +1,11 @@
 // What the CPU keeps in its head between two steps, and the hands it presses buttons with.
 import { guessX, guessY, newEyes, recall, type Eyes, type Seen } from './cpu-eyes';
-import { handsOf, STYLE, type Hands, type Style } from './cpu-style';
-import type { Fighter, MoveId, Pad, Side, Skill, State, World } from './types';
+import { handsOf, type Hands } from './cpu-hands';
+import { STYLE, type Style } from './cpu-style';
+import { RULES, type Fighter, type MoveId, type PaidMove, type Pad, type Side, type Skill, type State, type World } from './types';
 
 export type PlanKind =
-  | 'rest' | 'walkIn' | 'sway' | 'leave' | 'guard' | 'string' | 'dashIn' | 'jumpIn' | 'shot' | 'charge' | 'overclock' | 'super' | 'hop' | 'backdash';
+  | 'rest' | 'walkIn' | 'sway' | 'leave' | 'guard' | 'string' | 'dashIn' | 'jumpIn' | 'charge' | 'hop' | 'backdash' | 'fly';
 
 /** One idea and how far along it is. There is only ever one, and it is reused. */
 export interface Plan {
@@ -12,7 +13,7 @@ export interface Plan {
   t: number;
   /** Steps after which he gives up on it. */
   left: number;
-  /** The combo he has in mind (see ROUTES), and the next letter of it. */
+  /** The string he has in mind (see cpu-style), and the next letter of it. For a flight: what he wants up there. */
   route: string;
   i: number;
   stage: number;
@@ -42,6 +43,9 @@ export interface Brain {
   dirLeft: number;
   lastDir: -1 | 0 | 1;
   since: number;
+  /** Up or down on his wings, and how long he keeps to it. */
+  rise: -1 | 0 | 1;
+  riseLeft: number;
   /** The attack he was in a step ago, to notice when the next one starts. */
   move: MoveId | null;
   moveT: number;
@@ -59,27 +63,46 @@ export interface Brain {
    *  means the string is over, and that is his turn. Judged once per blow. */
   turn: 'hit' | 'heavy' | 'away' | 'stay' | null;
   turnLate: number;
+  /** He knows this string and waits for the end of it. */
+  waits: boolean;
   /** The state he was in a step ago, and its age. */
   was: State;
   wasT: number;
   /** What he will do when he can act again after a hit. */
   wake: 'guard' | 'light' | 'jump' | 'away' | null;
-  /** This round he wants to show Overclock, and keeps the meter for it. */
+  /** This round he wants his form, and keeps the meter for it. */
   vow: boolean;
+  /** Someone flies away from his fist: 0 not yet decided, 1 he goes after him, -1 he doesn't. */
+  hunt: -1 | 0 | 1;
+  huntIn: number;
+  /** In someone's combo: the steps until he vanishes out of it, or -1: he takes it. 0: not decided. */
+  leaveIn: number;
+  /** While two beams are locked: steps until the next press, steps the finger stays down, and which one it is. */
+  mashIn: number;
+  mashDown: number;
+  mashKey: 0 | 1;
+  /** How often he has seen the other one fire a beam. */
+  beams: number;
   /** What he has learned about the other one: the share of time he swings when they are close, 0 to 1. */
   wild: number;
   /** Steps since he last did something: attacked, dashed, shot, charged. */
   quiet: number;
 }
-export type Answer = 'none' | 'guard' | 'jump' | 'away' | 'hit' | 'shoot';
+export type Answer = 'none' | 'guard' | 'jump' | 'away' | 'hit' | 'shoot' | 'beam' | 'rise' | 'catch' | 'step';
 
-/** `ease` takes the edge off: 0 is the plain difficulty, 1 has the hands of Easy. */
-export const newBrain = (side: Side, skill: Skill, seed: number, ease = 0): Brain => ({
-  side, skill, hands: handsOf(skill, ease), rng: (seed ^ (side ? 0x5bd1e995 : 0x1b873593)) >>> 0, eyes: newEyes(), late: Math.round(handsOf(skill, ease).late[1]), lateLeft: 0,
-  plan: { kind: 'rest', t: 0, left: 0, route: '', i: 0, stage: 0, dir: 0, goal: 0 },
-  finger: { light: 0, heavy: 0, dash: 0, shot: 0, super: 0 }, dir: 0, dirLeft: 0, lastDir: 0, since: 99,
-  move: null, moveT: 0, threat: -1, answer: 'none', answerAge: 999, opening: -1, double: -1, blocking: 0, turn: null, turnLate: 0, was: 'idle', wasT: 0, wake: null, quiet: 0, vow: false, wild: 0.3,
-});
+/** `ease` takes the edge off: 0 is the plain difficulty, 1 has the hands of Easy. `touch`: the other one plays on glass,
+ *  where nobody can hammer a button as fast, so he presses slower too when two beams lock. */
+export function newBrain(side: Side, skill: Skill, seed: number, ease = 0, touch = false): Brain {
+  const hands = handsOf(skill, ease);
+  if (touch) hands.mash *= 0.75;
+  return {
+    side, skill, hands, rng: (seed ^ (side ? 0x5bd1e995 : 0x1b873593)) >>> 0, eyes: newEyes(), late: Math.round(hands.late[1]), lateLeft: 0,
+    plan: { kind: 'rest', t: 0, left: 0, route: '', i: 0, stage: 0, dir: 0, goal: 0 },
+    finger: { light: 0, heavy: 0, dash: 0, shot: 0, super: 0 }, dir: 0, dirLeft: 0, lastDir: 0, since: 99, rise: 0, riseLeft: 0,
+    move: null, moveT: 0, threat: -1, answer: 'none', answerAge: 999, opening: -1, double: -1, blocking: 0, turn: null, turnLate: 0, waits: false, was: 'idle', wasT: 0, wake: null,
+    vow: false, hunt: 0, huntIn: 0, leaveIn: 0, mashIn: 0, mashDown: 0, mashKey: 0, beams: 0, wild: 0.3, quiet: 0,
+  };
+}
 
 /** mulberry32, kept in the brain so the same seed always gives the same player. */
 export function rnd(b: Brain): number {
@@ -104,8 +127,9 @@ export interface Now {
   oy: number;
   gap: number;
   toward: 1 | -1;
-  /** Floor left behind him. */
+  /** Floor left behind him, and behind the other one. */
   room: number;
+  his: number;
   hands: Hands;
   style: Style;
   out: Pad;
@@ -121,7 +145,7 @@ export function sense(b: Brain, w: World, out: Pad): Now {
   const toward = ox >= me.x ? 1 : -1;
   return {
     b, w, me, seen, lag, ox, oy: guessY(seen, lag), gap: Math.abs(ox - me.x), toward,
-    room: toward > 0 ? me.x : 560 - me.x, hands: b.hands, style: STYLE[me.id], out, steered: false,
+    room: toward > 0 ? me.x : RULES.STAGE_W - me.x, his: toward > 0 ? RULES.STAGE_W - ox : ox, hands: b.hands, style: STYLE[me.id], out, steered: false,
   };
 }
 
@@ -163,5 +187,23 @@ export function walk(n: Now, dir: -1 | 0 | 1, now = false) {
   n.out.right = b.dir > 0;
 }
 
-export const canAct = (f: Fighter) => f.state === 'idle' || f.state === 'walk' || f.state === 'back' || f.state === 'block' || f.state === 'charge';
+/** Up or down in flight, held for a while too. */
+export function climb(n: Now, dir: -1 | 0 | 1) {
+  const { b } = n;
+  if (dir !== b.rise && b.riseLeft <= 0) {
+    b.rise = dir;
+    b.riseLeft = between(b, 8, 16);
+  }
+  n.out.up = b.rise > 0;
+  n.out.charge = b.rise < 0;
+}
+
+/** Can he do anything at all on the ground, or on his wings? */
+export const canAct = (f: Fighter) => f.y <= 0 && (f.state === 'idle' || f.state === 'walk' || f.state === 'back' || f.state === 'block' || f.state === 'charge');
+export const aloft = (f: Fighter) => f.y > 0 && (f.state === 'fly' || f.state === 'block');
 export const flying = (f: Fighter) => f.state === 'air' || f.state === 'crouch';
+
+/** Has he the charge for it now? */
+export const can = (f: Fighter, m: PaidMove) => f.charge >= RULES.COST[m][f.form ? 1 : 0];
+/** The meter is for the change, and only for that. */
+export const saving = ({ me, b }: Now) => !me.form && !me.rest && b.vow && me.charge >= 25;

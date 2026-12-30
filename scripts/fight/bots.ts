@@ -83,3 +83,35 @@ export function beginner(side: Side, seed: number): Bot {
     return p;
   };
 }
+
+/** A beginner who loves the beam, and hammers two buttons in turn, `rate` presses a second, when it locks with another one. */
+export function beamer(side: Side, seed: number, rate: number): Bot {
+  const base = beginner(side, seed);
+  let hold = 0;
+  let wait = 0;
+  let k = 0;
+  return (w) => {
+    const me = w.fighters[side];
+    const him = w.fighters[side ? 0 : 1];
+    const usual = base(w);
+    k++;
+    if (me.state === 'strain') {
+      const p = emptyPad();
+      const every = 60 / rate;
+      if (k % every < every / 2) p[Math.floor(k / every) % 2 ? 'light' : 'heavy'] = true;
+      return p;
+    }
+    if (hold > 0) {
+      hold--;
+      const p = emptyPad();
+      p.shot = true;
+      return p;
+    }
+    const free = me.state === 'idle' || me.state === 'walk' || me.state === 'back';
+    if (--wait < 0 && free && Math.abs(me.x - him.x) > 110 && me.charge >= 40) {
+      hold = 30;
+      wait = 60;
+    }
+    return usual;
+  };
+}

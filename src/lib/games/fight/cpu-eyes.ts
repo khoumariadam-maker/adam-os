@@ -18,14 +18,14 @@ export interface Seen {
   hp: number;
   charge: number;
   guard: number;
-  over: number;
-  flash: 'super' | 'overclock' | null;
+  form: boolean;
+  flash: 'super' | 'final' | 'overclock' | null;
   shots: SeenShot[];
 }
 export interface Eyes { pages: Seen[]; at: number; count: number; tick: number }
 
 const PAGES = 40;
-const blank = (): Seen => ({ tick: 0, id: 'adam', state: 'idle', move: null, t: 0, x: 0, y: 0, vx: 0, vy: 0, hp: 0, charge: 0, guard: 0, over: 0, flash: null, shots: [] });
+const blank = (): Seen => ({ tick: 0, id: 'adam', state: 'idle', move: null, t: 0, x: 0, y: 0, vx: 0, vy: 0, hp: 0, charge: 0, guard: 0, form: false, flash: null, shots: [] });
 export const newEyes = (): Eyes => ({ pages: Array.from({ length: PAGES }, blank), at: 0, count: 0, tick: 0 });
 
 /** Writes down this step. The pages are used again and again, so a long match makes next to no garbage. */
@@ -47,12 +47,12 @@ export function look(eyes: Eyes, w: World, side: Side) {
   p.hp = o.hp;
   p.charge = o.charge;
   p.guard = o.guard;
-  p.over = o.over;
+  p.form = o.form;
   p.flash = w.flash && w.flash.side === o.side ? w.flash.kind : null;
   let n = 0;
   for (const s of w.shots) {
     if (s.owner !== o.side || s.gone) continue;
-    const to = (p.shots[n] ??= { id: 0, kind: 'solder', x: 0, y: 0, vx: 0, vy: 0, t: 0, w: 0, h: 0 });
+    const to = (p.shots[n] ??= { id: 0, kind: 'adam:solder', x: 0, y: 0, vx: 0, vy: 0, t: 0, w: 0, h: 0 });
     to.id = s.id;
     to.kind = s.kind;
     to.x = s.x;
@@ -79,6 +79,7 @@ export function guessX(p: Seen, steps: number): number {
     const time = p.state === 'dash' ? s.dash.time : s.dash.backTime;
     return clampX(p.x + p.vx * Math.max(0, Math.min(steps, time - p.t)));
   }
+  if (p.state === 'fly') return clampX(p.x + p.vx * Math.min(steps, 14));
   if (p.y > 0 || p.state === 'launched') return clampX(p.x + p.vx * Math.min(steps, airLeft(p)));
   if (p.state === 'walk' || p.state === 'back') return clampX(p.x + p.vx * Math.min(steps, 24));
   // A shove or the step of an attack runs out quickly.
@@ -87,6 +88,9 @@ export function guessX(p: Seen, steps: number): number {
 /** The same for his height, while he is flying. */
 export function guessY(p: Seen, steps: number): number {
   if (p.y <= 0) return 0;
+  // On his wings he goes on as he went, and a dash or a move up there hangs in the air.
+  if (p.state === 'fly' || p.state === 'dash' || p.state === 'backdash') return Math.max(0, Math.min(RULES.CEILING, p.y + p.vy * Math.min(steps, 14)));
+  if (p.state === 'attack' || p.state === 'strain' || p.state === 'chase' || p.state === 'splat' || p.state === 'block' || p.state === 'blockstun') return p.y;
   return Math.max(0, p.y + p.vy * steps - (ROSTER[p.id].gravity * steps * steps) / 2);
 }
 /** Steps until he lands, counted from the page. */

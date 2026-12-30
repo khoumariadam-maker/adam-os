@@ -26,7 +26,7 @@ export const TROPHIES: Trophy[] = [
   { id: 'racer', name: { en: 'Tuned in', ar: 'ضبط محكم' }, how: { en: 'Finish a lap on all 3 tracks in LineBot.exe.', ar: `أكمل دورة على المضامير الثلاثة في ${fsi('متتبع الخط.exe')}.` } },
   { id: 'swinger', name: { en: 'Long thread', ar: 'خيط طويل' }, how: { en: 'Travel 200 m in Threadline.exe.', ar: `اقطع ${lri('200 m')} في ${fsi('الأرجوحة.exe')}.` } },
   { id: 'debugger', name: { en: 'Debugger', ar: 'صائد الأخطاء' }, how: { en: 'Catch the Bug at the end of the story in Threadline.exe.', ar: `اصطد الخلل في نهاية قصة ${fsi('الأرجوحة.exe')}.` }, skin: 'overclock' },
-  { id: 'fighter', name: { en: 'Last process running', ar: 'آخر عملية تعمل' }, how: { en: 'Beat all three fighters of the ladder in Fight.exe.', ar: `اهزم مقاتلي السلّم الثلاثة في ${fsi('النزال.exe')}.` } },
+  { id: 'fighter', name: { en: 'Last process running', ar: 'آخر عملية تعمل' }, how: { en: 'Win all five fights of a ladder in Fight.exe.', ar: `اربح نزالات السلّم الخمسة في ${fsi('النزال.exe')}.` } },
   { id: 'sweeper', name: { en: 'All clear', ar: 'المنطقة آمنة' }, how: { en: 'Win a game of Minesweeper.exe.', ar: `اربح جولة في ${fsi('كاسحة الألغام.exe')}.` } },
   { id: 'snake', name: { en: 'Long spider', ar: 'عنكبوت طويل' }, how: { en: 'Score 100 in SpiderSnake.exe.', ar: `سجّل 100 نقطة في ${fsi('ثعبان العنكبوت.exe')}.` } },
   { id: 'arcade', name: { en: 'Arcade regular', ar: 'زبون الأركيد' }, how: { en: 'Win any 3 of the game trophies.', ar: 'اربح أي 3 من كؤوس الألعاب.' }, skin: 'handheld' },

@@ -1,49 +1,30 @@
 // Watchdog: a guard robot made of plates. A small square head with one bar of light, shoulders like
-// doors, fists like bricks, and the countdown in its chest.
+// doors, fists like bricks, and the countdown in its chest. Off the leash: watchdog-form.ts.
 
-import type { Cel, Pt, Stuff } from './cel';
+import type { Cel, Stuff } from './cel';
 import { glyphs } from './glyphs';
 import { along, assemble, placer } from './limbs';
 import type { Shade } from './palette';
-import { solve, type Frame, type Joints, type Pose } from './pose';
+import { solve, type Joints, type Pose } from './pose';
+import { drawWild } from './watchdog-form';
+import { DARK, eyeOf, FRAME, gear, handOf, HAZARD, HAZARD_FAR, HULL, jet, jets, legOf, PLATE, PLATE_FAR, rod, STROKE, type Gear } from './watchdog-parts';
 
-const FRAME: Frame = { thigh: 10.5, shin: 10.5, upper: 13.5, fore: 13, back: 28, neck: 6, shoulder: 18, pelvis: 9, drop: 5, ankle: 6.5, skull: 1 };
-
-const PLATE: Stuff = { mid: 'metal', light: 'metalLight', dark: 'metalDark', line: 'base' };
-const PLATE_FAR: Stuff = { mid: 'metalFar', light: 'metal', dark: 'metalDeep', line: 'base' };
-const HULL: Stuff = { mid: 'hull', light: 'metal', dark: 'metalDeep', line: 'base' };
-const DARK: Stuff = { mid: 'joint', light: 'jointLight', dark: 'panel', line: 'base' };
-const HAZARD: Stuff = { mid: 'warn', light: 'warnLight', dark: 'warnDark', line: 'base' };
-const HAZARD_FAR: Stuff = { mid: 'warnDark', light: 'warn', dark: 'hairDeep', line: 'base' };
-
-/** `prop`: the number on the display; -1: the chest is open and glows. */
-export function drawWatchdog(c: Cel, p: Pose, face: 1 | -1): void {
+/** `prop`: the number on the display, plus what is switched on (watchdog-parts.ts). */
+export function drawWatchdog(c: Cel, p: Pose, face: 1 | -1, tick = 0, form = false): void {
+  if (form) return drawWild(c, p, face, tick);
   const j = solve(p, FRAME, face);
-  assemble(c, j, p, { arm: (near) => arm(c, j, p, near), leg: (near) => leg(c, j, near), torso: () => (neck(c, j), torso(c, j, p)), head: () => head(c, j, p) });
+  const on = gear(p.prop);
+  if (on.jets) {
+    jets(c, j, tick);
+    jet(c, j.chest(-15, 20), j.chestTurn * j.face + Math.PI, j.face, 15, tick + 1);
+  }
+  assemble(c, j, p, {
+    arm: (near) => arm(c, j, p, near, near ? on.near : on.far), leg: (near) => legOf(c, j, near, near ? PLATE : PLATE_FAR, near && on.leg, false),
+    torso: () => (neck(c, j), torso(c, j, on)), head: () => head(c, j, p, on.jaw),
+  });
 }
 
-function leg(c: Cel, j: Joints, near: boolean): void {
-  const [hip, knee, foot, toe] = near ? [j.nHip, j.nKnee, j.nFoot, j.nToe] : [j.fHip, j.fKnee, j.fFoot, j.fToe];
-  c.bone(hip, knee, 5.4, 5, 'joint');
-  c.bone(knee, foot, 5, 4.6, 'joint');
-  c.shade(DARK, 2);
-  c.stamp('base');
-  // Shin guard, then a foot like a brick.
-  const s = near ? PLATE : PLATE_FAR;
-  const k = placer(foot, toe, j.face);
-  const shin = along(foot, knee, j.face);
-  const q = placer(foot, shin, j.face);
-  c.poly([q(3, 6), q(11, 7), q(14, 4.6), q(14, -4.6), q(11, -6.4), q(3, -6)], s.mid);
-  c.shade(s, 3);
-  c.stamp('base');
-  const h = -FRAME.ankle;
-  c.poly([k(-7.6, 1), k(-6, 3.6), k(5, 3.6), k(12.4, 0), k(13.4, h + 1), k(13.4, h), k(-8, h)], s.mid);
-  c.shade(s, 2);
-  c.poly([k(-9, h + 2), k(15, h + 2), k(15, h - 1), k(-9, h - 1)], near ? 'joint' : 'panel', true);
-  c.stamp('base');
-}
-
-function arm(c: Cel, j: Joints, p: Pose, near: boolean): void {
+function arm(c: Cel, j: Joints, p: Pose, near: boolean, out: boolean): void {
   const [a, b, d] = near ? [j.nSho, j.nElb, j.nHand] : [j.fSho, j.fElb, j.fHand];
   const turn = along(b, d, j.face);
   const s = near ? PLATE : PLATE_FAR;
@@ -56,27 +37,9 @@ function arm(c: Cel, j: Joints, p: Pose, near: boolean): void {
   c.poly([q(1, 6), q(5, 7.4), q(13.4, 8), q(13.4, -8), q(5, -7.4), q(1, -5.4)], s.mid);
   c.shade(s, 3);
   c.stamp('base');
-  // The fist: a square block with finger plates.
-  const f = placer(d, turn, j.face);
-  const open = (near ? p.ns : p.fs) !== 'fist';
-  if (open) {
-    for (const y of [5.6, 0.4, -4.8]) {
-      c.poly([f(8, y + 2), f(15.6, y + 1.4), f(15.6, y - 1.6), f(8, y - 2)], s.mid);
-      c.shade(s, 1);
-      c.stamp('base');
-    }
-    c.poly([f(1, 8), f(9.6, 8), f(9.6, -8), f(1, -8)], s.mid);
-    c.shade(s, 3);
-    c.poly([f(3.6, 3), f(7, 3), f(7, -3), f(3.6, -3)], 'joint', true);
-    c.stamp('base');
-  } else {
-    c.poly([f(0.6, 8), f(2.6, 9.6), f(12.4, 9.4), f(14.6, 7), f(14.6, -7), f(12.4, -9), f(2.6, -9), f(0.6, -7.4)], s.mid);
-    c.shade(s, 3);
-    for (const y of [4.2, 0, -4.2]) c.line(f(9, y), f(15, y), s.dark);
-    c.line(f(8.6, 9), f(8.6, -8.6), s.dark);
-    c.stamp('base');
-  }
   const w = placer(d, turn, j.face);
+  if (out) rod(c, w, -2, STROKE + 2, false);
+  handOf(c, out ? w(STROKE, 0) : d, turn, j.face, near ? p.ns : p.fs, s, near ? HAZARD : HAZARD_FAR, false);
   c.poly([w(-2.6, 8.6), w(1, 8.6), w(1, -8.6), w(-2.6, -8.6)], near ? 'warn' : 'warnDark');
   c.shade(near ? HAZARD : HAZARD_FAR, 2);
   c.stamp('base');
@@ -92,7 +55,7 @@ function arm(c: Cel, j: Joints, p: Pose, near: boolean): void {
   c.stamp('base');
 }
 
-function torso(c: Cel, j: Joints, p: Pose): void {
+function torso(c: Cel, j: Joints, on: Gear): void {
   const t = j.chest;
   // Waist, hips, then the big box.
   c.poly([t(-7, 10), t(7, 10), t(7, -2), t(-7, -2)], 'joint');
@@ -111,7 +74,13 @@ function torso(c: Cel, j: Joints, p: Pose): void {
   // Vents under the display.
   for (const x of [-6, -2, 2, 6, 10]) c.line(t(x, 10.4), t(x, 8.4), 'metalDeep');
   c.stamp('base');
-  if (p.prop < 0) {
+  if (on.open) {
+    // Two doors to the sides, and what they were hiding.
+    for (const [a, b] of [[-9.4, -4.4], [16.6, 21]]) {
+      c.poly([t(a, 29), t(b, 30.4), t(b, 11.6), t(a, 13)], 'metalFar');
+      c.shade(PLATE_FAR, 2);
+      c.stamp('base');
+    }
     c.poly([t(-4, 28), t(16.4, 28), t(16.4, 13.4), t(-4, 13.4)], 'warnDark');
     c.poly([t(-2.4, 26.4), t(14.8, 26.4), t(14.8, 15), t(-2.4, 15)], 'yellow', true);
     c.poly([t(0.6, 24.4), t(12, 24.4), t(12, 16.6), t(0.6, 16.6)], 'white', true);
@@ -120,8 +89,8 @@ function torso(c: Cel, j: Joints, p: Pose): void {
   }
   c.poly([t(-3.4, 28), t(16.4, 28), t(16.4, 13.6), t(-3.4, 13.6)], 'metalDeep');
   c.poly([t(-2.4, 27), t(15.4, 27), t(15.4, 14.6), t(-2.4, 14.6)], 'base', true);
-  const lit: Shade = p.prop <= 1 ? 'red' : 'yellow';
-  glyphs(String(Math.min(99, p.prop)).padStart(2, '0'), (x, y) => {
+  const lit: Shade = on.n <= 1 ? 'red' : 'yellow';
+  glyphs(String(on.n).padStart(2, '0'), (x, y) => {
     // Numbers are never mirrored, whichever way he looks.
     const [u, v] = [-0.6 + (j.face > 0 ? x : 6 - x) * 2.15, 25.8 - y * 2];
     c.poly([t(u, v), t(u + 2.15, v), t(u + 2.15, v - 2), t(u, v - 2)], lit, true);
@@ -134,7 +103,7 @@ function neck(c: Cel, j: Joints): void {
   c.stamp('base');
 }
 
-function head(c: Cel, j: Joints, p: Pose): void {
+function head(c: Cel, j: Joints, p: Pose, bark: boolean): void {
   const h = j.skull;
   // Two ears that stand up and fold over at the tip: he is a watchdog, after all.
   const ear = (x: number, s: Stuff) => {
@@ -150,17 +119,31 @@ function head(c: Cel, j: Joints, p: Pose): void {
   c.line(h(-3, 2), h(12, 2), 'metalDark');
   c.stamp('base');
   ear(-4.6, PLATE);
-  // The muzzle: a grille that sticks out under the light.
-  c.poly([h(5, 5), h(16, 4.4), h(17.4, 2), h(16.6, -2.6), h(5, -3)], 'metal');
-  c.shade(PLATE, 2);
-  for (const x of [8.6, 11.4, 14.2]) c.line(h(x, 1.6), h(x, -2), 'joint');
-  c.dot(h(15, 4), 'base', true, 2, 1);
-  c.stamp('base');
+  if (bark) {
+    // The grille splits: a loudspeaker behind it, and the lower half drops.
+    c.poly([h(3, 1), h(13.6, -1), h(14.4, -7), h(4, -6)], 'yellow');
+    c.poly([h(5, -0.6), h(12, -1.6), h(12.4, -6), h(6, -5)], 'white', true);
+    c.stamp('base');
+    c.poly([h(1, -4), h(4, -6), h(14.4, -8), h(15.4, -11.4), h(4, -11), h(0, -7)], 'metal');
+    c.shade(PLATE, 2);
+    c.stamp('base');
+    c.poly([h(4, 5.6), h(16, 5), h(18, 2.4), h(17, -1.4), h(4, 0)], 'metal');
+    c.shade(PLATE, 2);
+    c.dot(h(15.4, 4), 'base', true, 2, 1);
+    c.stamp('base');
+  } else {
+    // The muzzle: a grille that sticks out under the light.
+    c.poly([h(5, 5), h(16, 4.4), h(17.4, 2), h(16.6, -2.6), h(5, -3)], 'metal');
+    c.shade(PLATE, 2);
+    for (const x of [8.6, 11.4, 14.2]) c.line(h(x, 1.6), h(x, -2), 'joint');
+    c.dot(h(15, 4), 'base', true, 2, 1);
+    c.stamp('base');
+  }
   // One bar of light across the front.
   const k = p.look;
   c.poly([h(-3.6, 11), h(14.6, 11), h(14.6, 5), h(-3.6, 5)], 'base');
-  const [col, y0, y1]: [Shade, number, number] = k === 'hurt' ? ['red', 8.8, 7.2] : k === 'out' ? ['metalDark', 8.4, 7.4] : k === 'shout' || k === 'grit' ? ['red', 10, 6] : k === 'smile' ? ['green', 9.6, 6.4] : ['yellow', 9.4, 6.6];
-  c.poly([h(-2.4, y0), h(13, y0), h(13, y1), h(-2.4, y1)], col, true);
+  const [y0, y1] = k === 'hurt' ? [8.8, 7.2] : k === 'out' ? [8.4, 7.4] : k === 'shout' || k === 'grit' ? [10, 6] : k === 'smile' ? [9.6, 6.4] : [9.4, 6.6];
+  c.poly([h(-2.4, y0), h(13, y0), h(13, y1), h(-2.4, y1)], eyeOf(k), true);
   if (k !== 'out' && k !== 'hurt') c.poly([h(7.4, y0), h(11, y0), h(11, y1), h(7.4, y1)], 'white', true);
   c.stamp('base');
 }

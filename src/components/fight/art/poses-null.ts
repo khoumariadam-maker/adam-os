@@ -1,18 +1,14 @@
-// Null's poses. It has no feet: the two "feet" are where the hem of the cloak trails, so it leans, streams and
-// swings like cloth in water, and the hands do the talking.
+// Null's poses. It has no feet: the two "feet" are where the hem of the cloak trails, so it leans, streams and swings like
+// cloth in water, and the hands do the talking. Here: everything that is no attack.
 
 import type { Book } from './book';
-import type { Pose } from './pose';
+import { GONE, NEAR_OFF, RED } from './null-parts';
+import { BLOWS } from './poses-null-blows';
+import { FAR_MOVES } from './poses-null-far';
+import { RAW_BOOK } from './poses-null-form';
+import { G, p } from './poses-null-kit';
 
-const G: Pose = {
-  hip: [0, 32], lean: 8, twist: 0, head: [1, 0, 2], nh: [6, 36], fh: [20, 42], nb: 1, fb: 1, ns: 'open', fs: 'open',
-  nf: [-10, 5], ff: [5, 4], na: 0, fa: 0, nk: 1, fk: 1, look: 'calm', rot: 0, wind: [0, 0], prop: 0,
-};
-const p = (d: Partial<Pose>): Pose => ({ ...G, ...d });
-const RED = { c: 'red', core: 'white' } as const;
-const PALE = { c: 'clothLight', core: 'white' } as const;
-
-const down = p({ hip: [2, 12], rot: -90, lean: 0, nh: [-4, 24], fh: [-2, 34], nf: [2, -14], ff: [8, -10], look: 'hurt' });
+const down = p({ hip: [2, 16], rot: -90, lean: 0, nh: [-4, 28], fh: [-2, 38], nf: [2, -10], ff: [8, -6], look: 'hurt' });
 
 export const NULL: Book = {
   guard: G,
@@ -74,9 +70,9 @@ export const NULL: Book = {
       p({ hip: [0, 15], lean: 46, nh: [8, 12], fh: [14, 14], nf: [-10, 2], ff: [8, 2], head: [0, -4, 32], look: 'hurt' }),
     ],
     go: [
-      p({ hip: [0, 42], lean: -8, nh: [-27, 66], fh: [27, 68], nf: [-19, 10], ff: [18, 10], head: [0, 1, -10], look: 'shout', prop: 1, wind: [0, -8] }),
-      p({ hip: [0, 40], lean: -6, nh: [-28, 60], fh: [28, 62], nf: [-19, 8], ff: [18, 8], head: [0, 1, -10], look: 'shout', prop: 1, wind: [1, -8] }),
-      p({ hip: [0, 34], lean: 4, nh: [-12, 40], fh: [22, 44], nf: [-13, 5], ff: [9, 4], look: 'focus', prop: 1, wind: [0, -3] }),
+      p({ hip: [0, 42], lean: -8, nh: [-27, 66], fh: [27, 68], nf: [-19, 10], ff: [18, 10], head: [0, 1, -10], look: 'shout', prop: RED, wind: [0, -8] }),
+      p({ hip: [0, 40], lean: -6, nh: [-28, 60], fh: [28, 62], nf: [-19, 8], ff: [18, 8], head: [0, 1, -10], look: 'shout', prop: RED, wind: [1, -8] }),
+      p({ hip: [0, 34], lean: 4, nh: [-12, 40], fh: [22, 44], nf: [-13, 5], ff: [9, 4], look: 'focus', prop: RED, wind: [0, -3] }),
     ],
   },
   win: [
@@ -93,67 +89,55 @@ export const NULL: Book = {
     p({ hip: [0, 28], lean: 20, nh: [-6, 22], fh: [14, 24], nf: [-14, 3], ff: [10, 3], head: [2, -3, 26], look: 'hurt', wind: [0, -4] }),
     p({ hip: [0, 37], lean: -6, nh: [-14, 40], fh: [20, 42], nf: [-8, 6], ff: [6, 5], head: [0, 0, -8], look: 'calm', wind: [0, -2] }),
   ],
-  moves: {
-    light1: {
-      wind: [p({ hip: [-3, 32], lean: 0, twist: 0.6, fh: [2, 52], nh: [2, 36], look: 'focus' })],
-      hit: [p({ hip: [5, 31], lean: 20, twist: -0.3, farOver: true, fh: [38, 45], nh: [-10, 38], nf: [-14, 8], ff: [0, 5], head: [-3, 1, 0], look: 'focus', wind: [4, 0], smear: [{ kind: 'arc', at: [6, 48], r: 40, from: 100, to: 2, w: 11, flat: 0.6, ...RED }] })],
-      rest: [p({ hip: [2, 32], lean: 14, twist: -0.3, fh: [27, 40], nh: [0, 36], look: 'focus' })],
-    },
-    light2: {
-      wind: [p({ hip: [-3, 30], lean: 2, twist: -0.8, nh: [-20, 30], fh: [20, 42], look: 'focus' })],
-      hit: [p({ hip: [6, 30], lean: 18, twist: 1, chin: true, nh: [38, 40], fh: [0, 40], nf: [-16, 9], ff: [-2, 5], look: 'focus', head: [-2, 1, 0], wind: [5, 0], smear: [{ kind: 'arc', at: [6, 36], r: 42, from: -130, to: 6, w: 12, flat: 0.6, ...RED }] })],
-      rest: [p({ hip: [3, 31], lean: 14, twist: 0.4, nh: [26, 44], fh: [10, 40], look: 'focus' })],
-    },
-    light3: {
-      wind: [p({ hip: [-5, 31], lean: -8, nh: [-20, 56], fh: [2, 62], look: 'focus', nf: [-4, 5], ff: [10, 5] })],
-      hit: [p({ hip: [9, 31], lean: 28, twist: 0.6, chin: true, nh: [43, 40], fh: [40, 54], nf: [-20, 14], ff: [-6, 7], look: 'shout', head: [-3, 2, -6], wind: [7, 1], smear: [{ kind: 'arc', at: [8, 46], r: 46, from: 130, to: -24, w: 18, flat: 0.8, ...RED }] })],
-      rest: [p({ hip: [4, 31], lean: 18, nh: [26, 30], fh: [28, 38], nf: [-14, 8], ff: [0, 5], look: 'focus' })],
-    },
-    // The hand comes off the arm and arrives as a wall.
-    heavy: {
-      wind: [
-        p({ hip: [-6, 30], lean: -6, twist: -0.8, nh: [-20, 44], fh: [18, 48], look: 'focus', prop: 1, nf: [-6, 4], ff: [10, 4] }),
-        p({ hip: [-8, 30], lean: -12, twist: -1, nh: [-23, 48], fh: [18, 50], look: 'shout', prop: 1, nf: [-4, 4], ff: [12, 5] }),
-      ],
-      hit: [p({ hip: [12, 29], lean: 28, twist: 1, chin: true, nh: [41, 43], fh: [-4, 38], ns: 'fist', prop: 2, nf: [-20, 14], ff: [-4, 6], look: 'shout', head: [-3, 2, -6], wind: [8, 1], smear: [{ kind: 'streak', a: [-30, 44], b: [54, 45], w: 24, ...RED }] })],
-      rest: [p({ hip: [8, 30], lean: 22, twist: 0.6, nh: [28, 30], fh: [6, 38], prop: 1, nf: [-16, 9], ff: [0, 5], look: 'focus' }), p({ hip: [2, 31], lean: 12, nh: [12, 32], look: 'focus' })],
-    },
-    launch: {
-      wind: [p({ hip: [-2, 20], lean: 34, nh: [2, 10], fh: [16, 12], nf: [-16, 3], ff: [10, 2], look: 'focus' })],
-      hit: [p({ hip: [4, 40], lean: -8, twist: 0.6, nh: [24, 74], fh: [28, 82], nf: [-10, 6], ff: [2, 4], head: [-2, 0, -14], look: 'shout', wind: [2, -8], smear: [{ kind: 'arc', at: [0, 46], r: 46, from: -74, to: 58, w: 18, ...RED }] })],
-      rest: [p({ hip: [2, 36], lean: 0, nh: [18, 58], fh: [24, 62], look: 'focus' })],
-    },
-    lunge: {
-      wind: [p({ hip: [4, 29], lean: 44, nh: [-12, 34], fh: [-4, 32], nf: [-24, 18], ff: [-12, 11], look: 'focus', wind: [8, 1] }), p({ hip: [-4, 33], lean: -12, twist: -1, nh: [-20, 58], fh: [18, 46], look: 'shout', prop: 1 })],
-      hit: [p({ hip: [7, 30], lean: 24, twist: 1, chin: true, nh: [36, 42], fh: [-6, 38], nf: [-18, 12], ff: [-4, 6], look: 'shout', prop: 1, head: [-3, 1, -4], wind: [6, 1], smear: [{ kind: 'arc', at: [4, 44], r: 44, from: 140, to: -14, w: 19, flat: 0.8, ...RED }] })],
-      rest: [p({ hip: [4, 31], lean: 16, twist: 0.4, nh: [26, 26], fh: [8, 38], look: 'focus' })],
-    },
-    airLight: {
-      wind: [p({ hip: [-2, 37], lean: 0, twist: 0.4, fh: [6, 60], nh: [-6, 40], nf: [-12, 14], ff: [4, 12], look: 'focus' })],
-      hit: [p({ hip: [3, 36], lean: 26, twist: -0.8, farOver: true, fh: [35, 32], nh: [-14, 46], nf: [-18, 20], ff: [-4, 14], look: 'focus', head: [-2, 1, 0], wind: [4, 3], smear: [{ kind: 'arc', at: [4, 44], r: 40, from: 90, to: -20, w: 13, ...RED }] })],
-      rest: [p({ hip: [1, 36], lean: 14, fh: [24, 28], nh: [-6, 40], nf: [-14, 15], ff: [0, 12], look: 'focus' })],
-    },
-    airHeavy: {
-      wind: [p({ hip: [-3, 38], lean: -14, twist: -0.5, nh: [-14, 80], fh: [16, 54], nf: [0, 14], ff: [12, 16], look: 'shout', prop: 1 })],
-      hit: [p({ hip: [4, 37], lean: 40, twist: 1, chin: true, nh: [27, 19], fh: [-6, 50], ns: 'fist', prop: 2, nf: [-20, 28], ff: [-8, 22], look: 'shout', head: [-2, 3, -8], wind: [3, 7], smear: [{ kind: 'arc', at: [0, 42], r: 48, from: 108, to: -36, w: 20, ...RED }] })],
-      rest: [p({ hip: [2, 36], lean: 24, nh: [18, 22], fh: [6, 44], nf: [-14, 16], ff: [2, 12], look: 'focus', prop: 1 })],
-    },
-    shot: {
-      wind: [p({ hip: [-4, 32], lean: -4, twist: -0.6, nh: [-14, 58], fh: [18, 44], look: 'focus' })],
-      hit: [p({ hip: [4, 32], lean: 14, twist: 0.9, chin: true, nh: [30, 47], fh: [-2, 38], ns: 'open', nf: [-14, 7], ff: [2, 4], look: 'focus', head: [-2, 1, 0], wind: [3, 0], smear: [{ kind: 'streak', a: [-6, 50], b: [34, 49], w: 11, ...PALE }] })],
-      rest: [p({ hip: [2, 32], lean: 10, nh: [22, 42], fh: [8, 38] })],
-    },
-    super: {
-      wind: [p({ hip: [-2, 26], lean: 24, nh: [8, 28], fh: [14, 32], ns: 'fist', fs: 'fist', head: [0, -2, 18], look: 'hurt', prop: 1 }), p({ hip: [-3, 35], lean: -10, twist: -0.6, nh: [-22, 62], fh: [16, 60], look: 'shout', prop: 1, wind: [0, -5] })],
-      hit: [
-        p({ hip: [4, 34], lean: 20, twist: 1, chin: true, nh: [34, 40], fh: [2, 50], nf: [-14, 8], ff: [2, 6], look: 'shout', prop: 1, head: [-3, 1, 0], wind: [5, -2], smear: [{ kind: 'arc', at: [4, 42], r: 42, from: 130, to: -10, w: 18, ...RED }] }),
-        // It types: one hand, then the other.
-        p({ hip: [0, 38], lean: 4, nh: [22, 34], fh: [22, 62], nf: [-14, 8], ff: [10, 7], look: 'shout', prop: 1, wind: [1, -6] }),
-        p({ hip: [0, 39], lean: 2, nh: [18, 58], fh: [26, 38], nf: [-13, 9], ff: [11, 8], look: 'shout', prop: 1, wind: [2, -7] }),
-        p({ hip: [0, 35], lean: 24, nh: [22, 18], fh: [28, 22], ns: 'fist', fs: 'fist', nf: [-17, 5], ff: [14, 5], look: 'shout', prop: 1, wind: [0, -8], smear: [{ kind: 'arc', at: [0, 44], r: 46, from: 110, to: -34, w: 20, ...RED }] }),
-      ],
-      rest: [p({ hip: [0, 33], lean: 18, nh: [4, 24], fh: [18, 26], head: [1, -2, 16], look: 'focus' })],
-      miss: [p({ hip: [4, 29], lean: 30, nh: [18, 20], fh: [14, 24], head: [2, -3, 22], look: 'hurt' })],
-    },
+  // Plays with its own hand: takes it off, looks at it, lets it drop and catches it.
+  bored: [
+    p({ hip: [0, 33], lean: 2, nh: [14, 46], fh: [18, 42], ns: 'open', fs: 'fist', head: [1, -1, 14], look: 'calm' }),
+    p({ hip: [0, 34], lean: -2, nh: [22, 68], fh: [18, 44], ns: 'point', head: [1, 0, -8], look: 'calm', prop: NEAR_OFF }),
+    p({ hip: [0, 32], lean: 4, nh: [28, 26], fh: [18, 42], ns: 'open', head: [2, -1, 20], look: 'smile', prop: NEAR_OFF }),
+    p({ hip: [0, 33], lean: -8, nh: [-6, 38], fh: [14, 40], head: [-3, 0, -16], look: 'focus' }),
+  ],
+  // It never stood on the floor anyway.
+  fly: {
+    hover: [
+      p({ hip: [0, 40], lean: 4, nh: [-16, 46], fh: [22, 50], nf: [-10, 12], ff: [2, 9], look: 'calm', wind: [0, -2] }),
+      p({ hip: [0, 42], lean: 2, nh: [-18, 52], fh: [23, 56], nf: [-7, 14], ff: [5, 12], look: 'calm', wind: [1, 2] }),
+    ],
+    ahead: p({ hip: [0, 46], lean: 76, nh: [24, 36], fh: [44, 44], nf: [-28, 44], ff: [-24, 50], head: [-2, 8, -30], look: 'focus', wind: [9, 0] }),
+    back: p({ hip: [2, 40], lean: -26, nh: [16, 38], fh: [28, 50], nf: [22, 22], ff: [28, 26], head: [1, 0, 8], look: 'focus', wind: [-8, 0] }),
+    up: p({ hip: [0, 44], lean: 0, nh: [-12, 38], fh: [10, 92], fb: -1, nf: [-4, 16], ff: [2, 14], head: [0, 1, -24], look: 'focus', wind: [0, -10] }),
+    down: p({ hip: [0, 44], lean: 10, nh: [-24, 78], fh: [22, 82], nb: -1, fb: -1, nf: [-14, 28], ff: [12, 28], head: [1, -2, 24], look: 'focus', wind: [0, 10] }),
   },
+  airBlock: p({ hip: [-4, 40], lean: 26, twist: 0.6, nh: [14, 60], fh: [16, 46], ns: 'fist', fs: 'fist', nf: [10, 22], ff: [16, 28], head: [-2, -2, 16], look: 'focus', wind: [-3, 0] }),
+  // Squares, and then all at once a claw.
+  chase: [
+    p({ hip: [4, 42], lean: 40, nh: [14, 40], fh: [20, 44], nf: [-20, 24], ff: [-10, 18], look: 'focus', prop: GONE, wind: [8, 0] }),
+    p({ hip: [-2, 42], lean: -20, twist: -0.8, nh: [-22, 74], fh: [24, 58], ns: 'grip', nf: [0, 16], ff: [14, 20], head: [0, 0, -8], look: 'shout', prop: RED, wind: [-3, 3] }),
+  ],
+  // Its own beam tears at it: the cloak streams away behind.
+  strain: [
+    p({ hip: [-10, 28], lean: 28, twist: 0.2, nh: [-30, 34], fh: [14, 24], ns: 'grip', fs: 'grip', nf: [-32, 16], ff: [-20, 9], head: [3, 1, 2], look: 'shout', prop: RED, wind: [11, 0] }),
+    p({ hip: [-12, 27], lean: 32, twist: 0.2, nh: [-33, 38], fh: [12, 22], ns: 'grip', fs: 'grip', nf: [-34, 20], ff: [-22, 12], head: [4, 0, 6], look: 'grit', prop: RED, wind: [13, 2] }),
+  ],
+  // The cloak wraps round whatever hit it.
+  hurtLow: [
+    p({ hip: [-10, 34], lean: 58, twist: 0.2, head: [2, -1, 34], nh: [14, 28], fh: [20, 30], nf: [12, 14], ff: [18, 16], look: 'hurt', wind: [-6, -3] }),
+    p({ hip: [-12, 30], lean: 44, twist: -0.5, head: [2, -2, 40], nh: [-24, 24], fh: [18, 18], nf: [6, 10], ff: [16, 12], look: 'hurt', wind: [-5, 0] }),
+  ],
+  // A sheet in a storm.
+  blown: [
+    p({ hip: [-4, 44], lean: 40, rot: -84, head: [2, -1, 30], nh: [34, 58], fh: [38, 48], nf: [16, 34], ff: [22, 26], look: 'hurt', wind: [-9, 0] }),
+    p({ hip: [-4, 46], lean: 52, rot: -92, head: [3, -2, 38], nh: [42, 48], fh: [40, 36], nf: [22, 28], ff: [28, 36], look: 'hurt', wind: [-11, 3] }),
+  ],
+  spiked: p({ hip: [0, 52], lean: 6, rot: -172, head: [0, 0, -8], nh: [-18, 88], fh: [18, 92], nb: -1, fb: -1, nf: [-6, 28], ff: [6, 26], look: 'hurt', wind: [0, 12] }),
+  tripped: p({ hip: [-2, 34], lean: 24, rot: -58, head: [1, 0, 20], nh: [-14, 60], fh: [26, 64], nf: [14, 16], ff: [22, 22], look: 'hurt', wind: [-4, 6] }),
+  // Spread out flat, like something under glass.
+  splat: p({ hip: [-10, 38], lean: -8, head: [-3, 0, -24], nh: [-32, 66], fh: [14, 74], nb: -1, fb: -1, nf: [-24, 8], ff: [8, 10], look: 'hurt', wind: [2, 0] }),
+  // The air goes out of it, and the cloak finds that out last.
+  crumple: [
+    p({ hip: [-4, 28], lean: -16, head: [-2, 0, -20], nh: [-22, 30], fh: [12, 28], nf: [-6, 5], ff: [10, 5], look: 'hurt', wind: [0, 3] }),
+    p({ hip: [-2, 18], lean: 14, head: [1, -5, 26], nh: [-14, 12], fh: [16, 14], nf: [-18, 3], ff: [14, 3], look: 'hurt', wind: [0, 6] }),
+    p({ hip: [0, 11], lean: 44, head: [2, -8, 44], nh: [2, 8], fh: [24, 8], nf: [-22, 3], ff: [14, 3], look: 'out', wind: [0, 4] }),
+  ],
+  moves: { ...BLOWS, ...FAR_MOVES },
+  form: RAW_BOOK,
 };

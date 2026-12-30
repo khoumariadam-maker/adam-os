@@ -42,15 +42,24 @@ const seedy = (n: number) => {
   return x - Math.floor(x);
 };
 
-const cache = new Map<string, Pic[]>();
+const cache = new Map<string, { pics: Pic[]; used: number }>();
+let now = 0;
+/** Painted the first time it is asked for, and then kept. */
 export function kept(name: string, make: () => Pic[]): Pic[] {
   let p = cache.get(name);
-  if (!p) {
-    p = make();
-    cache.set(name, p);
-  }
-  return p;
+  if (!p) cache.set(name, (p = { pics: make(), used: now }));
+  p.used = now;
+  return p.pics;
 }
+/** A new fight: what the last few didn't need goes. Asked for again, it is painted again. */
+export function age(): void {
+  now++;
+  cache.forEach((p, name) => {
+    if (now - p.used > 3) cache.delete(name);
+  });
+}
+/** For checks: the bytes of all of them. */
+export const picBytes = (): number => Array.from(cache.values()).reduce((n, p) => n + p.pics.reduce((m, c) => m + c.width * c.height * 4, 0), 0);
 
 /** A hit: a jagged star that opens, goes hollow and leaves only its tips. Five pictures. */
 export function star(r: number, spikes: number, main: Shade, bright: Shade, seed: number): Pic[] {
@@ -131,3 +140,13 @@ export const ripple = (main: Shade, bright: Shade): Pic[] =>
     shape(g, around(64, 64, 8, () => r - t * 0.4, Math.PI / 8), bright);
     shape(g, around(64, 64, 8, () => r - t, Math.PI / 8), null);
   })));
+
+/** Puts a picture with its middle at (x, y), turned the way it flies. */
+export function stamp(g: Ctx, p: Pic, x: number, y: number, face: 1 | -1): void {
+  if (face === 1) return g.drawImage(p, Math.round(x - p.width / 2), Math.round(y - p.height / 2));
+  g.save();
+  g.translate(Math.round(x + p.width / 2), Math.round(y - p.height / 2));
+  g.scale(-1, 1);
+  g.drawImage(p, 0, 0);
+  g.restore();
+}

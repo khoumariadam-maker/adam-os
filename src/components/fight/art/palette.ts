@@ -1,25 +1,19 @@
-// Every colour of Fight.exe. Nothing outside this file may name one: the 11 tokens of the OS, the
-// mascot's own colours, and solid shades mixed from two of those.
+// Every colour of Fight.exe: the 11 tokens of the OS, the mascot's own colours, and solid shades mixed from two of
+// those. What only one fighter or the stages need is in shades/. No more than 255 in all: a drawing keeps one byte per pixel.
 
-import { PART_RGB } from '@/components/mascot/skins';
+import { ADAM_SHADES } from './shades/adam';
+import { BAUD_SHADES } from './shades/baud';
+import { CRON_SHADES } from './shades/cron';
+import { EFFECTS_SHADES } from './shades/effects';
+import { FIREWALL_SHADES } from './shades/firewall';
+import { NULL_SHADES } from './shades/null';
+import { PING_SHADES } from './shades/ping';
+import { SPIDER_SHADES } from './shades/spider';
+import { STAGES_SHADES } from './shades/stages';
+import { WATCHDOG_SHADES } from './shades/watchdog';
+import { mix, P, T } from './tokens';
 
-export const TOKENS = {
-  base: '0b0b10', panel: '171722', panel2: '1f1f2e', spidey: '212cf4', text: 'ffffff', textDim: 'e1e2e7',
-  lavender: 'c3c6ed', green: '72ffb4', red: 'ff3a66', yellow: 'ffe55c', slate: 'b0b3bc',
-} as const;
-
-const T = TOKENS;
-const P = PART_RGB;
-
-/** `t` of b in a, both without the hash. */
-export function mix(a: string, b: string, t: number): string {
-  let out = '';
-  for (let i = 0; i < 6; i += 2) {
-    const [x, y] = [parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16)];
-    out += Math.round(x + (y - x) * t).toString(16).padStart(2, '0');
-  }
-  return out;
-}
+export { mix, TOKENS } from './tokens';
 
 const HEX = {
   ...T,
@@ -61,6 +55,7 @@ const HEX = {
   track: mix(T.base, T.green, 0.29), trackLit: mix(T.base, T.green, 0.62), pad: mix(P.goldDark, T.base, 0.38), padLight: P.goldDark,
   shadow: mix(T.base, T.green, 0.03), silk: mix(T.slate, T.base, 0.55),
   winOff: mix(T.base, P.pantsLight, 0.5), winDim: mix(T.base, T.yellow, 0.3), winLit: mix(T.base, T.yellow, 0.62),
+  ...ADAM_SHADES, ...SPIDER_SHADES, ...WATCHDOG_SHADES, ...NULL_SHADES, ...BAUD_SHADES, ...PING_SHADES, ...FIREWALL_SHADES, ...CRON_SHADES, ...EFFECTS_SHADES, ...STAGES_SHADES,
 } as const;
 
 export type Shade = keyof typeof HEX;

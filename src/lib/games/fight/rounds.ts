@@ -1,7 +1,8 @@
 // Rounds: how they start, when they end, and who has won.
-import { enter } from './body';
-import { endCombo } from './combat';
+import { release } from './body';
+import { endCombo } from './hurt';
 import { LONG } from './input';
+import { newOwn } from './own';
 import { ROSTER } from './roster';
 import { BUTTONS, emptyPad, RULES, type Button, type Fighter, type FighterId, type Side, type World } from './types';
 
@@ -14,14 +15,17 @@ const SUDDEN_TIME = 30 * 60;
 
 const noPresses = () => Object.fromEntries(BUTTONS.map((b) => [b, LONG])) as Record<Button, number>;
 
-/** A fighter as he stands at the start of a round. */
-export function fresh(id: FighterId, side: Side, keep?: Fighter, sudden = false): Fighter {
+/** A fighter as he stands at the start of a round. From the last one he keeps his pips and his charge, not his form.
+ *  `charge`: what the match gives him to start with, if not the usual. */
+export function fresh(id: FighterId, side: Side, keep?: Fighter, sudden = false, charge = 0): Fighter {
   const hp = sudden ? 1 : ROSTER[id].health;
   return {
     side, id, state: 'idle', t: 0, move: null, x: RULES.STAGE_W / 2 + (side ? 1 : -1) * (START_GAP / 2), y: 0, vx: 0, vy: 0, face: side ? -1 : 1,
-    hp, hpGhost: hp, charge: Math.max(START_CHARGE, keep?.charge ?? 0), guard: RULES.GUARD_MAX, over: 0, overUsed: false, overHold: 0, stun: 0,
+    hp, hpGhost: hp, charge: Math.min(RULES.CHARGE_MAX, Math.max(START_CHARGE, keep?.charge ?? charge)), guard: RULES.GUARD_MAX, form: false, rest: 0, overHold: 0,
+    wings: RULES.FLY_TIME, chases: 0, chaseLeft: 0, escapeWait: 0, pain: { kind: 'light', low: false }, soaked: 0, stun: 0,
     safe: 0, shotSafe: 0, slow: { to: 1, left: 0 }, airDash: true, landed: 0, touched: 'no', combo: { hits: 0, damage: 0, juggle: 0 },
     blockAge: LONG, pad: keep?.pad ?? emptyPad(), pressed: noPresses(), tap: { dir: 0, age: LONG }, wins: keep?.wins ?? 0,
+    own: newOwn(),
   };
 }
 
@@ -35,7 +39,7 @@ export function startRound(w: World, round: number, sudden: boolean) {
   const [a, b] = w.fighters;
   Object.assign(w, {
     fighters: [fresh(a.id, 0, a, sudden), fresh(b.id, 1, b, sudden)], shots: [], phase: 'intro', t: 0, clock: sudden ? SUDDEN_TIME : RULES.ROUND_TIME,
-    round, sudden, stop: 0, flash: null, slow: 0, winner: null,
+    round, sudden, stop: 0, flash: null, struggle: null, walls: [0, 0], slow: 0, winner: null,
   });
 }
 
@@ -68,7 +72,7 @@ function end(w: World, phase: 'ko' | 'timeup') {
   w.t = 0;
   for (const f of w.fighters) {
     f.overHold = 0;
-    if (f.state === 'block' || f.state === 'blockstun') enter(f, 'idle');
+    if (f.state === 'block' || f.state === 'blockstun') release(f);
   }
 }
 

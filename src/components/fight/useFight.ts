@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMascot } from '@/context/MascotContext';
 import { useSound } from '@/context/SoundContext';
-import { easeOf, emptyPad, newBrain, newMatch, step, STEP, think, type Brain, type FightEvent, type FighterId, type Side, type World } from '@/lib/games/fight';
+import { easeOf, emptyPad, newBrain, newMatch, RULES, STAGE_IDS, step, STEP, think, type Brain, type FightEvent, type FighterId, type Side, type StageId, type World } from '@/lib/games/fight';
 import { useGameLoop } from '@/lib/hooks/useGameLoop';
 import { award } from '@/lib/trophies';
 import { drawScene, follow, newShow, prepare, type Show } from './art';
 import { Hands } from './hands';
-import { foeOf, ladderOf, readSave, won, writeSave, type Mode, type Save } from './save';
+import { foeOf, ladderOf, placesOf, readSave, RUNGS, won, writeSave, type Mode, type Save } from './save';
 import { playEvents, playUi, startMusic, stopMusic } from './sound';
+import type { HintId } from './text';
 
 export type Screen = 'menu' | 'playing' | 'paused' | 'result' | 'done';
 /** The fight that is on: fixed when it starts, whatever the menu says later. */
@@ -19,9 +20,17 @@ export interface Bout {
   friend: boolean;
   /** Which fight of the ladder, from 0. */
   rung: number;
+  place: StageId;
+  /** The last one of the ladder: he starts with a full meter. */
+  rival: boolean;
 }
+/** What the result says about each of the two. */
+export interface Tally { combo: [number, number]; damage: [number, number] }
 /** The canvas carries the world it shows, so the browser tests can play a real fight with real keys. */
 export type FightCanvas = HTMLCanvasElement & { world?: World };
+
+/** Looks at every picture: the fight, and where the camera is. */
+type Watcher = (w: World, camX: number, camY: number) => void;
 
 /** After a pause: three, two, one, in steps. */
 export const COUNT_STEP = 34;
@@ -31,7 +40,17 @@ const RESULT_AFTER = 24;
 const PATIENCE = 2500;
 
 const seed = () => 1 + Math.floor(Math.random() * 1e9);
-const boutOf = (s: Save, touch: boolean): Bout => ({ mode: s.mode, ids: [s.me, foeOf(s)], friend: s.mode === 'versus' && s.friend && !touch, rung: s.rung[s.me] });
+/** The charge everyone starts with, unless something else is said (rounds.ts). */
+const USUAL = 40;
+/** `was`: the place on the screen now, or that of the last fight. A random one stays while he is still choosing, and is another
+ * one for every fight. */
+const boutOf = (s: Save, touch: boolean, was?: StageId, fresh = false): Bout => {
+  const rung = s.rung[s.me];
+  const ladder = s.mode === 'ladder';
+  const others = STAGE_IDS.filter((id) => id !== was);
+  const place = ladder ? placesOf(s.me)[rung] : s.place !== 'random' ? s.place : fresh ? others[Math.floor(Math.random() * others.length)] : was ?? 'board';
+  return { mode: s.mode, ids: [s.me, foeOf(s)], friend: !ladder && s.friend && !touch, rung, place, rival: ladder && rung === RUNGS - 1 };
+};
 
 /** One visitor's fight: the world, the CPU, the pictures, the sound, and which screen is up. */
 export function useFight({ front, calm, viewW, touch }: { front: boolean; calm: boolean; viewW: number; touch: boolean }) {
@@ -54,18 +73,21 @@ export function useFight({ front, calm, viewW, touch }: { front: boolean; calm: 
   const count = useRef(0);
   const ending = useRef(-1);
   const finale = useRef(false);
+  const tally = useRef<Tally>({ combo: [0, 0], damage: [0, 0] });
+  const lastPlace = useRef<StageId>();
   const ready = useRef(false);
-  const watchers = useRef(new Set<(w: World, camX: number) => void>());
+  const watchers = useRef(new Set<Watcher>());
   const hearers = useRef(new Set<(e: FightEvent, w: World) => void>());
 
   const setUp = (b: Bout, skill: Save['skill'], quiet: boolean, ease = 0) => {
-    const w = newMatch({ fighters: b.ids, seed: seed(), noClock: quiet });
+    const w = newMatch({ fighters: b.ids, seed: seed(), noClock: quiet, stage: b.place, ...(b.rival && !quiet ? { charge: [USUAL, RULES.CHARGE_MAX] } : {}) });
     world.current = w;
     show.current = newShow();
-    brains.current = [newBrain(0, 'easy', seed()), newBrain(1, quiet ? 'easy' : skill, seed(), ease)];
+    brains.current = [newBrain(0, 'easy', seed()), newBrain(1, quiet ? 'easy' : skill, seed(), ease, touch)];
     count.current = 0;
     ending.current = -1;
     finale.current = false;
+    tally.current = { combo: [0, 0], damage: [0, 0] };
     hands.clear();
   };
   if (!world.current) setUp(bout, save.skill, true);
@@ -78,14 +100,15 @@ export function useFight({ front, calm, viewW, touch }: { front: boolean; calm: 
     if (!g || !canvas.current || !w || !show.current) return;
     canvas.current.world = w;
     drawScene(g, w, show.current, viewW, quiet);
-    watchers.current.forEach((f) => f(w, show.current!.camX));
+    watchers.current.forEach((f) => f(w, show.current!.camX, show.current!.camY));
   }, [viewW, quiet]);
   const redraw = useRef(draw);
   redraw.current = draw;
   useEffect(() => draw(), [draw, screen, bout]);
 
-  // The two on the screen are painted first; a fight waits for them, but never for long.
+  // The two on the screen and their place are painted first; a fight waits for them, but never for long.
   const [a, b] = bout.ids;
+  const { place } = bout;
   useEffect(() => {
     let live = true;
     ready.current = false;
@@ -95,21 +118,21 @@ export function useFight({ front, calm, viewW, touch }: { front: boolean; calm: 
       redraw.current();
     };
     const late = setTimeout(go, PATIENCE);
-    prepare(a === b ? [a] : [a, b]).then(go, go);
+    prepare([a, b], place).then(go, go);
     return () => {
       live = false;
       clearTimeout(late);
     };
-  }, [a, b]);
+  }, [a, b, place]);
 
   const change = useCallback(
     (next: Partial<Save>) => {
       const all = { ...save, ...next };
       setSave(all);
       writeSave(all);
-      const b = boutOf(all, touch);
+      const b = boutOf(all, touch, world.current?.opts.stage);
       setBout(b);
-      if (b.ids.some((id, i) => id !== world.current?.fighters[i].id)) setUp(b, all.skill, true);
+      if (b.place !== world.current?.opts.stage || b.ids.some((id, i) => id !== world.current?.fighters[i].id)) setUp(b, all.skill, true);
       redraw.current();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -157,7 +180,9 @@ export function useFight({ front, calm, viewW, touch }: { front: boolean; calm: 
       const pads = hands.read();
       if (screen !== 'playing') pads[0] = pads[1] = emptyPad();
       else if (!bout.friend) pads[1] = think(brains.current[1], w);
+      const before = w.fighters.map((f) => f.hp);
       step(w, pads);
+      score(tally.current, w, before);
       follow(s, w, calm, viewW);
       playEvents(w);
       for (const e of w.events) {
@@ -183,7 +208,11 @@ export function useFight({ front, calm, viewW, touch }: { front: boolean; calm: 
     []
   );
   /** The fight the menu shows; after a win on the ladder, the next one. */
-  const play = useCallback(() => begin(boutOf(save, touch), save), [begin, save, touch]);
+  const play = useCallback(() => {
+    const b = boutOf(save, touch, lastPlace.current, true);
+    lastPlace.current = b.place;
+    begin(b, save);
+  }, [begin, save, touch]);
   const again = useCallback(() => begin({ ...bout }, save), [begin, bout, save]);
   const pause = useCallback(() => {
     hands.clear();
@@ -197,7 +226,7 @@ export function useFight({ front, calm, viewW, touch }: { front: boolean; calm: 
     setScreen((s) => (s === 'paused' ? 'playing' : s));
   }, [hands]);
   const toMenu = useCallback(() => {
-    const b = boutOf(save, touch);
+    const b = boutOf(save, touch, world.current?.opts.stage);
     setUp(b, 'easy', true);
     setBout(b);
     playUi('back');
@@ -225,8 +254,18 @@ export function useFight({ front, calm, viewW, touch }: { front: boolean; calm: 
     return stopMusic;
   }, [music]);
 
+  /** A newcomer has been told something: never again. */
+  const told = useCallback((hint: HintId) => {
+    setSave((s) => {
+      if (s.told.includes(hint)) return s;
+      const next = { ...s, told: [...s.told, hint] };
+      writeSave(next);
+      return next;
+    });
+  }, []);
+
   /** Called with every picture, and with everything that happens. Both return a way to stop. */
-  const watch = useCallback((f: (w: World, camX: number) => void) => {
+  const watch = useCallback((f: Watcher) => {
     watchers.current.add(f);
     return () => void watchers.current.delete(f);
   }, []);
@@ -236,6 +275,15 @@ export function useFight({ front, calm, viewW, touch }: { front: boolean; calm: 
   }, []);
 
   const ladder = useMemo(() => ladderOf(bout.ids[0]), [bout]);
-  return { screen, save, bout, ladder, winner, climbed, world, show, canvas, hands, count, change, play, again, pause, resume, toMenu, watch, hear };
+  return { screen, save, bout, ladder, winner, climbed, tally, world, show, canvas, hands, count, change, play, again, pause, resume, toMenu, told, watch, hear };
 }
+
+/** Adds up what the result will say. Everything that cost the other one health counts, walls too. */
+function score(tally: Tally, w: World, before: number[]) {
+  w.fighters.forEach((f, i) => {
+    if (f.hp < before[i]) tally.damage[1 - i] += before[i] - Math.max(0, f.hp);
+  });
+  for (const e of w.events) if (e.type === 'hit') tally.combo[e.side] = Math.max(tally.combo[e.side], e.combo);
+}
+
 export type Fight = ReturnType<typeof useFight>;

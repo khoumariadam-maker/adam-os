@@ -3,6 +3,8 @@
 
 import type { Cel, Pt, Stuff } from './cel';
 import { along, assemble, hand, placer, shoe, twoBones } from './limbs';
+import { cape, seams, sleeve } from './spider-form';
+import { props, propsBehind } from './spider-props';
 import { solve, type Frame, type Joints, type Pose } from './pose';
 
 const FRAME: Frame = { thigh: 13.5, shin: 13, upper: 11, fore: 10.5, back: 20, neck: 14, shoulder: 8.6, pelvis: 4.6, drop: 4, ankle: 5, skull: 1.16 };
@@ -16,23 +18,29 @@ const PANTS_FAR: Stuff = { mid: 'pants', dark: 'pantsDark', line: 'base' };
 const SHOE: Stuff = { mid: 'shoe', dark: 'shoeDark', line: 'base' };
 const SHOE_FAR: Stuff = { mid: 'shoeDark', light: 'shoe', dark: 'seamDark', line: 'base' };
 
-/** `prop`: 1 a thread between his hands. */
-export function drawSpider(c: Cel, p: Pose, face: 1 | -1): void {
+/** What `prop` means: see PROP in spider-props.ts. `form`: Webmaster. */
+export function drawSpider(c: Cel, p: Pose, face: 1 | -1, tick = 0, form = false): void {
   const j = solve(p, FRAME, face);
-  assemble(c, j, p, { arm: (near) => arm(c, j, p, near), leg: (near) => leg(c, j, near), torso: () => torso(c, j, p), head: () => head(c, j, p) });
-  if (p.prop === 1) {
-    c.smear('over', () => {
-      c.line(j.nHand, j.fHand, 'lavender', false);
-      c.dot(j.nHand, 'white', false, 2, 2);
-    });
-  }
+  if (form) cape(c, j, p, tick);
+  propsBehind(c, j, p);
+  assemble(c, j, p, {
+    arm: (near) => (form ? sleeve(c, j, p, near) : arm(c, j, p, near)),
+    leg: (near) => leg(c, j, near, form),
+    torso: () => torso(c, j, p, form),
+    head: () => head(c, j, p, form),
+  });
+  props(c, j, p, tick);
 }
 
-function leg(c: Cel, j: Joints, near: boolean): void {
+function leg(c: Cel, j: Joints, near: boolean, form: boolean): void {
   const [hip, knee, foot, toe] = near ? [j.nHip, j.nKnee, j.nFoot, j.nToe] : [j.fHip, j.fKnee, j.fFoot, j.fToe];
   twoBones(c, hip, knee, foot, [6.2, 5, 3.8], near ? PANTS : PANTS_FAR);
+  if (form) {
+    c.line(hip, knee, near ? 'lavender' : 'cobaltPale');
+    c.line(knee, foot, near ? 'lavender' : 'cobaltPale');
+  }
   c.stamp('base');
-  shoe(c, foot, toe, j.face, FRAME.ankle, near ? SHOE : SHOE_FAR, near ? 'shoeDark' : 'seamDark', near ? 'accDark' : 'pantsDark');
+  shoe(c, foot, toe, j.face, FRAME.ankle, near ? SHOE : SHOE_FAR, near ? 'shoeDark' : 'seamDark', form ? (near ? 'spiderGlow' : 'cobaltPale') : near ? 'accDark' : 'pantsDark');
   c.stamp('base');
 }
 
@@ -49,7 +57,7 @@ function arm(c: Cel, j: Joints, p: Pose, near: boolean): void {
   c.stamp('base');
 }
 
-function torso(c: Cel, j: Joints, p: Pose): void {
+function torso(c: Cel, j: Joints, p: Pose, form: boolean): void {
   const t = j.chest;
   const [wx, wy] = [p.wind[0] * 0.7, p.wind[1] * 0.6];
   c.bone(t(0.5, 17), t(1.4, 23), 3.6, 3.4, 'maskNavy');
@@ -61,6 +69,7 @@ function torso(c: Cel, j: Joints, p: Pose): void {
   c.line(t(6.2, 13.4), t(6.4, -4), 'seam');
   c.line(t(-3.4, 8), t(-6, 1.4), 'hoodDark');
   c.line(t(-3.4, 8), t(2, 8), 'hoodMid');
+  if (form) seams(c, j);
   c.poly([t(-14, -1), t(14, -0.6), t(14, -5), t(-14, -5)], 'seam', true);
   c.stamp('base');
   // The hood, down on his shoulders.
@@ -69,7 +78,7 @@ function torso(c: Cel, j: Joints, p: Pose): void {
   c.stamp('seamDark');
 }
 
-function head(c: Cel, j: Joints, p: Pose): void {
+function head(c: Cel, j: Joints, p: Pose, form: boolean): void {
   const h = j.skull;
   const turn = j.skullTurn;
   const [bx, by] = p.wind;
@@ -80,7 +89,7 @@ function head(c: Cel, j: Joints, p: Pose): void {
   c.oval(...h(1.6, -1), 11.6, 10.6, 'mask', turn);
   c.poly([h(-8, -3), h(-5, -9.6), h(2, -13.4), h(8, -13.2), h(12, -8.6), h(13.2, -2), h(4, 2)], 'mask');
   c.shade({ mid: 'mask', dark: 'maskNavy', line: 'base' }, 2, 0);
-  mask(c, j, p);
+  mask(c, j, p, form);
   c.stamp('base');
   // The fringe, softer than Adam's: that is how the mascot wears it.
   c.poly([
@@ -93,18 +102,19 @@ function head(c: Cel, j: Joints, p: Pose): void {
   c.stamp('hairDeep');
 }
 
-function mask(c: Cel, j: Joints, p: Pose): void {
+function mask(c: Cel, j: Joints, p: Pose, form: boolean): void {
   const h = j.skull;
   const turn = j.skullTurn;
   const k = p.look;
+  const [web, webDark] = form ? (['lavender', 'cobaltPale'] as const) : (['web', 'webDark'] as const);
   // Lines: one down the middle, the rest run out from it.
-  c.line(h(7.8, 8), h(7.4, -7.4), 'web', true, 2);
-  c.line(h(-1, 4.6), h(7, 6.4), 'webDark');
-  c.line(h(-9, -5), h(-2.6, -8.4), 'web');
-  c.line(h(-6.6, -9), h(1.4, -9), 'web');
-  c.line(h(-3.4, -5), h(-5, -10), 'webDark');
-  c.line(h(9.6, -8.4), h(12.6, -7), 'web');
-  c.line(h(8.6, 4.4), h(12.6, 6.6), 'web');
+  c.line(h(7.8, 8), h(7.4, -7.4), web, true, 2);
+  c.line(h(-1, 4.6), h(7, 6.4), webDark);
+  c.line(h(-9, -5), h(-2.6, -8.4), web);
+  c.line(h(-6.6, -9), h(1.4, -9), web);
+  c.line(h(-3.4, -5), h(-5, -10), webDark);
+  c.line(h(9.6, -8.4), h(12.6, -7), web);
+  c.line(h(8.6, 4.4), h(12.6, 6.6), web);
   const eyes: Array<readonly [Pt, number, number, number]> = [[[1.4, -1.8], 5, 5.4, -1], [[11.2, -1.8], 2.9, 5, 1]];
   for (const [e, rx, ry, side] of eyes) {
     const [x, y] = e;

@@ -4,7 +4,9 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom';
 import { useReducedMotion } from 'framer-motion';
 import { ART_H } from '@/components/fight/art';
-import { Cap, Help } from '@/components/fight/Help';
+import { Cap, capLabel, type Hand } from '@/components/fight/Caps';
+import { Coach } from '@/components/fight/Coach';
+import { Help, type HelpTab } from '@/components/fight/Help';
 import { Hud } from '@/components/fight/Hud';
 import { Icon } from '@/components/fight/icons';
 import { Menu } from '@/components/fight/Menu';
@@ -13,7 +15,7 @@ import { mainAction, Panel } from '@/components/fight/Panel';
 import { TEXT } from '@/components/fight/text';
 import { Tools } from '@/components/fight/Tools';
 import { useFight } from '@/components/fight/useFight';
-import { keyLabel, LEFT, RIGHT, useKeys } from '@/components/fight/useKeys';
+import { LEFT, RIGHT, SOLO, useKeys } from '@/components/fight/useKeys';
 import { useLayoutMap } from '@/components/fight/useLayoutMap';
 import { BAR_H, useView } from '@/components/fight/useView';
 import { SIDEWAYS, useFullScreen } from '@/components/threadline/useFullScreen';
@@ -69,7 +71,8 @@ export const FightWindow: React.FC = () => {
   const touch = useMediaQuery('(pointer: coarse)');
   const { toggleSound } = useSound();
   const layout = useLayoutMap();
-  const [help, setHelp] = useState(false);
+  const [help, setHelp] = useState<HelpTab | null>(null);
+  const hand: Hand = { ui, keys: SOLO, layout, touch };
   const helped = useRef(false);
 
   // Turning the phone pauses first, so nobody is hit meanwhile. `fight` exists by the time it can happen.
@@ -83,10 +86,10 @@ export const FightWindow: React.FC = () => {
   const { screen, pause } = fight;
 
   const toggleFull = useCallback(() => (full ? leave() : enter()), [full, enter, leave]);
-  const onHelp = useCallback(() => {
+  const onHelp = useCallback((tab: HelpTab) => {
     pause();
     helped.current = true;
-    setHelp(true);
+    setHelp(tab);
   }, [pause]);
   const grown = useRef(false);
   const go = (what: () => void) => {
@@ -107,7 +110,7 @@ export const FightWindow: React.FC = () => {
     const what = mainAction(fight);
     go(what === 'resume' ? fight.resume : what === 'again' ? fight.again : fight.play);
   };
-  useKeys({ fight, front, busy: help, full, toggleFull, leave, mute: toggleSound, start: main, rtl: ar });
+  useKeys({ fight, front, busy: !!help, full, toggleFull, leave, mute: toggleSound, start: main, rtl: ar });
 
   // The keyboard goes where the action is: into the arena while they fight, else onto the button that goes on.
   useEffect(() => {
@@ -179,16 +182,20 @@ export const FightWindow: React.FC = () => {
   }, [over, css.height, u]);
 
   const playing = screen === 'playing';
+  /** The bars have portraits. */
+  const wide = css.width >= 620;
   /** A small phone on its side: the name goes into the corner, the heads need the middle. */
   const sideways = view.small && !tall;
   // Where no bar shows the keys, they stand on the floor for the start of a fight.
   const [early, setEarly] = useState(false);
+  /** The one line for a newcomer is up: the keys below it make room. */
+  const [coached, setCoached] = useState(false);
   const { watch } = fight;
   useEffect(() => (playing ? watch((w) => setEarly(w.round === 1 && w.time < EARLY)) : undefined), [playing, watch]);
   const tools = <Tools {...{ fight, ui, full, toggleFull, onHelp, touch }} />;
   const caps = (codes: readonly string[], what: string) => (
     <span className="inline-flex items-center gap-1 h-7 whitespace-nowrap">
-      <span dir="ltr" className="inline-flex gap-0.5">{codes.map((c) => <Cap key={c}>{c === 'Space' ? ui.keyMouse.space : keyLabel(c, layout)}</Cap>)}</span>
+      <span dir="ltr" className="inline-flex gap-0.5">{codes.map((c) => <Cap key={c}>{capLabel(c, ui, layout)}</Cap>)}</span>
       <span>{what}</span>
     </span>
   );
@@ -196,11 +203,11 @@ export const FightWindow: React.FC = () => {
   const friends = fight.save.mode === 'versus' && fight.save.friend && !touch;
   // Everybody's keys. In the bar whole keys drop out when it is too narrow; elsewhere they take a second line.
   const hints = (wrap: boolean) => (
-    <div dir={friends ? 'ltr' : undefined} className={`flex flex-wrap items-center overflow-hidden ${friends ? 'gap-x-8' : 'gap-x-3'} ${wrap ? 'justify-center' : 'h-7'}`}>
+    <div dir={friends ? 'ltr' : undefined} className={`flex flex-wrap items-center overflow-hidden ${friends ? 'gap-x-4' : 'gap-x-3'} ${wrap ? 'justify-center' : 'h-7'}`}>
       {friends
         ? ([[1, LEFT], [2, RIGHT]] as const).map(([n, keys]) => (
             // Player 1 stands on the left in every language.
-            <span key={n} dir={ar ? 'rtl' : 'ltr'} className="flex items-center gap-x-3 h-7">
+            <span key={n} dir={ar ? 'rtl' : 'ltr'} className="flex items-center gap-x-2 h-7">
               <span className="text-lavender whitespace-nowrap">{ui.player(n)}</span>
               {caps([keys.left[0], keys.right[0]], ui.buttons.move)}
               {caps(keys.light, ui.buttons.light)}
@@ -241,23 +248,25 @@ export const FightWindow: React.FC = () => {
             className="block"
             style={{ ...css, imageRendering: 'pixelated', transform: lift ? `translateY(${-lift}px)` : undefined, transition: calm ? undefined : 'transform 240ms steps(10, end)' }}
           />
-          {screen !== 'menu' && screen !== 'done' && <Hud {...{ fight, ui, px, ar, calm, u }} width={css.width} />}
+          {screen !== 'menu' && screen !== 'done' && <Hud {...{ fight, ui, px, ar, calm, touch, layout, u }} width={css.width} high={css.height} />}
           {screen === 'menu' && (
             <p aria-hidden="true" dir="ltr" className={`absolute inset-x-0 leading-none text-text pointer-events-none ${sideways ? 'text-left ps-3' : 'text-center'}`} style={{ fontFamily: LATIN, top: tall ? 18 : 14, fontSize: sideways ? 22 : Math.max(26, Math.min(56, u * 17)), textShadow: '3px 3px 0 #212cf4, 0 3px 0 #0b0b10, 3px 0 0 #0b0b10' }}>
               FIGHT<span style={{ color: '#ffe55c' }}>.EXE</span>
             </p>
           )}
         </div>
+        {/* Under the portrait on the right: in the middle it would cover whoever flies. */}
         {playing && !tall && !view.bar && (
-          <button type="button" onClick={pause} aria-label={ui.pause} title={ui.pause} className={`win9x-button absolute left-1/2 -translate-x-1/2 flex items-center justify-center z-20 ${touch ? 'w-11 h-11' : 'w-8 h-7'}`} style={{ top: `calc(50% - ${css.height / 2}px + ${css.width >= 620 ? 66 : 44}px)` }}>
+          <button type="button" onClick={pause} aria-label={ui.pause} title={ui.pause} className={`win9x-button absolute flex items-center justify-center z-20 ${touch ? 'w-11 h-11' : 'w-8 h-7'} ${wide ? '' : 'left-1/2 -translate-x-1/2'}`} style={{ top: `calc(50% - ${css.height / 2}px + ${wide ? 70 : 44}px)`, right: wide ? `calc(50% - ${css.width / 2}px + 16px)` : undefined }}>
             <Icon of="pause" />
           </button>
         )}
-        {playing && early && !tall && !(view.bar && view.roomy) && !touch && (
+        {playing && early && !coached && !tall && !(view.bar && view.roomy) && !touch && (
           <div className="absolute bottom-2 inset-x-0 z-10 flex justify-center pointer-events-none text-[12px] text-textDim">
             <div className="bg-base border border-slate px-3 py-0.5 max-w-full">{hints(true)}</div>
           </div>
         )}
+        {playing && <Coach fight={fight} hand={hand} wait={touch || (view.bar && view.roomy) ? 240 : EARLY} onShow={setCoached} className={`absolute bottom-2 z-10 ${!tall && touch ? 'left-[22%] right-[27%]' : 'inset-x-2'}`} />}
         {playing && !tall && touch && <Pads {...{ fight, ui, px, calm }} over />}
       </div>
 
@@ -265,10 +274,10 @@ export const FightWindow: React.FC = () => {
       {over && !view.bar && <div className="absolute top-2 right-2 z-20">{tools}</div>}
       {over && (
         <div className={`absolute inset-x-0 z-10 ${full ? 'p-2' : ''}`} style={{ bottom: view.bar ? BAR_H : 0 }} ref={menuBox}>
-          <Menu {...{ fight, ui, px, ar, tall, touch }} small={false} short={view.small} onFight={main} hints={touch || (view.bar && view.roomy) ? undefined : hints(true)} />
+          <Menu {...{ fight, ui, px, ar, tall, touch }} short={view.small} onFight={main} hints={touch || (view.bar && view.roomy) ? undefined : hints(true)} />
         </div>
       )}
-      {!playing && screen !== 'menu' && !tall && <Panel {...{ fight, ui, px, ar, tall, touch, onHelp }} tools={view.bar ? undefined : tools} bottom={view.bar ? BAR_H + 16 : 16} onMain={main} onAgain={() => go(fight.again)} />}
+      {!playing && screen !== 'menu' && !tall && <Panel {...{ fight, ui, px, ar, tall, touch, onHelp }} short={tall && view.small} tools={view.bar ? undefined : tools} bottom={view.bar ? BAR_H + 16 : 16} onMain={main} onAgain={() => go(fight.again)} />}
 
       {tall && (
         <div className="shrink-0 flex items-center justify-between gap-2 px-2 py-1 border-b border-slate">
@@ -276,13 +285,13 @@ export const FightWindow: React.FC = () => {
           <p className="text-[12px] text-textDim leading-4 line-clamp-2 text-end">{screen === 'menu' ? (fight.save.wins ? ui.won(fight.save.wins) : touch ? ui.quickTouch : friends ? '' : ui.quick) : fight.bout.mode === 'ladder' ? ui.ladderStep(fight.bout.rung + 1, fight.ladder.length) : ui.versus}</p>
         </div>
       )}
-      {tall && screen === 'menu' && <Menu {...{ fight, ui, px, ar, tall, touch }} small={css.width < 380} short={view.small} onFight={main} hints={friends ? hints(true) : undefined} />}
+      {tall && screen === 'menu' && <Menu {...{ fight, ui, px, ar, tall, touch }} short={view.small} onFight={main} hints={friends ? hints(true) : undefined} />}
       {tall && playing && early && !touch && <div className="px-3 py-2 text-[12px] text-textDim">{hints(true)}</div>}
       {tall && playing && touch && <Pads {...{ fight, ui, px, calm }} over={false} />}
-      {tall && !playing && screen !== 'menu' && <Panel {...{ fight, ui, px, ar, tall, touch, onHelp }} onMain={main} onAgain={() => go(fight.again)} />}
+      {tall && !playing && screen !== 'menu' && <Panel {...{ fight, ui, px, ar, tall, touch, onHelp }} short={tall && view.small} onMain={main} onAgain={() => go(fight.again)} />}
 
       {/* The end of the ladder is the one result the bars don't announce: they are gone by then. */}
-      <p role="status" className="sr-only">{screen === 'done' ? `${ui.ladderDone}. ${ui.ladderDoneText(ui.names[fight.bout.ids[0]])}` : ''}</p>
+      <p role="status" className="sr-only">{screen === 'done' ? `${ui.ladderDone}. ${ui.endings[fight.bout.ids[0]]}` : ''}</p>
 
       {view.bar && (
         <div className="shrink-0 flex items-center justify-between gap-3 pl-2 pr-6 border-t border-slate text-[12px] text-textDim" style={{ height: BAR_H }}>
@@ -299,7 +308,7 @@ export const FightWindow: React.FC = () => {
         {host && <Slot host={host} slot={slot} />}
       </Window>
       {host && createPortal(game, host)}
-      {help && open && <Help {...{ ui, px, ar, touch }} onClose={() => setHelp(false)} />}
+      {help && open && <Help {...{ hand, px, ar }} tab={help} who={screen === 'menu' ? fight.save.me : fight.bout.ids[0]} onClose={() => setHelp(null)} />}
     </>
   );
 };

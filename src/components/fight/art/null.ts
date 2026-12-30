@@ -1,31 +1,33 @@
 // Null: a cloak with nobody in it. Where a face should be there is a hole with one cursor in it, it
 // hangs a little above the floor, and its hem comes apart into blocks.
 
-import type { Cel, Pt, Stuff } from './cel';
+import type { Cel, Pt } from './cel';
 import { along, assemble, placer } from './limbs';
+import { drawSegfault } from './null-form';
+import { BIG, CLOTH, CLOTH_FAR, FAR_OFF, FAR_WALL, FRAME, gap, GONE, hand, NEAR_OFF, NEAR_WALL, RED, square, TURNED, wall } from './null-parts';
 import type { Shade } from './palette';
-import { solve, type Frame, type Joints, type Pose } from './pose';
+import { solve, type Joints, type Pose } from './pose';
 
-// The "legs" only carry the tail of the cloak: their ends say where it streams to.
-const FRAME: Frame = { thigh: 12, shin: 12, upper: 12, fore: 11, back: 22, neck: 11, shoulder: 9, pelvis: 5, drop: 4, ankle: 2, skull: 1.08 };
-
-const CLOTH: Stuff = { mid: 'cloth', light: 'clothLight', dark: 'clothDark', line: 'clothDeep' };
-const CLOTH_FAR: Stuff = { mid: 'clothDark', light: 'cloth', dark: 'clothDeep', line: 'base' };
-const HAND: Stuff = { mid: 'clothDeep', light: 'cloth', dark: 'base', line: 'base' };
-
-/** `tick` counts the drawings: the loose blocks drift with it, and the cursor blinks. `prop` 1: everything about it is red; 2: the near hand is a big fist of blocks. */
-export function drawNull(c: Cel, p: Pose, face: 1 | -1, tick = 0): void {
+/** `tick` counts the drawings: the loose blocks drift with it, and the cursor blinks. `prop`: see null-parts.ts. */
+export function drawNull(c: Cel, p: Pose, face: 1 | -1, tick = 0, form = false): void {
+  if (form) return drawSegfault(c, p, face, tick);
   const j = solve(p, FRAME, face);
-  assemble(c, j, p, { arm: (near) => arm(c, j, p, near), torso: () => cloak(c, j, p, tick), head: () => hood(c, j, p, tick) });
+  if (p.prop & GONE) return away(c, j, p, tick);
+  assemble(c, j, p, { arm: (near) => arm(c, j, p, near, tick), torso: () => cloak(c, j, p, tick), head: () => hood(c, j, p, tick) });
   blocks(c, j, p, tick);
 }
 
-/** A loose square with its own dark rim; behind him. */
-function square(c: Cel, at: Pt, r: number, colour: Shade): void {
-  const [x, y] = [Math.round(at[0] - r), Math.round(at[1] - r)];
-  const s = Math.max(1, Math.round(r * 2));
-  if (s > 2) c.poly([[x - 1, y - 1], [x + s + 1, y - 1], [x + s + 1, y + s + 1], [x - 1, y + s + 1]], 'base');
-  c.poly([[x, y], [x + s, y], [x + s, y + s], [x, y + s]], colour);
+/** Not there, or not yet: the shape of it in squares, with holes, and the cursor still blinking in the middle. */
+function away(c: Cel, j: Joints, p: Pose, tick: number): void {
+  for (let i = 0; i < 26; i++) {
+    const [u, v] = [((i * 7) % 11) - 5, (i * 1.9) % 46];
+    const slip = ((tick + i) % 3) * 2 * (i % 2 ? 1 : -1);
+    const wide = v > 30 ? 1.5 : 1 + (30 - v) * 0.02;
+    square(c, j.chest(u * wide * 1.7 + slip, v - 8), 1.2 + ((i * 5) % 4), i % 5 === 0 ? 'red' : i % 3 ? 'cloth' : 'clothDark');
+    c.stamp('clothDeep');
+  }
+  cursor(c, j, p, tick, false);
+  c.stamp();
 }
 
 function cloak(c: Cel, j: Joints, p: Pose, tick: number): void {
@@ -54,46 +56,26 @@ function cloak(c: Cel, j: Joints, p: Pose, tick: number): void {
   c.stamp('clothDeep');
 }
 
-function arm(c: Cel, j: Joints, p: Pose, near: boolean): void {
+function arm(c: Cel, j: Joints, p: Pose, near: boolean, tick: number): void {
   const [a, b, d] = near ? [j.nSho, j.nElb, j.nHand] : [j.fSho, j.fElb, j.fHand];
   const s = near ? CLOTH : CLOTH_FAR;
   const turn = along(b, d, j.face);
   const q = placer(d, turn, j.face);
-  if (p.prop === 2 && near) fist(c, q);
-  else hand(c, q, (near ? p.ns : p.fs) !== 'fist', p.prop === 1);
+  const off = !!(p.prop & (near ? NEAR_OFF : FAR_OFF));
+  // A hand that has left goes where the pose says, however far that is.
+  const [hx, hy] = near ? p.nh : p.fh;
+  const back = off && p.prop & TURNED;
+  const at = off ? placer(j.body(hx, hy), back ? Math.PI : turn * 0.35, j.face) : q;
+  if (off) gap(c, d, j.body(hx, hy), tick);
+  if (p.prop & (near ? NEAR_WALL : FAR_WALL)) wall(c, at, p.prop & BIG ? 1.5 : 1);
+  else hand(c, at, near ? p.ns : p.fs, !!(p.prop & RED));
   c.stamp('base');
   // A sleeve that opens like a bell.
   c.bone(a, b, 5.4, 5, s.mid);
   c.poly([placer(b, turn, j.face)(-3, 4.8), q(1.4, 7.6), q(3, 3), q(2, -3), q(-1, -9.6), placer(b, turn, j.face)(-1, -5)], s.mid);
   c.shade(s, 3);
-  c.poly([q(-0.4, 6), q(2.4, 3), q(1.4, -3), q(-1.6, -7)], 'clothDeep', true);
+  c.poly([q(-0.4, 6), q(2.4, 3), q(1.4, -3), q(-1.6, -7)], off ? 'blood' : 'clothDeep', true);
   c.stamp(near ? 'clothDeep' : 'base');
-}
-
-/** For the heavy blows his hand comes apart into blocks and grows. */
-function fist(c: Cel, q: (x: number, y: number) => Pt): void {
-  for (const [x, y, r] of [[1, 9, 3], [3, -11, 3.4], [23, 11, 3], [26, -9, 2.4]]) c.poly([q(x - r, y + r), q(x + r, y + r), q(x + r, y - r), q(x - r, y - r)], 'clothDeep');
-  c.poly([q(3, 11), q(22, 11), q(22, -11), q(3, -11)], 'clothDeep');
-  c.shade(HAND, 3);
-  for (const [x, y] of [[16.6, 7], [16.6, 0.4], [16.6, -6.2]]) c.poly([q(x, y + 2.4), q(x + 6, y + 2.4), q(x + 6, y - 1.6), q(x, y - 1.6)], 'red', true);
-  c.poly([q(6, 7), q(12, 7), q(12, 1), q(6, 1)], 'cloth', true);
-  c.poly([q(6, -3), q(9, -3), q(9, -6), q(6, -6)], 'clothDark', true);
-}
-
-/** Blocky fingers, dark, with red tips: made of the same squares it is falling into. */
-function hand(c: Cel, q: (x: number, y: number) => Pt, open: boolean, red: boolean): void {
-  if (open) {
-    for (const [x, y] of [[9, 5.4], [11, 1.4], [10, -3]]) {
-      c.poly([q(3, y * 0.7 + 1.6), q(x, y + 1.6), q(x, y - 1.6), q(3, y * 0.7 - 1.6)], 'clothDeep');
-      c.poly([q(x, y + 1.6), q(x + 3, y + 1.6), q(x + 3, y - 1.6), q(x, y - 1.6)], 'red');
-    }
-    c.poly([q(0, 4), q(7, 5), q(7, -4.4), q(0, -4)], 'clothDeep');
-    c.shade(HAND, 2);
-  } else {
-    c.poly([q(0, 5), q(9.6, 5.4), q(9.6, -4.6), q(0, -5)], 'clothDeep');
-    c.shade(HAND, 2);
-    for (const y of [2.6, -0.6, -3.6]) c.poly([q(7, y + 1.6), q(10, y + 1.6), q(10, y), q(7, y)], red ? 'red' : 'blood', true);
-  }
 }
 
 function hood(c: Cel, j: Joints, p: Pose, tick: number): void {
@@ -113,23 +95,24 @@ function hood(c: Cel, j: Joints, p: Pose, tick: number): void {
   c.stamp('clothDeep');
 }
 
-function cursor(c: Cel, j: Joints, p: Pose, tick: number): void {
+/** `clip`: only where the hole is. */
+export function cursor(c: Cel, j: Joints, p: Pose, tick: number, clip = true): void {
   const h = j.skull;
   const k = p.look;
   // A cursor stands upright, however the head is held.
   const box = (x0: number, y0: number, x1: number, y1: number, s: Shade) => {
     const [cx, cy] = h((x0 + x1) / 2, (y0 + y1) / 2);
     const [x, y, w, t] = [Math.round(cx - (x1 - x0) / 2), Math.round(cy - (y0 - y1) / 2), Math.round(x1 - x0), Math.round(y0 - y1)];
-    c.poly([[x, y], [x + w, y], [x + w, y + t], [x, y + t]], s, true);
+    c.poly([[x, y], [x + w, y], [x + w, y + t], [x, y + t]], s, clip);
   };
-  const hot: Shade = p.prop === 1 || k === 'shout' || k === 'grit' ? 'red' : 'white';
+  const hot: Shade = p.prop & RED || k === 'shout' || k === 'grit' ? 'red' : 'white';
   if (k === 'hurt') box(3, 0, 11, -2, 'red');
   else if (k === 'out') {
-    c.line(h(4.4, 3), h(9.6, -3), 'blood', true, 2);
-    c.line(h(4.4, -3), h(9.6, 3), 'blood', true, 2);
+    c.line(h(4.4, 3), h(9.6, -3), 'blood', clip, 2);
+    c.line(h(4.4, -3), h(9.6, 3), 'blood', clip, 2);
   } else if (k === 'smile') {
-    c.line(h(3.4, -1.6), h(6.6, 2), 'white', true, 2);
-    c.line(h(6.6, 2), h(10, -1.6), 'white', true, 2);
+    c.line(h(3.4, -1.6), h(6.6, 2), 'white', clip, 2);
+    c.line(h(6.6, 2), h(10, -1.6), 'white', clip, 2);
   } else if (k === 'focus') box(5, 3, 8.6, -4.4, 'white');
   else if (k === 'calm' && tick % 8 >= 5) box(4.6, -3.4, 9.6, -5, 'clothDark');
   else if (k === 'shout') box(4.4, 5.4, 9.4, -6, hot);

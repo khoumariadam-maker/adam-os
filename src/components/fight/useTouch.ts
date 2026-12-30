@@ -12,8 +12,15 @@ const FLICK_MS = 170;
 const DOUBLE_MS = 260;
 /** A thumb that slides off a button still counts this far away from it. */
 const SLACK = 16;
+/** How far up the stick is a jump. Up again needs no way back to the middle: letting go by this much is enough. */
+const UP = 20;
+const EASE = 10;
 
-type Stick = { id: number; ox: number; oy: number; x: number; y: number; fromX: number; fromY: number; at: number };
+type Stick = {
+  id: number; ox: number; oy: number; x: number; y: number; fromX: number; fromY: number; at: number;
+  /** The turning point of the last way up or down (the finger, not the knob), and whether up is held. */
+  turn: number; up: boolean;
+};
 const DIRS: Button[] = ['left', 'right', 'up', 'charge'];
 
 const hold = (e: React.PointerEvent) => {
@@ -24,8 +31,11 @@ const hold = (e: React.PointerEvent) => {
   }
 };
 
-/** The stick under the left thumb and the buttons under the right one. Any number of fingers at once. */
-export function useTouch(hands: Hands) {
+/** The stick under the left thumb and the buttons under the right one. Any number of fingers at once. While he flies, every
+ * direction counts the same. */
+export function useTouch(hands: Hands, isFlying: () => boolean) {
+  const flying = useRef(isFlying);
+  flying.current = isFlying;
   const stickZone = useRef<HTMLDivElement>(null);
   const padZone = useRef<HTMLDivElement>(null);
   const base = useRef<HTMLDivElement>(null);
@@ -50,15 +60,34 @@ export function useTouch(hands: Hands) {
       base.current.style.transform = `translate(${stick.ox - zone.left - offsetLeft - offsetWidth / 2}px, ${stick.oy - zone.top - offsetTop - offsetHeight / 2}px)`;
       knob.current.style.transform = `translate(${stick.x - stick.ox}px, ${stick.y - stick.oy}px)`;
     };
+    /** Up, and up again: a short dip of the thumb lets go of it, the next push is a new press. In flight it is a direction. */
+    const lift = (s: Stick, y: number) => {
+      const high = s.y - s.oy < -UP;
+      if (flying.current()) {
+        s.up = high;
+        s.turn = y;
+      } else if (s.up) {
+        s.turn = Math.min(s.turn, y);
+        if (high && y - s.turn < EASE) return;
+        s.up = false;
+        s.turn = y;
+      } else {
+        s.turn = Math.max(s.turn, y);
+        if (!high || s.turn - y < EASE) return;
+        s.up = true;
+        s.turn = y;
+      }
+    };
     const steer = () => {
       const dx = stick ? stick.x - stick.ox : 0;
       const dy = stick ? stick.y - stick.oy : 0;
+      const air = flying.current();
       const want: Partial<Record<Button, boolean>> = {
         left: dx < -DEAD && -dx > Math.abs(dy) * 0.4,
         right: dx > DEAD && dx > Math.abs(dy) * 0.4,
         // Well above the horizontal: walking never jumps by accident.
-        up: dy < -20 && -dy > Math.abs(dx) * 0.7,
-        charge: dy > 20 && dy > Math.abs(dx) * 1.1,
+        up: !!stick?.up && -dy > Math.abs(dx) * (air ? 0.4 : 0.7),
+        charge: dy > UP && dy > Math.abs(dx) * (air ? 0.4 : 1.1),
       };
       for (const d of DIRS) {
         if (want[d]) hands.press(`stick ${d}`, 0, d);
@@ -80,7 +109,7 @@ export function useTouch(hands: Hands) {
         // Near an edge the base can't be centred under the thumb; that alone is no direction.
         const ox = Math.max(r.left + STICK_R, Math.min(r.right - STICK_R, e.clientX));
         const oy = Math.max(r.top + STICK_R, Math.min(r.bottom - STICK_R, e.clientY));
-        stick = { id: e.pointerId, ox, oy, x: ox, y: oy, fromX: e.clientX, fromY: e.clientY, at: e.timeStamp };
+        stick = { id: e.pointerId, ox, oy, x: ox, y: oy, fromX: e.clientX, fromY: e.clientY, at: e.timeStamp, turn: oy, up: false };
         place();
       },
       onPointerMove: (e: React.PointerEvent) => {
@@ -90,6 +119,7 @@ export function useTouch(hands: Hands) {
         const pull = Math.min(1, STICK_R / Math.max(1, Math.hypot(dx, dy)));
         stick.x = stick.ox + dx * pull;
         stick.y = stick.oy + dy * pull;
+        lift(stick, e.clientY);
         steer();
         place();
       },
@@ -100,7 +130,12 @@ export function useTouch(hands: Hands) {
         const quick = e.timeStamp - stick.at < FLICK_MS;
         drop();
         if (!quick) return;
-        if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (flying.current() && Math.hypot(dx, dy) > 24) {
+          // A dash in the air goes where the flick went, up and down too.
+          if (Math.abs(dx) > Math.abs(dy) * 0.4) hands.tap(0, dx < 0 ? 'left' : 'right', 4);
+          if (Math.abs(dy) > Math.abs(dx) * 0.4) hands.tap(0, dy < 0 ? 'up' : 'charge', 4);
+          hands.tap(0, 'dash', 4);
+        } else if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 1.4) {
           hands.tap(0, dx < 0 ? 'left' : 'right', 4);
           hands.tap(0, 'dash', 4);
         } else if (Math.hypot(dx, dy) < 12) {
@@ -115,13 +150,15 @@ export function useTouch(hands: Hands) {
 
     // ---------------------------------------------------------------- the buttons
     const buttons = () => Array.from(padZone.current?.querySelectorAll<HTMLElement>('[data-pad]') ?? []);
-    /** The button under a finger, or the nearest one within reach. */
-    const under = (x: number, y: number): Button | null => {
+    /** The button under a finger, or the nearest one within reach. One that is held (`kept`) stays held until the finger is
+     * well out of it: a thumb that waits for a beam trembles. */
+    const under = (x: number, y: number, kept?: Button): Button | null => {
       let best: Button | null = null;
       let near = SLACK;
       for (const el of buttons()) {
         const r = el.getBoundingClientRect();
         const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+        if (d < SLACK && el.dataset.pad === kept) return kept!;
         if (d >= near) continue;
         near = d;
         best = el.dataset.pad as Button;
@@ -157,7 +194,7 @@ export function useTouch(hands: Hands) {
       // From one button onto the next without lifting the thumb. Between two of them the last one stays down.
       onPointerMove: (e: React.PointerEvent) => {
         if (!fingers.has(e.pointerId)) return;
-        const b = under(e.clientX, e.clientY);
+        const b = under(e.clientX, e.clientY, fingers.get(e.pointerId));
         if (b) set(e.pointerId, b);
       },
       onPointerUp: (e: React.PointerEvent) => set(e.pointerId, null),

@@ -1,24 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { scoreOf, won, type Save } from '../../src/components/fight/save';
+import { ladderOf, placesOf, RUNGS, scoreOf, won, type Save } from '../../src/components/fight/save';
 import { TEXT } from '../../src/components/fight/text';
 import { ROSTER } from '../../src/lib/games/fight/roster';
-import { RULES, type Fighter, type World } from '../../src/lib/games/fight/types';
+import { FIGHTER_IDS, MOVE_IDS, RULES, STAGE_IDS, type Fighter, type FighterId, type World } from '../../src/lib/games/fight/types';
+import { bar, button, canvas, dummy, faceOff, Hands, hurry, inFight, open, pad, press, read, screenIs, set, square, stage, start, twoPlayers, type FightCanvas } from './fight-kit';
 import { noSideScroll, prepare, turnPhone, watchErrors } from './helpers';
 
-// Fight.exe, played with real keys and real fingers. The canvas carries the live fight (`canvas.world`), so a test can
-// put the two next to each other or leave someone at 1 health; the hit itself always comes from the player.
-
-type FightCanvas = HTMLCanvasElement & { world?: World };
-
-const stage = (page: Page) => page.locator('[data-fight]');
-const canvas = (page: Page) => stage(page).locator('canvas').first();
-const button = (page: Page, name: string | RegExp) => stage(page).getByRole('button', { name, exact: typeof name === 'string' });
-const screenIs = (page: Page, name: string) => expect(stage(page)).toHaveAttribute('data-screen', name);
-
-const read = async <T>(page: Page, pick: (w: World) => T): Promise<T> => (await canvas(page).evaluateHandle((el: FightCanvas) => el.world!)).evaluate(pick) as Promise<T>;
-/** Changes one of the two. */
-const set = (page: Page, side: 0 | 1, change: Partial<Fighter>) =>
-  canvas(page).evaluate((el: FightCanvas, [s, c]) => void Object.assign(el.world!.fighters[s], c), [side, change] as const);
+// Fight.exe as a program: how it opens, its menu, its rounds, its screens and what it remembers. The moves have a file of
+// their own, fight-moves.spec.ts. Played with real keys and real fingers (see fight-kit.ts).
 
 const openIcon = async (page: Page, isMobile: boolean) => {
   const icon = page.locator('[data-icon-id="fight"]');
@@ -26,61 +15,7 @@ const openIcon = async (page: Page, isMobile: boolean) => {
   else await icon.dblclick();
 };
 
-const open = async (page: Page) => {
-  await page.goto('/?open=fight');
-  await screenIs(page, 'menu');
-};
-
-/** From the menu into the fight itself. */
-const start = async (page: Page) => {
-  await button(page, 'Fight').click();
-  await screenIs(page, 'playing');
-  await inFight(page);
-};
-const inFight = (page: Page) => expect.poll(() => read(page, (w) => w.phase), { timeout: 15_000 }).toBe('fight');
-
-const twoPlayers = async (page: Page) => {
-  await button(page, 'Versus').click();
-  await button(page, /A friend/).click();
-};
-
-/** Toe to toe in the middle, and he can't do a thing about it. The first one has to be on his feet too: put on the floor in
- *  the middle of a flight, he would never land. */
-const faceOff = (page: Page, more: Partial<Fighter> = {}) =>
-  canvas(page).evaluate(
-    (el: FightCanvas, [mid, extra]) => {
-      const [a, b] = el.world!.fighters;
-      Object.assign(a, { x: mid - 18, y: 0, vx: 0, vy: 0, face: 1, state: 'idle', t: 0, move: null, stun: 0 });
-      Object.assign(b, { x: mid + 18, y: 0, vx: 0, vy: 0, face: -1, state: 'hurt', t: 0, move: null, stun: 40, safe: 0, guard: 100, ...extra });
-    },
-    [RULES.STAGE_W / 2, more] as const
-  );
-
-/** Held long enough for a slow computer to see it. */
-const press = async (page: Page, code: string) => page.keyboard.press(code, { delay: 60 });
-
-const lightHit = (page: Page, isMobile: boolean) => (isMobile ? stage(page).locator('[data-pad="light"]').tap() : press(page, 'KeyJ'));
-
-/** A thumb on the stick, pushed to one side (1 or -1 across, 1 is down), and maybe one on a button. Gives back how to let go. */
-const holdStick = async (page: Page, across: number, down: number, pad?: string) => {
-  const middle = async (what: string) => {
-    const b = (await stage(page).locator(what).boundingBox())!;
-    return { x: b.x + b.width / 2, y: b.y + b.height / 2, reach: Math.min(b.width, b.height) * 0.4 };
-  };
-  const at = await middle('[data-stick]');
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Array<{ x: number; y: number; id: number }>) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  await touch('touchStart', [{ x: at.x, y: at.y, id: 1 }]);
-  const pushed = { x: at.x + across * at.reach, y: at.y + down * at.reach, id: 1 };
-  await touch('touchMove', [pushed]);
-  if (pad) {
-    const b = await middle(`[data-pad="${pad}"]`);
-    await touch('touchStart', [pushed, { x: b.x, y: b.y, id: 2 }]);
-  }
-  return async () => {
-    await touch('touchEnd', []);
-  };
-};
+const lightHit = (page: Page, isMobile: boolean) => (isMobile ? pad(page, 'light').tap() : press(page, 'KeyJ'));
 
 /** Hits until it shows: a press can fall into a moment where he can't answer. */
 const hitUntil = (page: Page, isMobile: boolean, more: Partial<Fighter>, done: () => Promise<boolean>) =>
@@ -152,7 +87,10 @@ test.describe('Fight.exe', () => {
     await start(page);
     const full = await read(page, (w) => w.fighters[1].hp);
     await hitUntil(page, isMobile, {}, () => read(page, (w) => w.fighters[1].hp).then((hp) => hp < full));
-    await expect(stage(page).locator('[data-bar="hp-1"]')).toBeVisible();
+    await expect(bar(page, 'hp-1')).toBeVisible();
+    // The round clock: drawn, and in words for a screen reader.
+    await expect(stage(page).locator('[data-hud="digits"]')).toBeVisible();
+    await expect.poll(async () => Number(await stage(page).locator('[data-hud="clock"]').textContent())).toBeLessThan(RULES.ROUND_TIME / 60);
     expect(errors).toEqual([]);
   });
 
@@ -171,26 +109,55 @@ test.describe('Fight.exe', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the ladder: three fights, an ending and a trophy', async ({ page, isMobile }) => {
+  test('the ladder: five fights, each in its place, an ending and a trophy', async ({ page, isMobile }) => {
+    test.setTimeout(90_000);
     const errors = watchErrors(page);
     await prepare(page);
     await open(page);
-    await start(page);
-    const met: string[] = [];
-    for (let fight = 1; fight <= 3; fight++) {
-      met.push(await read(page, (w) => w.fighters[1].id));
+    const met: Array<[string, string | undefined]> = [];
+    for (let fight = 1; fight <= RUNGS; fight++) {
+      await button(page, fight === 1 ? 'Fight' : 'Next fight').click();
+      await screenIs(page, 'playing');
+      await dummy(page);
+      met.push(await read(page, (w) => [w.fighters[1].id, w.opts.stage] as [string, string | undefined]));
+      // The rival is the last one, and he starts with a full meter.
+      const rival = await read(page, (w) => w.fighters[1].charge === 100);
+      expect(rival).toBe(fight === RUNGS);
+      await hurry(page);
+      // The trophy has to be seen on a phone that lies on its side, too: there the game covers the whole page.
+      if (fight === RUNGS && isMobile) {
+        const size = page.viewportSize()!;
+        await turnPhone(page, { width: size.height, height: size.width });
+        await expect(stage(page)).toHaveAttribute('data-full', 'true');
+        await screenIs(page, 'paused');
+        await button(page, 'Resume').tap();
+        await screenIs(page, 'playing');
+      }
       await set(page, 0, { wins: 1 }); // the last round of each one is enough
       await winRound(page, isMobile);
-      if (fight === 3) break;
-      await expect(stage(page)).toHaveAttribute('data-screen', 'result', { timeout: 15_000 });
-      await button(page, 'Next fight').click();
-      await screenIs(page, 'playing');
-      await inFight(page);
+      if (fight === RUNGS) break;
+      await screenIs(page, 'result', 15_000);
+      await expect(stage(page)).toContainText(TEXT.en.ladderStep(fight, RUNGS));
+      await expect(stage(page)).toContainText(TEXT.en.stages[placesOf('adam')[fight]]);
     }
-    expect(new Set(met).size).toBe(3);
-    expect(met).not.toContain('adam');
-    await expect(stage(page)).toHaveAttribute('data-screen', 'done', { timeout: 15_000 });
-    await expect(stage(page)).toContainText('All three are down');
+    const places = placesOf('adam');
+    expect(met).toEqual(ladderOf('adam').map((id, i) => [id, places[i]]));
+    expect(new Set(met.map(([id]) => id)).size).toBe(5);
+    if (isMobile) {
+      const trophy = page.locator('p', { hasText: 'Last process running' });
+      await expect(trophy).toBeVisible({ timeout: 15_000 });
+      // Really on top: a finger that could touch it would touch it, and not the game.
+      const top = await trophy.evaluate((el) => {
+        el.style.pointerEvents = 'auto';
+        const b = el.getBoundingClientRect();
+        const at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+        return el.contains(at) ? 'the trophy' : at?.outerHTML.slice(0, 300);
+      });
+      expect(top).toBe('the trophy');
+    }
+    await screenIs(page, 'done', 15_000);
+    await expect(stage(page)).toContainText('All five are down');
+    await expect(stage(page)).toContainText(TEXT.en.endings.adam);
     await expect.poll(() => page.evaluate(() => localStorage.getItem('adam_os_trophies_v1'))).toContain('fighter');
     expect(errors).toEqual([]);
   });
@@ -221,7 +188,6 @@ test.describe('Fight.exe', () => {
     await open(page);
     await twoPlayers(page);
     await start(page);
-    const free = { state: 'idle', stun: 0 } as const;
     const right = () => read(page, (w) => ({ hp: w.fighters[1].hp, guard: w.fighters[1].guard, state: w.fighters[1].state, charge: w.fighters[1].charge }));
     const full = (await right()).hp;
     await page.keyboard.down('Semicolon');
@@ -249,12 +215,13 @@ test.describe('Fight.exe', () => {
           const look = () => {
             const [att, def] = el.world!.fighters;
             if (++frames > 600) return fail(new Error('nothing came'));
+            // Let go early: held, it would become the smash.
+            if (att.state === 'attack' && att.t > 0) key('keyup', 'KeyG');
             if (!pressed && att.state === 'attack' && att.t >= start.when) {
               pressed = true;
               key('keydown', 'Semicolon');
             }
             if (pressed && (def.charge > 0 || def.hp < hp)) {
-              key('keyup', 'KeyG');
               key('keyup', 'Semicolon');
               return done({ lost: hp - def.hp, charge: def.charge });
             }
@@ -273,18 +240,17 @@ test.describe('Fight.exe', () => {
     await prepare(page);
     await open(page);
     await start(page);
-    const me = () => read(page, (w) => ({ charge: w.fighters[0].charge, over: w.fighters[0].over, state: w.fighters[0].state }));
-    // The other one is kept busy, far away.
-    const calm = () => set(page, 1, { x: RULES.STAGE_W / 2 + 100, state: 'hurt', stun: 600, t: 0 });
-    await set(page, 0, { charge: 0, x: RULES.STAGE_W / 2 - 100 });
-    await calm();
-    const hold = isMobile ? await holdStick(page, 0, 1) : (await page.keyboard.down('KeyS'), () => page.keyboard.up('KeyS'));
+    const me = () => read(page, (w) => ({ charge: w.fighters[0].charge, form: w.fighters[0].form }));
+    // The other one stands far away and does nothing.
+    await dummy(page);
+    await square(page, { gap: 200, me: { charge: 0 } });
+    const hands = new Hands(page, isMobile);
+    await hands.hold('charge');
     await expect.poll(async () => (await me()).charge).toBeGreaterThan(5);
     await set(page, 0, { charge: 99 });
-    await calm();
-    await expect.poll(async () => (await me()).over, { timeout: 10_000 }).toBeGreaterThan(0);
-    await hold();
-    expect((await me()).charge).toBeLessThan(50);
+    await expect.poll(async () => (await me()).form, { timeout: 10_000 }).toBe(true);
+    await hands.rest();
+    await expect(bar(page, 'charge-0')).toHaveAttribute('data-tone', 'over');
     expect(errors).toEqual([]);
   });
 
@@ -293,11 +259,12 @@ test.describe('Fight.exe', () => {
     await prepare(page);
     await open(page);
     await start(page);
+    await dummy(page);
     const full = await read(page, (w) => w.fighters[1].hp);
     await expect(async () => {
       await set(page, 0, { charge: 100 });
       await faceOff(page, { stun: 200 });
-      if (isMobile) await stage(page).locator('[data-pad="super"]').tap();
+      if (isMobile) await pad(page, 'super').tap();
       else await press(page, 'KeyI');
       await expect.poll(() => read(page, (w) => w.fighters[0].move), { timeout: 700, intervals: [40] }).toBe('super');
     }).toPass({ timeout: 15_000 });
@@ -335,20 +302,23 @@ test.describe('Fight.exe', () => {
     await open(page);
     await start(page);
     for (const name of ['light', 'heavy', 'block', 'dash', 'shot', 'super']) {
-      const box = (await stage(page).locator(`[data-pad="${name}"]`).boundingBox())!;
+      const box = (await pad(page, name).boundingBox())!;
       expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(44);
       expect(box.x + box.width, name).toBeLessThanOrEqual(page.viewportSize()!.width);
     }
-    await set(page, 1, { x: RULES.STAGE_W / 2 + 110, state: 'hurt', stun: 600, t: 0 });
+    await dummy(page);
+    await square(page, { gap: 200 });
     const from = await read(page, (w) => w.fighters[0].x);
-    const release = await holdStick(page, 1, 0, 'block');
+    const hands = new Hands(page, true);
+    await hands.hold('right');
+    await hands.hold('block');
     // Both fingers count: he holds the direction and the block at once.
     await expect.poll(() => read(page, (w) => [w.fighters[0].pad.right, w.fighters[0].pad.block])).toEqual([true, true]);
-    await release();
+    await hands.rest();
     await expect.poll(() => read(page, (w) => Object.values(w.fighters[0].pad).some(Boolean))).toBe(false);
-    const stop = await holdStick(page, 1, 0);
+    await hands.hold('right');
     await expect.poll(() => read(page, (w) => w.fighters[0].x)).toBeGreaterThan(from + 5);
-    await stop();
+    await hands.rest();
     await noSideScroll(page);
     expect(errors).toEqual([]);
   });
@@ -429,14 +399,21 @@ test.describe('Fight.exe', () => {
 
   test('the whole menu fits a phone whose browser shows its bars', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phones only');
-    await prepare(page, { storage: { adam_os_fight: { mode: 'versus' } } });
+    await prepare(page);
     for (const size of [{ width: 390, height: 664 }, { width: 360, height: 640 }]) {
       await page.setViewportSize(size);
       await open(page);
-      const [last, main] = await Promise.all([stage(page).locator('[data-side="1"] [data-pick="null"]').boundingBox(), button(page, 'Fight').boundingBox()]);
-      expect(last!.y + last!.height, `${size.width}`).toBeLessThanOrEqual(main!.y);
-      expect(main!.y + main!.height).toBeLessThanOrEqual(size.height);
-      await noSideScroll(page);
+      // The longest menu is that of Versus: twice eight faces, and the places. The ladder has the five who wait.
+      for (const [mode, last] of [['Ladder', '[data-side="1"] li:last-child'], ['Versus', '[data-stage="random"]']]) {
+        await button(page, mode).tap();
+        const main = (await button(page, 'Fight').boundingBox())!;
+        for (const what of ['[data-pick="cron"]', last, ...(mode === 'Versus' ? ['[data-side="1"] [data-pick="cron"]'] : [])]) {
+          const b = (await stage(page).locator(what).first().boundingBox())!;
+          expect(b.y + b.height, `${size.width} ${mode} ${what}`).toBeLessThan(main.y + 0.5); // half a pixel: rows of text have broken heights
+        }
+        expect(main.y + main.height).toBeLessThanOrEqual(size.height);
+        await noSideScroll(page);
+      }
     }
   });
 
@@ -486,9 +463,11 @@ test.describe('Fight.exe', () => {
     await open(page);
     await turnPhone(page, { width: 640, height: 360 });
     await expect(stage(page)).toHaveAttribute('data-full', 'true');
-    for (const name of ['Fight', 'Ladder', 'Hard']) {
-      const b = (await button(page, name).boundingBox())!;
-      expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= 640 && b.y + b.height <= 360, name).toBe(true);
+    await button(page, 'Versus').tap();
+    const parts = [...['Fight', 'Ladder', 'Hard', 'Random'].map((name) => button(page, name)), stage(page).locator('[data-pick="cron"]').first(), stage(page).locator('[data-side="1"] [data-pick="cron"]')];
+    for (const [i, part] of Array.from(parts.entries())) {
+      const b = (await part.boundingBox())!;
+      expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= 640 && b.y + b.height <= 360, `part ${i}`).toBe(true);
     }
     await start(page);
     await expect.poll(async () => (await canvas(page).boundingBox())!.width).toBeGreaterThan(450);
@@ -498,16 +477,17 @@ test.describe('Fight.exe', () => {
 
   test('a ladder counts as its easiest fight, and a sudden death counts as a round', async ({ isMobile }) => {
     test.skip(isMobile, 'the same rules on every screen');
-    const each = <T,>(v: T) => ({ adam: v, spider: v, watchdog: v, null: v });
-    let save: Save = { mode: 'ladder', skill: 'hard', me: 'adam', foe: 'spider', friend: false, rung: each(0), low: each(null), cleared: each(null), wins: 0 };
+    const each = <T,>(v: T) => ({ adam: v, spider: v, watchdog: v, null: v, baud: v, ping: v, firewall: v, cron: v });
+    let save: Save = { mode: 'ladder', skill: 'hard', me: 'adam', foe: 'spider', friend: false, rung: each(0), low: each(null), cleared: each(null), wins: 0, place: 'random', told: [] };
     const climb = (...skills: Save['skill'][]) => skills.map((skill) => {
       const after = won({ ...save, skill }, 'ladder', 'adam');
       save = after.save;
       return after.done;
     });
-    expect(climb('hard', 'easy', 'hard')).toEqual([null, null, 'easy']);
-    expect(climb('hard', 'hard', 'hard')).toEqual([null, null, 'hard']);
-    expect(climb('normal', 'normal', 'normal')).toEqual([null, null, 'normal']);
+    const yet = [null, null, null, null];
+    expect(climb('hard', 'hard', 'easy', 'hard', 'hard')).toEqual([...yet, 'easy']);
+    expect(climb('hard', 'hard', 'hard', 'hard', 'hard')).toEqual([...yet, 'hard']);
+    expect(climb('normal', 'normal', 'normal', 'normal', 'normal')).toEqual([...yet, 'normal']);
     expect(save.cleared.adam).toBe('hard');
     const world = (sudden: boolean, winner: 0 | 1 | null) => ({ sudden, winner, fighters: [{ wins: 2 }, { wins: 2 }] }) as unknown as World;
     expect([scoreOf(world(true, 1)), scoreOf(world(true, null))]).toEqual([[2, 3], [2, 2]]);
@@ -524,24 +504,195 @@ test.describe('Fight.exe', () => {
     await expect(button(page, 'Turn sound on')).toBeVisible();
   });
 
-  test('the controls are one dialog away', async ({ page, isMobile }) => {
+  test('how to play is one dialog away', async ({ page, isMobile }) => {
     await prepare(page);
     await open(page);
     await button(page, 'Controls').click();
-    const help = page.getByRole('dialog', { name: 'Controls' });
+    const help = page.getByRole('dialog', { name: 'How to play' });
     await expect(help).toBeVisible();
-    await expect(help).toContainText('Tap Light three times for a combo.');
+    const tab = (name: string) => help.getByRole('tab', { name, exact: true });
+    await expect(tab('Controls')).toHaveAttribute('aria-selected', 'true');
+    for (const { name, how } of Object.values(TEXT.en.tricks)) await expect(help).toContainText(`${name}. ${how}`);
+    if (isMobile) for (const tip of TEXT.en.touchTips) await expect(help).toContainText(tip);
+    else for (const key of ['A', 'D', 'J', 'K', 'Space', '←', ';']) await expect(help.locator('table')).toContainText(key);
     // Tab goes round inside it.
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Tab');
       expect(await help.evaluate((el) => el.contains(document.activeElement))).toBe(true);
     }
+    // The arrows walk over the tabs.
+    await tab('Controls').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(tab('Moves')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Moves')).toBeFocused();
+    await expect(help.locator('[data-moves="adam"]')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(help).toBeHidden();
     // Escape closed the dialog, not the game.
     await screenIs(page, 'menu');
     if (!isMobile) await expect(button(page, 'Controls')).toBeFocused();
+    // The other button goes straight to the moves, and in the middle of a fight it pauses first.
+    await start(page);
+    if (isMobile || (await button(page, 'Moves').count())) await button(page, 'Moves').click();
+    await screenIs(page, 'paused');
+    await expect(tab('Moves')).toHaveAttribute('aria-selected', 'true');
   });
+
+  for (const lang of ['en', 'ar'] as const) {
+    test(`the move list knows 26 moves of all eight (${lang})`, async ({ page }) => {
+      const ui = TEXT[lang];
+      const errors = watchErrors(page);
+      await prepare(page, { lang });
+      await open(page);
+      await button(page, ui.moveList).click();
+      const help = page.getByRole('dialog', { name: ui.helpTitle });
+      const faces = help.getByRole('group', { name: ui.whose });
+      for (const id of FIGHTER_IDS) {
+        await faces.getByRole('button', { name: ui.names[id], exact: true }).click();
+        const list = help.locator(`[data-moves="${id}"]`);
+        await expect(list.getByRole('heading', { name: ui.names[id], exact: true })).toBeVisible();
+        const rows = await list.locator('[data-move]').evaluateAll((all) =>
+          all.map((el) => ({ id: el.getAttribute('data-move')!, name: el.querySelector('b')!.textContent!.trim(), keys: el.firstElementChild!.textContent!.trim().length + el.firstElementChild!.querySelectorAll('svg').length, all: (el as HTMLElement).innerText }))
+        );
+        expect(rows.map((r) => r.id).sort()).toEqual([...MOVE_IDS].sort());
+        for (const row of rows) {
+          const what = `${id} ${row.id}: ${row.name}`;
+          // A name of its own, in the language of the page, and the buttons for it.
+          expect(row.name.length, what).toBeGreaterThan(1);
+          expect(MOVE_IDS as string[], what).not.toContain(row.name);
+          expect(row.name, what).toBe(ui.moves[id][row.id as (typeof MOVE_IDS)[number]]);
+          if (lang === 'ar') expect(row.name, what).toMatch(/[\u0600-\u06ff]/);
+          expect(row.keys, what).toBeGreaterThan(0);
+          expect(row.all, what).not.toMatch(/undefined|null|NaN|\[object|\{\w+\}/);
+        }
+        expect(new Set(rows.map((r) => r.name)).size, id).toBe(26);
+      }
+      await noSideScroll(page);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('each of the eight can be chosen, on either side', async ({ page, isMobile }) => {
+    const errors = watchErrors(page);
+    await prepare(page);
+    await open(page);
+    await button(page, 'Versus').click();
+    const mine = (id: FighterId) => stage(page).locator(`[data-pick="${id}"]`).first();
+    const his = (id: FighterId) => stage(page).locator(`[data-side="1"] [data-pick="${id}"]`);
+    const ids = () => read(page, (w) => w.fighters.map((f) => f.id));
+    for (const [i, id] of Array.from(FIGHTER_IDS.entries())) {
+      const foe = FIGHTER_IDS[(i + 5) % 8];
+      await mine(id).click();
+      await his(foe).click();
+      await expect(mine(id)).toHaveAttribute('aria-pressed', 'true');
+      await expect(his(foe)).toHaveAttribute('aria-pressed', 'true');
+      await expect(stage(page).locator('[data-pick][aria-pressed="true"]')).toHaveCount(2);
+      // The two behind the menu are those two.
+      await expect.poll(ids).toEqual([id, foe]);
+      await expect(stage(page)).toContainText(TEXT.en.formOf(TEXT.en.forms[id]));
+    }
+    // Two of the new ones, all the way into a hit.
+    await mine('ping').click();
+    await his('firewall').click();
+    await start(page);
+    await dummy(page);
+    expect(await ids()).toEqual(['ping', 'firewall']);
+    await expect(bar(page, 'hp-0')).toHaveAttribute('aria-label', /Ping/);
+    await expect(bar(page, 'hp-1')).toHaveAttribute('aria-label', /Firewall/);
+    await hitUntil(page, isMobile, {}, () => read(page, (w) => w.fighters[1].hp).then((hp) => hp < ROSTER.firewall.health));
+    expect(errors).toEqual([]);
+  });
+
+  test('the place can be chosen, or left to chance', async ({ page }) => {
+    const errors = watchErrors(page);
+    await prepare(page);
+    await open(page);
+    const now = () => read(page, (w) => w.opts.stage);
+    const place = (id: string) => stage(page).locator(`[data-stage="${id}"]`);
+    // The ladder has its own, so there is nothing to choose there.
+    await expect(place('board')).toHaveCount(0);
+    await expect(stage(page)).toContainText(TEXT.en.stages[placesOf('adam')[0]]);
+    await button(page, 'Versus').click();
+    await expect(place('random')).toHaveAttribute('aria-pressed', 'true');
+    for (const id of STAGE_IDS) {
+      await place(id).click();
+      await expect(place(id)).toHaveAttribute('aria-pressed', 'true');
+      await expect(place('random')).toHaveAttribute('aria-pressed', 'false');
+      await expect.poll(now).toBe(id);
+    }
+    const fight = async () => {
+      await button(page, 'Fight').click();
+      await screenIs(page, 'playing');
+      const at = await now();
+      await button(page, 'Pause').click();
+      await button(page, 'Menu').click();
+      await screenIs(page, 'menu');
+      return at;
+    };
+    expect([await fight(), await fight()]).toEqual(['psu', 'psu']);
+    // By chance, but never twice in a row the same.
+    await place('random').click();
+    const met = [await fight(), await fight(), await fight()];
+    expect(met.every((id) => STAGE_IDS.includes(id!))).toBe(true);
+    expect(met[1]).not.toBe(met[0]);
+    expect(met[2]).not.toBe(met[1]);
+    expect(errors).toEqual([]);
+  });
+
+  test('a saved game of the first version is carried over', async ({ page, isMobile }) => {
+    const errors = watchErrors(page);
+    // What it wrote when there were four fighters and three fights.
+    const four = <T,>(adam: T, spider: T, watchdog: T, nil: T) => ({ adam, spider, watchdog, null: nil });
+    const old = { mode: 'ladder', skill: 'hard', me: 'watchdog', foe: 'null', friend: false, rung: four(2, 0, 1, 0), low: four('normal', null, 'hard', null), cleared: four(null, 'hard', null, null), wins: 7 };
+    await prepare(page, { storage: { adam_os_fight: old } });
+    await open(page);
+    const mine = (id: FighterId) => stage(page).locator(`[data-pick="${id}"]`);
+    await expect(mine('watchdog')).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(page, 'Hard')).toHaveAttribute('aria-pressed', 'true');
+    await expect(stage(page)).toContainText('Fight 2 of 5');
+    // Whoever has finished a ladder keeps the star.
+    await expect(mine('spider')).toHaveAttribute('aria-label', TEXT.en.cleared('spider', 'Hard'));
+    await mine('adam').click();
+    await expect(stage(page)).toContainText('Fight 3 of 5');
+    await start(page);
+    await dummy(page);
+    expect(await read(page, (w) => w.fighters[1].id)).toBe(ladderOf('adam')[2]);
+    await set(page, 0, { wins: 1 });
+    await winRound(page, isMobile);
+    await screenIs(page, 'result', 15_000);
+    const saved = (await page.evaluate(() => JSON.parse(localStorage.getItem('adam_os_fight')!))) as Save;
+    expect([saved.wins, saved.rung.adam, saved.low.adam, saved.rung.watchdog, saved.cleared.spider]).toEqual([8, 3, 'normal', 1, 'hard']);
+    expect(Object.keys(saved.rung).sort()).toEqual([...FIGHTER_IDS].sort());
+    expect(errors).toEqual([]);
+  });
+
+  for (const [what, text] of [
+    ['no JSON at all', '{"mode":"versus",'],
+    ['wrong in every field', JSON.stringify({ mode: 'story', skill: 9, me: 'ryan', foe: null, friend: 'yes', place: 'moon', rung: { adam: 1e9, spider: -4, ping: 'x' }, low: 'easy', cleared: { adam: 'godlike' }, wins: 'many', told: 'charge' })],
+    ['not even an object', '[1,2,3]'],
+  ]) {
+    test(`a broken saved game is repaired: ${what}`, async ({ page }) => {
+      const errors = watchErrors(page);
+      await prepare(page);
+      await page.addInitScript((t) => localStorage.setItem('adam_os_fight', t), text);
+      await open(page);
+      await expect(stage(page)).toHaveAttribute('data-mode', 'ladder');
+      await expect(stage(page).locator('[data-pick="adam"]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(button(page, 'Normal')).toHaveAttribute('aria-pressed', 'true');
+      await expect(stage(page)).toContainText(/Fight [1-5] of 5/);
+      // Any choice writes it down again, whole.
+      await button(page, 'Easy').click();
+      const saved = (await page.evaluate(() => JSON.parse(localStorage.getItem('adam_os_fight')!))) as Save;
+      expect([saved.mode, saved.skill, saved.me, saved.foe, saved.friend, saved.place, saved.wins, saved.told]).toEqual(['ladder', 'easy', 'adam', 'spider', false, 'random', 0, []]);
+      for (const id of FIGHTER_IDS) {
+        expect(saved.rung[id]).toBeGreaterThanOrEqual(0);
+        expect(saved.rung[id]).toBeLessThan(RUNGS);
+        expect([saved.low[id], saved.cleared[id]]).toEqual([null, null]);
+      }
+      await start(page);
+      expect(errors).toEqual([]);
+    });
+  }
 
   test('Escape pauses before it closes', async ({ page, isMobile }) => {
     test.skip(isMobile, 'needs a keyboard');
@@ -605,7 +756,7 @@ test.describe('Fight.exe with motion on', () => {
     await set(page, 0, { charge: 100 });
     await expect(async () => {
       await faceOff(page, { stun: 200 });
-      if (isMobile) await stage(page).locator('[data-pad="super"]').tap();
+      if (isMobile) await pad(page, 'super').tap();
       else await press(page, 'KeyI');
       await expect.poll(() => read(page, (w) => w.fighters[0].move), { timeout: 700, intervals: [40] }).toBe('super');
     }).toPass({ timeout: 15_000 });

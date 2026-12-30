@@ -4,11 +4,11 @@
 
 import { ID, type Shade } from './palette';
 
-export const CELL_W = 144;
-export const CELL_H = 120;
+export const CELL_W = 176;
+export const CELL_H = 144;
 /** Where his feet are in the cell. */
-export const FOOT_X = 72;
-export const FOOT_Y = 112;
+export const FOOT_X = 88;
+export const FOOT_Y = 126;
 
 export type Pt = readonly [number, number];
 /** Three tones of one stuff, and the line drawn round it where it lies over something else. */

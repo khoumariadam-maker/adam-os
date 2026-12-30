@@ -3,7 +3,7 @@
 
 import { soundSynth } from '@/lib/audio/sound-synth';
 import type { World } from '@/lib/games/fight';
-import { ui, type UiCue } from './sound-cues';
+import type { UiCue } from './sound-cues';
 import { Desk } from './sound-desk';
 
 export type { UiCue };
@@ -59,9 +59,7 @@ export function playEvents(w: World): void {
 export function playUi(cue: UiCue): void {
   const d = open();
   if (!d) return;
-  if (cue === 'start') d.music.rewind();
-  if (cue === 'won' || cue === 'lost') d.music.duck(0.2, 2.2);
-  ui(d.kit, cue);
+  d.ui(cue);
 }
 
 /** Music for the fight: quiet, looping, original. Mute stops it, turning the sound on brings it back. */
@@ -70,9 +68,9 @@ export function startMusic(): void {
   open()?.music.play();
 }
 
-/** Call it when the game pauses or closes; startMusic goes on from the same bar. */
+/** Call it when the game pauses or closes: the fight falls silent with it, only the menus' sounds go on. startMusic goes on
+ *  from the same bar. */
 export function stopMusic(): void {
   wanted = false;
-  desk?.music.stop();
-  desk?.dropHums();
+  desk?.rest();
 }

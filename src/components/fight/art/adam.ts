@@ -1,5 +1,7 @@
-// Adam: brown hair, goggles pushed up, a cobalt jacket with traces on it, and the ESP32 glove.
+// Adam: brown hair, goggles pushed up, a cobalt jacket with traces on it, and the ESP32 glove. What his form changes
+// (the rig, the second gauntlet, the coils) is drawn in adam-root.ts.
 
+import { coils, gauntlet, lenses, rig } from './adam-root';
 import type { Cel, Pt, Stuff } from './cel';
 import { along, assemble, hand, placer, shoe, twoBones } from './limbs';
 import { solve, type Frame, type Joints, type Pose } from './pose';
@@ -16,22 +18,50 @@ const BOOT: Stuff = { mid: 'boot', light: 'bootLight', dark: 'bootDark', line: '
 const BOOT_FAR: Stuff = { mid: 'bootDark', light: 'boot', dark: 'hairDeep', line: 'base' };
 const GLOVE: Stuff = { mid: 'glove', light: 'gloveLight', dark: 'gloveDark', line: 'base' };
 
-/** `prop`: 0 iron on the belt, 1 iron in the far hand, 2 iron in the near hand. */
-export function drawAdam(c: Cel, p: Pose, face: 1 | -1): void {
+/** `prop`: 0 iron on the belt, 1 iron in the far hand, 2 iron in the near hand, 3 an arc out of the glove, 4 a mug of
+ * coffee and 5 a bottle of flux in the far hand. */
+export function drawAdam(c: Cel, p: Pose, face: 1 | -1, tick = 0, form = false): void {
   const j = solve(p, FRAME, face);
+  if (form) coils(c, j, p, tick);
   assemble(c, j, p, {
-    arm: (near) => (near ? nearArm(c, j, p) : farArm(c, j, p)),
-    leg: (near) => leg(c, j, near),
-    torso: () => torso(c, j, p),
-    head: () => head(c, j, p),
+    arm: (near) => (near ? nearArm(c, j, p, form, tick) : farArm(c, j, p, form, tick)),
+    leg: (near) => leg(c, j, near, form),
+    torso: () => torso(c, j, p, form),
+    head: () => head(c, j, p, form),
   });
+  if (p.prop === 3) c.smear('over', () => bolt(c, j, p, tick));
 }
 
-function leg(c: Cel, j: Joints, near: boolean): void {
+/** Current that jumps out of the glove, straight on along the arm, to the edge of what a drawing can hold. */
+function bolt(c: Cel, j: Joints, p: Pose, tick: number): void {
+  const at = p.nh;
+  const jag = (seed: number, spread: number, far: number, w: number, col: Parameters<Cel['line']>[2]) => {
+    let prev = j.body(at[0] + 11, at[1]);
+    for (let x = at[0] + 17, i = 0; x < far; x += 7, i++) {
+      const next = j.body(x, at[1] + (((i * 5 + seed * 4 + tick * 3) % 7) - 3) * spread);
+      c.line(prev, next, col, false, w);
+      prev = next;
+    }
+  };
+  jag(1, 3.4, 78, 2, 'greenDark');
+  jag(3, 2.6, 85, 3, 'green');
+  jag(5, 2.2, 82, 2, 'green');
+  jag(4, 1.5, 85, 2, 'white');
+}
+
+function leg(c: Cel, j: Joints, near: boolean, form: boolean): void {
   const [hip, knee, foot, toe] = near ? [j.nHip, j.nKnee, j.nFoot, j.nToe] : [j.fHip, j.fKnee, j.fFoot, j.fToe];
   twoBones(c, hip, knee, foot, [6.4, 5.2, 4], near ? JEAN : JEAN_FAR);
+  if (form && near) {
+    // The current has found its way down to the boots.
+    const q = placer(knee, along(knee, foot, j.face), j.face);
+    c.line(hip, q(0, 1.4), 'green');
+    c.line(q(0, 1.4), q(7, -1), 'green');
+    c.line(q(7, -1), q(13, -1), 'adamPale');
+    c.dot(q(-1, 2), 'adamPale', true, 3, 3);
+  }
   c.stamp('base');
-  shoe(c, foot, toe, j.face, FRAME.ankle, near ? BOOT : BOOT_FAR, near ? 'hoodDark' : 'seamDark', near ? 'seamDark' : 'hairDeep');
+  shoe(c, foot, toe, j.face, FRAME.ankle, near ? BOOT : BOOT_FAR, form ? 'green' : near ? 'hoodDark' : 'seamDark', form ? 'greenDark' : near ? 'seamDark' : 'hairDeep');
   c.stamp('base');
 }
 
@@ -48,25 +78,30 @@ function sleeve(c: Cel, a: Pt, b: Pt, d: Pt, face: 1 | -1, s: Stuff, near: boole
   }
 }
 
-function farArm(c: Cel, j: Joints, p: Pose): void {
+function farArm(c: Cel, j: Joints, p: Pose, form: boolean, tick: number): void {
   sleeve(c, j.fSho, j.fElb, j.fHand, j.face, JACKET_FAR, false);
   c.stamp('base');
   const turn = along(j.fElb, j.fHand, j.face);
   const q = placer(j.fHand, turn, j.face);
   if (p.prop === 1) iron(c, q(4, 0), turn, j.face);
+  if (p.prop === 4) mug(c, q(9, 2.4), j.face);
+  if (p.prop === 5) flux(c, q(6, 0), turn, j.face);
+  if (form) return gauntlet(c, j.fElb, j.fHand, j.face, p.fs, false, tick);
   hand(c, q(4, 0), turn, j.face, p.fs, SKIN);
   c.stamp('base');
 }
 
-function nearArm(c: Cel, j: Joints, p: Pose): void {
+function nearArm(c: Cel, j: Joints, p: Pose, form: boolean, tick: number): void {
   sleeve(c, j.nSho, j.nElb, j.nHand, j.face, JACKET, true);
   c.stamp('jacketDeep');
+  if (form) return gauntlet(c, j.nElb, j.nHand, j.face, p.ns, true, tick);
   const turn = along(j.nElb, j.nHand, j.face);
   const q = placer(j.nHand, turn, j.face);
   // The glove: a hard cuff, then a hand half as big again, with the chip on its back.
   c.poly([q(-4.5, 5.6), q(1, 6), q(1, -6), q(-4.5, -5.6)], 'gloveLight');
   c.shade({ mid: 'gloveLight', light: 'slate', dark: 'glove', line: 'base' }, 2);
   c.stamp('base');
+  if (p.prop === 2) iron(c, q(5, 0), turn, j.face);
   hand(c, q(5, 0), turn, j.face, p.ns, GLOVE, 1.3);
   const h = placer(q(4.4, 0.4), turn, j.face);
   c.poly([h(-3.4, 3.4), h(2.6, 3.4), h(2.6, -2.6), h(-3.4, -2.6)], 'chipDark', true);
@@ -84,11 +119,33 @@ function iron(c: Cel, at: Pt, turn: number, face: 1 | -1): void {
   c.stamp('base');
 }
 
-function torso(c: Cel, j: Joints, p: Pose): void {
+/** Always upright, whatever the hand does: he has practice. */
+function mug(c: Cel, at: Pt, face: 1 | -1): void {
+  const q = placer(at, 0, face);
+  c.oval(...q(5, 1), 3.4, 3.2, 'textDim');
+  c.oval(...q(5, 1), 1.6, 1.6, 'panel', 0, true);
+  c.poly([q(-4, 5.4), q(4.4, 5.4), q(3.8, -4.6), q(-3.4, -4.6)], 'white');
+  c.shade({ mid: 'white', dark: 'slate', line: 'base' }, 2);
+  c.line(q(-3, 5), q(4, 5), 'hairDeep');
+  c.poly([q(-1.4, 2), q(1.8, 2), q(1.8, -1), q(-1.4, -1)], 'green', true);
+  c.stamp('base');
+}
+
+function flux(c: Cel, at: Pt, turn: number, face: 1 | -1): void {
+  const q = placer(at, turn, face);
+  c.poly([q(-4, 3.4), q(4, 3.4), q(6.4, 1.4), q(10, 1.4), q(10, -1.4), q(6.4, -1.4), q(4, -3.4), q(-4, -3.4)], 'warn');
+  c.shade({ mid: 'warn', light: 'yellow', dark: 'warnDark', line: 'base' }, 2);
+  c.poly([q(-1.6, 4), q(2.4, 4), q(2.4, -4), q(-1.6, -4)], 'white', true);
+  c.poly([q(8.4, 2), q(12, 2), q(12, -2), q(8.4, -2)], 'red', true);
+  c.stamp('base');
+}
+
+function torso(c: Cel, j: Joints, p: Pose, form: boolean): void {
   const t = j.chest;
   // Neck first, then the jacket over it; the hem swings behind.
   c.bone(t(0.5, 20), t(1.5, 27), 3.6, 3.4, 'skinDark');
   c.stamp();
+  if (form) return rig(c, j, p);
   const [wx, wy] = [p.wind[0] * 0.6, p.wind[1] * 0.5];
   const w = 1 + Math.abs(p.twist) * 0.05;
   c.poly([t(-9.4 * w, 20.5), t(-5.5, 23.4), t(5.5, 23.6), t(9.6 * w, 20.5), t(9.6, 13), t(8.4, 5), t(8.8, -1.6), t(0, -2.8), t(-8.6 - wx, -2 + wy), t(-8.2, 5), t(-9.8, 13)], 'jacket');
@@ -111,7 +168,7 @@ function torso(c: Cel, j: Joints, p: Pose): void {
   c.poly([t(-6.4, 21), t(-6.8, 26.4), t(-3.6, 27), t(0.6, 23), t(0, 20.4)], 'jacketLight');
   c.shade({ mid: 'jacketLight', dark: 'jacket', line: 'jacketDeep' }, 2);
   c.stamp('jacketDeep');
-  if (p.prop === 0) {
+  if (p.prop === 0 || p.prop > 2) {
     // The iron in its holster.
     c.poly([t(-7, 1), t(-3.4, 1), t(-3.8, -6), t(-6.4, -6)], 'strap');
     c.poly([t(-6.6, 5), t(-4, 5), t(-4, 1), t(-6.6, 1)], 'warn');
@@ -119,7 +176,7 @@ function torso(c: Cel, j: Joints, p: Pose): void {
   }
 }
 
-function head(c: Cel, j: Joints, p: Pose): void {
+function head(c: Cel, j: Joints, p: Pose, form: boolean): void {
   const h = j.skull;
   const turn = j.skullTurn;
   const [bx, by] = [p.wind[0], p.wind[1]];
@@ -137,7 +194,8 @@ function head(c: Cel, j: Joints, p: Pose): void {
   c.shade(SKIN, 1);
   c.dot(h(-6.4, -3.4), 'skinDark', true, 1, 2);
   c.stamp('skinDeep');
-  face(c, j, p);
+  face(c, j, p, form);
+  if (form) lenses(c, j, p);
   // The mop: a big round mass of locks that fall forward over the strap, never sleek.
   c.poly([
     h(-9.6, -3), h(-12, 1.4), h(-14.6 - bx * 0.2, 4.6), h(-13.4, 8.4), h(-15.4 - bx * 0.5, 11 + by * 0.4), h(-10.8, 13.4), h(-9 - bx * 0.4, 16.2 + by * 0.4), h(-4.4, 17.2), h(-0.6, 18.8 + by * 0.4),
@@ -149,7 +207,7 @@ function head(c: Cel, j: Joints, p: Pose): void {
   for (const [ax, ay, ex, ey] of [[-9.4, 9.4, -5.4, 13.6], [-8, 9, -4.6, 12], [-2.6, 15, 3, 15.4], [-1, 13.6, 3, 14], [6.6, 14, 10.4, 11.6]]) c.line(h(ax, ay), h(ex, ey), 'hairLight', true, 1);
   for (const [ax, ay, ex, ey] of [[-10.4, 6, -8.4, 1.4], [-4.4, 9, -3, 4], [2.6, 10, 3.6, 5], [8.6, 10, 8.8, 5.4], [12, 9, 12.4, 6]]) c.line(h(ax, ay), h(ex, ey), 'hairDeep', true, 1);
   c.stamp('hairDeep');
-  goggles(c, j);
+  if (!form) goggles(c, j);
 }
 
 function goggles(c: Cel, j: Joints): void {
@@ -167,14 +225,17 @@ function goggles(c: Cel, j: Joints): void {
   }
 }
 
-function face(c: Cel, j: Joints, p: Pose): void {
+/** `masked`: the goggles are over his eyes, so only the mouth is left to show. */
+function face(c: Cel, j: Joints, p: Pose, masked: boolean): void {
   const h = j.skull;
   const near: Pt = [4, -3.4];
   const far: Pt = [10.4, -3.4];
   const k = p.look;
   // The features are laid on the figure as a part of their own, with no line round them.
   const quad = (x: number, y: number, w: number, t: number, col: Parameters<Cel['poly']>[1]) => c.poly([h(x - w / 2, y + t / 2), h(x + w / 2, y + t / 2), h(x + w / 2, y - t / 2), h(x - w / 2, y - t / 2)], col);
-  if (k === 'hurt' || k === 'out') {
+  if (masked) {
+    // Nothing: lenses() is next.
+  } else if (k === 'hurt' || k === 'out') {
     for (const [e, s] of [[near, 1], [far, 1]] as const) {
       if (k === 'out') {
         c.line(h(e[0] - 2, e[1] + 2), h(e[0] + 2, e[1] - 2), 'base', false);
@@ -197,10 +258,12 @@ function face(c: Cel, j: Joints, p: Pose): void {
       c.dot(h(e[0] + 0.2, e[1] + tall / 2 - 0.6), 'white', false);
     }
   }
-  // Brows say most of it.
-  const brow = k === 'focus' || k === 'grit' || k === 'shout' ? 1.8 : k === 'hurt' || k === 'out' ? -1.4 : 0.3;
-  c.line(h(near[0] - 3, near[1] + 4.2 + brow * 0.6), h(near[0] + 2.6, near[1] + 4 - brow), 'hairDeep', false, 2);
-  c.line(h(far[0] - 1.6, far[1] + 4 - brow), h(far[0] + 2, far[1] + 4.2 + brow * 0.4), 'hairDeep', false, 2);
+  if (!masked) {
+    // Brows say most of it.
+    const brow = k === 'focus' || k === 'grit' || k === 'shout' ? 1.8 : k === 'hurt' || k === 'out' ? -1.4 : 0.3;
+    c.line(h(near[0] - 3, near[1] + 4.2 + brow * 0.6), h(near[0] + 2.6, near[1] + 4 - brow), 'hairDeep', false, 2);
+    c.line(h(far[0] - 1.6, far[1] + 4 - brow), h(far[0] + 2, far[1] + 4.2 + brow * 0.4), 'hairDeep', false, 2);
+  }
   // Nose, then the mouth.
   c.line(h(8, -5.4), h(8.2, -6.6), 'skinDark', false);
   if (k === 'shout') {

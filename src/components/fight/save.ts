@@ -1,12 +1,17 @@
 // What Fight.exe remembers between visits.
 
-import { FIGHTER_IDS, type FighterId, type Skill, type World } from '@/lib/games/fight';
+import { FIGHTER_IDS, STAGE_IDS, type FighterId, type Skill, type StageId, type World } from '@/lib/games/fight';
 import { readJSON, writeStorage } from '@/lib/storage';
+import type { HintId } from './text';
 
 const KEY = 'adam_os_fight';
 
 export type Mode = 'ladder' | 'versus';
 export const SKILLS: Skill[] = ['easy', 'normal', 'hard'];
+/** Where to fight, or: surprise me. */
+export type Place = StageId | 'random';
+export const PLACES: Place[] = [...STAGE_IDS, 'random'];
+const HINTS: HintId[] = ['charge', 'over', 'fly'];
 
 export interface Save {
   mode: Mode;
@@ -15,7 +20,9 @@ export interface Save {
   /** Versus: who stands on the other side, and whether a friend plays him. */
   foe: FighterId;
   friend: boolean;
-  /** How many of the three each fighter has already beaten on the ladder. */
+  /** Versus: where. The ladder has its own places. */
+  place: Place;
+  /** How many of the five each fighter has already beaten on the ladder. */
   rung: Record<FighterId, number>;
   /** The easiest difficulty used since this climb began: that is what finishing it counts as. */
   low: Record<FighterId, Skill | null>;
@@ -23,14 +30,30 @@ export interface Save {
   cleared: Record<FighterId, Skill | null>;
   /** Fights won against the CPU. */
   wins: number;
+  /** What a newcomer has already been told. Each thing is said once, ever. */
+  told: HintId[];
 }
 
 const each = <T,>(make: (id: FighterId) => T) => Object.fromEntries(FIGHTER_IDS.map((id) => [id, make(id)])) as Record<FighterId, T>;
 const whole = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
 const oneOf = <T, U>(v: unknown, list: readonly T[], other: U): T | U => (list.includes(v as T) ? (v as T) : other);
 
-/** The other three, in the order he meets them. */
-export const ladderOf = (me: FighterId) => FIGHTER_IDS.filter((id) => id !== me);
+/** Five fights, easiest first, each in its place and never twice in a row in the same one. The last is his rival, who
+ * starts with a full meter. */
+const LADDERS: Record<FighterId, Array<[FighterId, StageId]>> = {
+  adam: [['spider', 'board'], ['ping', 'cloud'], ['baud', 'scrap'], ['watchdog', 'psu'], ['null', 'scrap']],
+  spider: [['adam', 'board'], ['baud', 'cloud'], ['watchdog', 'scrap'], ['firewall', 'psu'], ['cron', 'cloud']],
+  watchdog: [['spider', 'board'], ['null', 'scrap'], ['ping', 'cloud'], ['cron', 'board'], ['firewall', 'psu']],
+  null: [['spider', 'board'], ['baud', 'scrap'], ['cron', 'cloud'], ['watchdog', 'psu'], ['adam', 'board']],
+  baud: [['spider', 'board'], ['null', 'scrap'], ['firewall', 'psu'], ['cron', 'board'], ['ping', 'cloud']],
+  ping: [['adam', 'board'], ['watchdog', 'psu'], ['cron', 'cloud'], ['firewall', 'psu'], ['baud', 'scrap']],
+  firewall: [['adam', 'board'], ['ping', 'cloud'], ['null', 'scrap'], ['baud', 'board'], ['watchdog', 'psu']],
+  cron: [['ping', 'cloud'], ['null', 'scrap'], ['firewall', 'psu'], ['adam', 'board'], ['spider', 'cloud']],
+};
+export const RUNGS = 5;
+export const ladderOf = (me: FighterId): FighterId[] => LADDERS[me].map(([id]) => id);
+/** Where each fight of his ladder is. */
+export const placesOf = (me: FighterId): StageId[] => LADDERS[me].map(([, place]) => place);
 
 /** Anything can be in storage, so every field is checked. */
 export function readSave(): Save {
@@ -42,10 +65,13 @@ export function readSave(): Save {
     me: oneOf(raw.me, FIGHTER_IDS, 'adam'),
     foe: oneOf(raw.foe, FIGHTER_IDS, 'spider'),
     friend: raw.friend === true,
-    rung: each((id) => whole(raw.rung?.[id], FIGHTER_IDS.length - 2)),
+    place: oneOf(raw.place, PLACES, 'random'),
+    // The ladder had three fights once. Whoever had won one or two of them has still won as many.
+    rung: each((id) => whole(raw.rung?.[id], RUNGS - 1)),
     low: each((id) => oneOf(raw.low?.[id], SKILLS, null)),
     cleared: each((id) => oneOf(raw.cleared?.[id], SKILLS, null)),
     wins: whole(raw.wins, 99_999),
+    told: Array.isArray(raw.told) ? HINTS.filter((h) => raw.told!.includes(h)) : [],
   };
 }
 export const writeSave = (s: Save) => writeStorage(KEY, JSON.stringify(s));

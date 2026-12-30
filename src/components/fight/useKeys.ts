@@ -25,6 +25,9 @@ const table = (...sets: Array<[Side, Keys]>) =>
 const ALONE = table([0, SOLO]);
 const TOGETHER = table([0, LEFT], [1, RIGHT]);
 
+/** Faces in one row of the menu. */
+const ROW = 4;
+
 /** After a fight, keys still being hammered must not press the button that just appeared. A pause was his own idea. */
 const DEAF_MS = { result: 650, done: 650, paused: 200, menu: 0, playing: 0 };
 
@@ -99,14 +102,19 @@ export function useKeys(o: Options) {
       }
       swallowed.delete(e.code);
       if (e.repeat) return;
-      const step = e.code === 'ArrowLeft' ? -1 : e.code === 'ArrowRight' ? 1 : 0;
+      const step = ({ ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -ROW, ArrowDown: ROW } as Record<string, number>)[e.code] ?? 0;
       if (press) {
         if (at.closest('button, a')) return;
         start();
       } else if (step && fight.screen === 'menu') {
-        const i = FIGHTER_IDS.indexOf(fight.save.me) + (rtl ? -step : step);
+        // The arrows walk over the faces, also over those of the other side once the focus is there.
+        const face = at.closest<HTMLElement>('[data-pick]');
+        const who = face?.closest('[data-side="1"]') ? 'foe' : 'me';
+        const n = FIGHTER_IDS.length;
+        const id = FIGHTER_IDS[(FIGHTER_IDS.indexOf(fight.save[who]) + step + n) % n];
         playUi('move');
-        fight.change({ me: FIGHTER_IDS[(i + FIGHTER_IDS.length) % FIGHTER_IDS.length] });
+        fight.change({ [who]: id });
+        face?.parentElement?.querySelector<HTMLElement>(`[data-pick="${id}"]`)?.focus({ preventScroll: true });
       } else if (e.code === 'KeyP' && fight.screen === 'paused') fight.resume();
       else if (e.code === 'KeyM') mute();
       else if (e.code === 'KeyF') toggleFull();

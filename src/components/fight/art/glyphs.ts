@@ -18,3 +18,11 @@ export function glyphs(text: string, dot: (x: number, y: number) => void): void 
     }
   }
 }
+
+/** The same as the path of an SVG, one unit per pixel: two places wide, a single digit in the middle. */
+export function digitsPath(n: number): string {
+  const text = String(n);
+  let d = '';
+  glyphs(text, (x, y) => (d += `M${x + (text.length < 2 ? 2 : 0)} ${y}h1v1h-1z`));
+  return d;
+}
