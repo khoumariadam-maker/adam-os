@@ -87,6 +87,8 @@ export const dummy = (page: Page, holds: Partial<Pad> = {}, shoots = false) =>
         f.pad = new Proxy(none, { set: () => true });
         // Presses get older, but there are no new ones.
         f.pressed = new Proxy(ages, { set: (all, b: Button, age: number) => (age > 0 && (all[b] = age), true) });
+        // And nothing waits for its turn in a string.
+        Object.defineProperty(f.own, 'typed', { configurable: true, enumerable: true, get: () => [], set: () => undefined });
       };
       let now = w.fighters;
       tie(now[1], shot);
