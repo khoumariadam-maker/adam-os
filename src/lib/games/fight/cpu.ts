@@ -7,6 +7,7 @@ import { hunt } from './cpu-air';
 import { aloft, between, canAct, letGo, plan, rnd, sense, tap, TAPS, type Brain, type Now } from './cpu-brain';
 import { choose } from './cpu-choose';
 import { look } from './cpu-eyes';
+import { WISE } from './cpu-hands';
 import { hammer, opening } from './cpu-opening';
 import { reach } from './cpu-reach';
 import { react } from './cpu-react';
@@ -167,6 +168,7 @@ function mind(n: Now) {
 export function think(b: Brain, w: World): Pad {
   const out = emptyPad();
   look(b.eyes, w, b.side);
+  b.hands = b.wild > WISE.from ? b.wise : b.own;
   const { hands } = b;
   // Nobody is equally awake all the time.
   if (--b.lateLeft <= 0) {

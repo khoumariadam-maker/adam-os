@@ -1,5 +1,5 @@
 // Buttons to moves: the whole input table, the strings, holding, cancels and what everything costs.
-import { RULES, type Button, type MoveId } from '../../../src/lib/games/fight';
+import { FIGHTER_IDS, RULES, type Button, type MoveId } from '../../../src/lib/games/fight';
 import { dummy, ONE, TWO } from './dummy';
 import { at, check, hits, hold, keys, near, NONE, play, ring, swings, title, type Heard, type Script } from './kit';
 
@@ -32,6 +32,17 @@ function strings() {
     if (got !== want) bad.push(`${text} after ${wait}: ${got}`);
   }
   check('every string comes out, typed quickly or slowly', !bad.length, bad.join(', '));
+  // People don't wait for a move to begin before they press for the next one: 130 to 270 ms between two presses, all the way through.
+  const hasty: string[] = [];
+  for (const id of FIGHTER_IDS) for (const [text, want] of tree) for (const gap of [8, 10, 12, 16]) {
+    const presses = keys(...text.split('').map((c, i): [Button, number, number] => [LETTER[c], i * gap, 4]));
+    const got = line(play(ring(id, id === 'adam' ? 'spider' : 'adam', 38), 190, presses));
+    if (got !== want) hasty.push(`${id} ${text} every ${gap}: ${got}`);
+  }
+  check('and typed far ahead of the blows, by all eight', !hasty.length, hasty.join(', '));
+  // H H H, but he sees something coming after the second press and blocks.
+  const wary = line(play(ring(ONE, TWO, 40), 130, keys(['heavy', 0, 4], ['heavy', 9, 4], ['heavy', 15, 3], ['block', 19, 100])));
+  check('block takes back what was typed ahead', wary === 'heavy', wary);
   const inAir: Array<[string, string]> = [['LLL', 'airLight airLight2 airLight3'], ['LH', 'airLight airHeavy'], ['LLLH', 'airLight airLight2 airLight3 airHeavy'], ['LLH', 'airLight airLight2 airMix'], ['H', 'airHeavy']];
   const lost: string[] = [];
   for (const [text, want] of inAir) {

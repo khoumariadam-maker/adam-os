@@ -8,93 +8,93 @@ const PAID: PaidMove[] = ['shot', 'special', 'beam', 'super', 'final'];
 const moves: Record<MoveId, Draft> = {
   // Glove, iron, glove, boot: straight, low, a shove, and out of the door.
   light1: {
-    total: 17, hits: [strike('light', 4, 6, reach(6, 41, 44, 60), 24)], motion: [{ at: 0, vx: 1.2 }, { at: 7, vx: 0 }],
+    total: 17, hits: [strike('light', 4, 6, reach(6, 41, 44, 60), 20)], motion: [{ at: 0, vx: 1.2 }, { at: 7, vx: 0 }],
     link: 8, cancel: { from: 7, into: PAID },
   },
   light2: {
-    total: 19, hits: [strike('light', 5, 7, reach(6, 44, 34, 54), 26, { stun: 18 })], motion: [{ at: 0, vx: 1.9 }, { at: 8, vx: 0 }],
+    total: 19, hits: [strike('light', 5, 7, reach(6, 44, 34, 54), 21, { stun: 18 })], motion: [{ at: 0, vx: 1.9 }, { at: 8, vx: 0 }],
     link: 9, cancel: { from: 8, into: PAID },
   },
   light3: {
-    total: 27, hits: [strike('light', 6, 9, reach(4, 48, 32, 58), 33, { stun: 24, blockStun: 12, push: 1.8, guard: 9, stop: 6 })],
+    total: 27, hits: [strike('light', 6, 9, reach(4, 48, 32, 58), 28, { stun: 24, blockStun: 12, push: 1.8, guard: 9, stop: 6 })],
     motion: [{ at: 0, vx: 2.6 }, { at: 10, vx: 0 }], link: 11, cancel: { from: 10, into: PAID },
   },
   light4: {
-    total: 38, hits: [strike('blast', 9, 12, reach(4, 58, 28, 60), 50)], motion: [{ at: 0, vx: 2.4 }, { at: 10, vx: 0 }],
+    total: 38, hits: [strike('blast', 9, 12, reach(4, 58, 28, 60), 41)], motion: [{ at: 0, vx: 2.4 }, { at: 10, vx: 0 }],
     cancel: { from: 13, into: ['dash', ...PAID] },
   },
   heavy: {
-    total: 38, hits: [strike('heavy', 12, 15, reach(6, 58, 28, 62), 76, { push: 3 })], motion: [{ at: 0, vx: 0 }, { at: 8, vx: 3 }, { at: 16, vx: 0 }],
+    total: 38, hits: [strike('heavy', 12, 15, reach(6, 58, 28, 62), 63, { push: 3 })], motion: [{ at: 0, vx: 0 }, { at: 8, vx: 3 }, { at: 16, vx: 0 }],
     link: 17, cancel: { from: 16, into: PAID },
   },
   heavy2: {
-    total: 40, hits: [strike('heavy', 11, 14, reach(4, 62, 36, 64), 68, { push: 2.6, stun: 30 })], motion: [{ at: 0, vx: 3 }, { at: 15, vx: 0 }],
+    total: 40, hits: [strike('heavy', 11, 14, reach(4, 62, 36, 64), 56, { push: 2.6, stun: 30 })], motion: [{ at: 0, vx: 3 }, { at: 15, vx: 0 }],
     link: 17, cancel: { from: 16, into: PAID },
   },
   heavy3: {
-    total: 50, hits: [strike('blast', 15, 18, reach(6, 68, 28, 62), 94, { guard: 26 })], motion: [{ at: 0, vx: 0 }, { at: 10, vx: 4.6 }, { at: 18, vx: 0 }],
+    total: 50, hits: [strike('blast', 15, 18, reach(6, 68, 28, 62), 78, { guard: 26 })], motion: [{ at: 0, vx: 0 }, { at: 10, vx: 4.6 }, { at: 18, vx: 0 }],
     cancel: { from: 19, into: ['dash', ...PAID] },
   },
   // Hard Fault: starts where `heavy` was let into, so all of this comes on top. One blow doesn't stop him.
   smash: {
-    total: 72, hits: [strike('blast', 30, 33, reach(0, 68, 0, 72), 140, { guard: 52, stop: 16, blockStun: 24, push: 10 })],
+    total: 72, hits: [strike('blast', 30, 33, reach(0, 68, 0, 72), 126, { guard: 52, stop: 16, blockStun: 24, push: 10 })],
     motion: [{ at: 0, vx: 0 }, { at: 25, vx: 5.4 }, { at: 32, vx: 0 }], armour: { from: 4, to: 30, hits: 1 }, cancel: { from: 36, into: ['dash', 'super', 'final'] },
   },
   launch: {
-    total: 38, hits: [strike('launch', 8, 12, reach(2, 46, 20, 92), 50)], motion: [{ at: 0, vx: 2.2 }, { at: 10, vx: 0 }],
+    total: 38, hits: [strike('launch', 8, 12, reach(2, 46, 20, 92), 41)], motion: [{ at: 0, vx: 2.2 }, { at: 10, vx: 0 }],
     cancel: { from: 11, into: ['jump', 'dash', 'super', 'final'] },
   },
   // Short Circuit: held by the collar for three shocks; the fourth throws both of them back.
   mixA: {
     total: 58,
     hits: [
-      strike('light', 8, 10, reach(2, 52, 38, 66), 18, { stun: 24, push: 0.3, stop: 4 }), strike('light', 15, 16, reach(0, 60, 30, 70), 14, { stun: 22, push: 0.2, stop: 4 }),
-      strike('light', 22, 23, reach(0, 60, 30, 70), 14, { stun: 24, push: 0.2, stop: 4 }), strike('blast', 31, 33, reach(0, 64, 20, 76), 39, { push: 7 }),
+      strike('light', 8, 10, reach(2, 52, 38, 66), 15, { stun: 24, push: 0.3, stop: 4 }), strike('light', 15, 16, reach(0, 60, 30, 70), 12, { stun: 22, push: 0.2, stop: 4 }),
+      strike('light', 22, 23, reach(0, 60, 30, 70), 12, { stun: 24, push: 0.2, stop: 4 }), strike('blast', 31, 33, reach(0, 64, 20, 76), 32, { push: 7 }),
     ],
     motion: [{ at: 0, vx: 3.2 }, { at: 9, vx: 0 }, { at: 31, vx: -2.6 }, { at: 40, vx: 0 }], cancel: { from: 34, into: ['dash', ...PAID] },
   },
   // Full Bridge: the longest thing he does with his hands. It throws him up from as far as he was pushed.
   mixB: {
-    total: 48, hits: [strike('launch', 13, 17, reach(4, 86, 28, 62), 74, { push: 2, lift: 6.4, stop: 12 })], motion: [{ at: 0, vx: 1 }, { at: 9, vx: 3 }, { at: 15, vx: 0 }],
+    total: 48, hits: [strike('launch', 13, 17, reach(4, 86, 28, 62), 62, { push: 2, lift: 6.4, stop: 12 })], motion: [{ at: 0, vx: 1 }, { at: 9, vx: 3 }, { at: 15, vx: 0 }],
     cancel: { from: 17, into: ['jump', 'dash', ...PAID] },
   },
   // Cold Joint: hardly hurts, but the solder on his leg has set, and he is going nowhere for a while.
   mixC: {
-    total: 40, hits: [strike('light', 9, 12, reach(2, 58, 4, 34), 38, { stun: 46, push: 0.4, guard: 12, stop: 9, slow: { to: 0.4, for: 130 } })],
+    total: 40, hits: [strike('light', 9, 12, reach(2, 58, 4, 34), 31, { stun: 46, push: 0.4, guard: 12, stop: 9, slow: { to: 0.4, for: 130 } })],
     motion: [{ at: 0, vx: 3 }, { at: 11, vx: 0 }], cancel: { from: 14, into: ['jump', 'dash', ...PAID] },
   },
   // Reflow: a hot spring of solder out of the floor. The pool stays, and burns whoever comes down in it.
   mixD: {
-    total: 56, hits: [strike('launch', 14, 18, reach(0, 58, 0, 70), 67, { lift: 6, push: 0.5, stop: 11 })], motion: [{ at: 0, vx: 2.8 }, { at: 10, vx: 0 }],
+    total: 56, hits: [strike('launch', 14, 18, reach(0, 58, 0, 70), 55, { lift: 6, push: 0.5, stop: 11 })], motion: [{ at: 0, vx: 2.8 }, { at: 10, vx: 0 }],
     spawn: [{ at: 14, shot: 'adam:pool', x: 38, y: 0 }], cancel: { from: 20, into: ['jump', 'dash', 'super', 'final'] },
   },
   sweep: {
-    total: 32, hits: [strike('trip', 7, 11, reach(0, 56, 0, 20), 38)], motion: [{ at: 0, vx: 1.6 }, { at: 11, vx: 0 }],
+    total: 32, hits: [strike('trip', 7, 11, reach(0, 56, 0, 20), 44)], motion: [{ at: 0, vx: 1.6 }, { at: 11, vx: 0 }],
     cancel: { from: 13, into: ['special', 'super', 'final'] },
   },
   lunge: {
-    total: 34, hits: [strike('heavy', 7, 13, reach(4, 50, 28, 58), 65, { stun: 26, push: 3, guard: 14, stop: 8 })], motion: [{ at: 0, vx: 5.8 }, { at: 14, vx: 1.6 }, { at: 20, vx: 0 }],
+    total: 34, hits: [strike('heavy', 7, 13, reach(4, 50, 28, 58), 76, { stun: 26, push: 3, guard: 14, stop: 8 })], motion: [{ at: 0, vx: 5.8 }, { at: 14, vx: 1.6 }, { at: 20, vx: 0 }],
     cancel: { from: 14, into: PAID },
   },
   ram: {
-    total: 50, hits: [strike('blast', 14, 22, reach(-4, 44, 14, 66), 79, { push: 8 })], motion: [{ at: 0, vx: 0.6 }, { at: 9, vx: 7.4 }, { at: 23, vx: 2 }, { at: 30, vx: 0 }],
+    total: 50, hits: [strike('blast', 14, 22, reach(-4, 44, 14, 66), 91, { push: 8 })], motion: [{ at: 0, vx: 0.6 }, { at: 9, vx: 7.4 }, { at: 23, vx: 2 }, { at: 30, vx: 0 }],
     cancel: { from: 23, into: ['dash', 'super', 'final'] },
   },
   airLight: {
-    total: 18, hits: [strike('light', 4, 8, reach(2, 42, 14, 60), 25, { stun: 20, push: 1.2, lift: 2.4 })],
+    total: 18, hits: [strike('light', 4, 8, reach(2, 42, 14, 60), 29, { stun: 20, push: 1.2, lift: 2.4 })],
     link: 9, cancel: { from: 8, into: PAID },
   },
   airLight2: {
-    total: 19, hits: [strike('light', 5, 9, reach(0, 44, 24, 80), 25, { stun: 21, push: 1.2, lift: 2.8 })],
+    total: 19, hits: [strike('light', 5, 9, reach(0, 44, 24, 80), 29, { stun: 21, push: 1.2, lift: 2.8 })],
     link: 10, cancel: { from: 9, into: PAID },
   },
   airLight3: {
-    total: 24, hits: [strike('light', 6, 10, reach(-2, 50, 26, 66), 34, { stun: 24, push: 1.6, lift: 3, stop: 7 })],
+    total: 24, hits: [strike('light', 6, 10, reach(-2, 50, 26, 66), 40, { stun: 24, push: 1.6, lift: 3, stop: 7 })],
     link: 11, cancel: { from: 10, into: ['dash', ...PAID] },
   },
-  airHeavy: { total: 30, hits: [strike('spike', 8, 13, reach(0, 46, -8, 66), 72)], cancel: { from: 13, into: ['dash', 'super', 'final'] } },
+  airHeavy: { total: 30, hits: [strike('spike', 8, 13, reach(0, 46, -8, 66), 83)], cancel: { from: 13, into: ['dash', 'super', 'final'] } },
   airMix: {
-    total: 38, hits: [strike('blast', 9, 13, reach(0, 60, 24, 64), 79)], motion: [{ at: 7, vx: 2.6, vy: 1.4 }],
+    total: 38, hits: [strike('blast', 9, 13, reach(0, 60, 24, 64), 91)], motion: [{ at: 7, vx: 2.6, vy: 1.4 }],
     cancel: { from: 13, into: ['dash', 'super', 'final'] },
   },
   shot: {
@@ -125,7 +125,7 @@ const moves: Record<MoveId, Draft> = {
 
 export const adam: FighterSpec = {
   id: 'adam',
-  health: 1000,
+  health: 960,
   walk: 2.1,
   back: 1.6,
   jump: 6.5,
@@ -144,12 +144,12 @@ export const adam: FighterSpec = {
     moves: {
       // Both fists as one hammer.
       light4: move('light4', {
-        total: 38, hits: [strike('blast', 9, 13, reach(0, 68, 28, 64), 63, { push: 10 })], motion: [{ at: 0, vx: 3 }, { at: 11, vx: 0 }],
+        total: 38, hits: [strike('blast', 9, 13, reach(0, 68, 28, 64), 52, { push: 10 })], motion: [{ at: 0, vx: 3 }, { at: 11, vx: 0 }],
         cancel: { from: 14, into: ['dash', ...PAID] },
       }),
       // What his arms cut goes on along the floor without him.
       heavy3: move('heavy3', {
-        total: 48, hits: [strike('blast', 15, 19, reach(0, 72, 6, 84), 99, { guard: 28 })], motion: [{ at: 0, vx: 0 }, { at: 10, vx: 4.6 }, { at: 18, vx: 0 }],
+        total: 48, hits: [strike('blast', 15, 19, reach(0, 72, 6, 84), 82, { guard: 28 })], motion: [{ at: 0, vx: 0 }, { at: 10, vx: 4.6 }, { at: 18, vx: 0 }],
         spawn: [{ at: 17, shot: 'adam:surge', x: 58, y: 0 }], cancel: { from: 20, into: ['dash', ...PAID] },
       }),
       // Three beads: high, level, low.
@@ -160,7 +160,7 @@ export const adam: FighterSpec = {
       }),
       // One stamp, three pools, one after the other.
       special: move('special', {
-        total: 38, hits: [strike('trip', 12, 14, reach(4, 40, 0, 26), 32)], motion: [{ at: 0, vx: 0 }],
+        total: 38, hits: [strike('trip', 12, 14, reach(4, 40, 0, 26), 29)], motion: [{ at: 0, vx: 0 }],
         spawn: [{ at: 12, shot: 'adam:flux', x: 44, y: 0 }, { at: 18, shot: 'adam:flux', x: 88, y: 0 }, { at: 24, shot: 'adam:flux', x: 132, y: 0 }],
         cancel: { from: 26, into: ['super', 'final'] },
       }),
@@ -177,21 +177,21 @@ const pool = { sort: 'trap', speed: 0, ground: true, clash: false } as const;
 /** What leaves him. */
 export const adamShots: Record<string, ShotSpec> = {
   /** Solder Shot: straight, quick, honest. */
-  'adam:solder': { kind: 'adam:solder', sort: 'bolt', w: 14, h: 12, speed: 4.6, life: 70, hits: 1, clash: true, hit: hit('shot', 52) },
+  'adam:solder': { kind: 'adam:solder', sort: 'bolt', w: 14, h: 12, speed: 4.6, life: 70, hits: 1, clash: true, hit: hit('shot', 47) },
   /** Flux Trap: a wet patch. Whoever stands in it burns three times, and his boots stick. */
-  'adam:flux': { kind: 'adam:flux', ...pool, w: 44, h: 26, life: 260, delay: 16, hits: 3, every: 9, hit: hit('shot', 25, { stun: 24, push: 0.2, guard: 7, stop: 4, slow: { to: 0.6, for: 50 } }) },
+  'adam:flux': { kind: 'adam:flux', ...pool, w: 44, h: 26, life: 260, delay: 16, hits: 3, every: 9, hit: hit('shot', 23, { stun: 24, push: 0.2, guard: 7, stop: 4, slow: { to: 0.6, for: 50 } }) },
   /** What Reflow leaves behind: smaller, already hot, soon cold. */
-  'adam:pool': { kind: 'adam:pool', ...pool, w: 36, h: 20, life: 96, delay: 34, hits: 1, hit: hit('shot', 27, { lift: 3, push: 0.6 }) },
+  'adam:pool': { kind: 'adam:pool', ...pool, w: 36, h: 20, life: 96, delay: 34, hits: 1, hit: hit('shot', 24, { lift: 3, push: 0.6 }) },
   /** Serial Burst. */
-  'adam:serial': { kind: 'adam:serial', sort: 'beam', w: 250, h: 28, speed: 0, life: 44, grow: 9, hits: 6, every: 6, attached: true, struggle: true, clash: false, hit: hit('beam', 23) },
+  'adam:serial': { kind: 'adam:serial', sort: 'beam', w: 250, h: 28, speed: 0, life: 44, grow: 9, hits: 6, every: 6, attached: true, struggle: true, clash: false, hit: hit('beam', 21) },
   /** The same as Root: taller, and longer in the air. */
-  'adam:duplex': { kind: 'adam:duplex', sort: 'beam', w: 270, h: 42, speed: 0, life: 50, grow: 7, hits: 7, every: 6, attached: true, struggle: true, clash: false, hit: hit('beam', 25) },
+  'adam:duplex': { kind: 'adam:duplex', sort: 'beam', w: 270, h: 42, speed: 0, life: 50, grow: 7, hits: 7, every: 6, attached: true, struggle: true, clash: false, hit: hit('beam', 23) },
   /** The three beads of Root's shot. */
-  'adam:bead': { kind: 'adam:bead', sort: 'bolt', w: 14, h: 12, speed: 6.2, life: 60, hits: 1, clash: true, hit: hit('shot', 40) },
-  'adam:beadUp': { kind: 'adam:beadUp', sort: 'bolt', w: 12, h: 12, speed: 5.8, rise: 1.5, life: 60, hits: 1, clash: true, hit: hit('shot', 31) },
-  'adam:beadDown': { kind: 'adam:beadDown', sort: 'bolt', w: 12, h: 12, speed: 5.8, rise: -0.7, life: 60, hits: 1, clash: true, hit: hit('shot', 31) },
+  'adam:bead': { kind: 'adam:bead', sort: 'bolt', w: 14, h: 12, speed: 6.2, life: 60, hits: 1, clash: true, hit: hit('shot', 36) },
+  'adam:beadUp': { kind: 'adam:beadUp', sort: 'bolt', w: 12, h: 12, speed: 5.8, rise: 1.5, life: 60, hits: 1, clash: true, hit: hit('shot', 28) },
+  'adam:beadDown': { kind: 'adam:beadDown', sort: 'bolt', w: 12, h: 12, speed: 5.8, rise: -0.7, life: 60, hits: 1, clash: true, hit: hit('shot', 28) },
   /** Goes on along the floor when Root's Force Push is over. */
-  'adam:surge': { kind: 'adam:surge', sort: 'wave', w: 30, h: 60, speed: 6.4, life: 30, hits: 1, ground: true, clash: true, hit: hit('shot', 41, { lift: 3, push: 4, guard: 14 }) },
+  'adam:surge': { kind: 'adam:surge', sort: 'wave', w: 30, h: 60, speed: 6.4, life: 30, hits: 1, ground: true, clash: true, hit: hit('shot', 37, { lift: 3, push: 4, guard: 14 }) },
   /** One wave of Adam's super. Two hits each, a little push so the next wave finds him. */
   'adam:eruption': { kind: 'adam:eruption', sort: 'wave', w: 40, h: 92, speed: 5.6, life: 44, delay: 3, hits: 2, every: 4, ground: true, clash: false, hit: hit('super', 70, { lift: 2.6, push: 1.6, guard: 8 }) },
   /** Mains Voltage finds its way. Its stun is long enough for the poles to come up. */

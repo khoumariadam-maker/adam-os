@@ -70,7 +70,10 @@ export function player(side: Side, seed: number): Bot {
       if (--wait > 0) return done();
       const swinging = me.state === 'attack' || me.state === 'crouch' || me.state === 'dash' || me.state === 'chase' || me.state === 'air' || me.y > 0;
       if (at > 0 && !swinging) [doing, left] = ['in', 0];
-      else if (at === 0 || (me.state === 'attack' && me.touched === 'hit' && !key) || line[at - 1] === 'j' || line[at - 1] === 'd') {
+      // The press became the flight after him, or was too early for a blow: up there and next to him, he presses again.
+      else if (at > 1 && line[at - 1] !== 'j' && line[at - 1] !== 'd' && me.y > 0 && me.state === 'air' && !key) {
+        if (gap < ARM[me.id]('airLight', me.form) && Math.abs(him.y - me.y) < 26) { press(KEYS[line[at - 1]]); wait = 7; }
+      } else if (at === 0 || (me.state === 'attack' && me.touched === 'hit' && !key) || line[at - 1] === 'j' || line[at - 1] === 'd') {
         const end = me.state === 'attack' && at === 2 && !line.includes('j') && me.touched === 'hit';
         if (end && me.form && me.charge >= RULES.COST.final[1] && me.move !== 'heavy3' && rnd() < 0.3) {
           press('super');

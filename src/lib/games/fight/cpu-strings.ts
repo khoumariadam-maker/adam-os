@@ -36,7 +36,7 @@ const HELD: Record<string, { small: MoveId; into: MoveId }> = { M: { small: 'hea
 
 /** Presses the button of a letter. */
 function press(n: Now, letter: string) {
-  const { b, out } = n;
+  const { b, me, out } = n;
   const held = HELD[letter];
   if (held) {
     // Down and nothing else until it is the big one; a finger that is still up from before comes first.
@@ -44,7 +44,9 @@ function press(n: Now, letter: string) {
     if (b.finger[key] >= 0) b.finger[key] = 2;
     return;
   }
-  tap(b, BUTTON[letter]);
+  const key = BUTTON[letter];
+  // Pressed already, and it waits for its turn: once is enough.
+  if (!me.own.typed.some((p) => p.b === key)) tap(b, key);
   if ((letter === 'd' || letter === 'w' || letter === 'p') && b.finger[BUTTON[letter]] > 0) out.charge = true;
 }
 

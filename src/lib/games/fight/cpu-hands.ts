@@ -42,18 +42,24 @@ export const HANDS: Record<Skill, Hands> = {
     chase: 0.12, escape: 0.03, over: 0.3, fly: 0.35, mash: 4,
   },
   normal: {
-    late: [17, 22], answer: 0.57, perfect: 0.15, hunch: 0.7, punish: 0.5, turn: 0.5, turnLate: 6, drop: 0.23, knows: 3, breath: [9, 28], push: 1, big: 0.6,
+    late: [20, 26], answer: 0.48, perfect: 0.15, hunch: 0.7, punish: 0.5, turn: 0.5, turnLate: 6, drop: 0.36, knows: 3, breath: [15, 38], push: 0.8, big: 0.4,
     chase: 0.4, escape: 0.14, over: 0.7, fly: 0.8, mash: 6,
   },
   hard: {
-    late: [10, 14], answer: 0.86, perfect: 0.3, hunch: 1.2, punish: 0.85, turn: 0.94, turnLate: 1, drop: 0.05, knows: 5, breath: [0, 9], push: 1.4, big: 0.92,
+    late: [10, 14], answer: 0.88, perfect: 0.3, hunch: 1.4, punish: 0.85, turn: 0.94, turnLate: 1, drop: 0.05, knows: 5, breath: [0, 9], push: 1.4, big: 0.92,
     chase: 0.85, escape: 0.3, over: 0.82, fly: 1, mash: 8,
   },
 };
 
 /** Somewhere between his own hands (0) and easy ones (1). */
-export function handsOf(skill: Skill, ease: number): Hands {
-  const [a, b] = [HANDS[skill], HANDS.easy];
+export const handsOf = (skill: Skill, ease: number): Hands => blend(HANDS[skill], HANDS.easy, ease);
+
+/** Against someone who never stops swinging, Normal plays this much more like Hard. Beginners look before they hit, and rarely meet it.
+ *  The gentle fights of the ladder stay gentle: there it counts for less. */
+export const WISE = { from: 0.88, sharp: 0.45 };
+export const wiseOf = (hands: Hands, ease: number): Hands => blend(hands, HANDS.hard, WISE.sharp * (1 - ease));
+
+function blend(a: Hands, b: Hands, ease: number): Hands {
   const mix = (x: number, y: number) => x + (y - x) * ease;
   const pair = (x: [number, number], y: [number, number]): [number, number] => [mix(x[0], y[0]), mix(x[1], y[1])];
   return {

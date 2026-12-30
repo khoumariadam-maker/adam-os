@@ -4,6 +4,8 @@ import { RULES, type Fighter } from './types';
 export interface Own {
   /** Steps since down (the charge button) was last held; 0 while it is. */
   down: number;
+  /** Light and heavy presses that wait for their turn, oldest first: how a string typed faster than it hits still comes out. */
+  typed: Array<{ b: 'light' | 'heavy'; age: number }>;
   /** He holds himself in the air: flying, or doing something out of flying. His wings run down. */
   aloft: boolean;
   /** Steps left in which a dash is a free vanish, after a perfect block. */
@@ -25,7 +27,7 @@ declare module './types' {
   interface Fighter { own: Own }
 }
 
-export const newOwn = (): Own => ({ down: 999, aloft: false, riposte: 0, age: 0, blows: 0, lastShot: 0, splats: 0, big: false, through: 0, side: 0 });
+export const newOwn = (): Own => ({ down: 999, typed: [], aloft: false, riposte: 0, age: 0, blows: 0, lastShot: 0, splats: 0, big: false, through: 0, side: 0 });
 
 /** `own.through` of someone who comes back down after he went through a wall. */
 export const FALLING = 1000;

@@ -80,7 +80,7 @@ Arabic names: آدم، العنكبوت، كلب الحراسة، نَل، بو�
 60 steps per second, fixed. All times are in steps. The engine is pure TypeScript with no DOM: the same inputs and seed
 always give the same fight. Best of 3 rounds of 90 seconds. Time up: more health wins; the same health is a draw and both get
 the round (a draw that would give both the match goes to a sudden-death round with 1 point of health each).
-Health 1000 (Watchdog 1150, Null 900, Baud 950, Ping 880, Firewall 1120, Cron 960). Charge 0 to 100. Guard 0 to 100.
+Health about 1000: from 900 (Null) to 1140 (Firewall), see `fighters/*.ts`. Charge 0 to 100. Guard 0 to 100.
 
 **The buttons are the same for everyone, the moves are not.** L light, H heavy, S shot, down is the charge direction.
 
@@ -132,7 +132,9 @@ down+L is no gamble. The mixes differ per fighter in what they do: one launches,
   what he spends, and holding charge slows it to a third. Faster, stronger, other moves, a little health for every hit. At 0
   he changes back, and the meter fills at half speed for 8 seconds. It can be earned again in the same round.
 - Combos scale down (each hit 10 % less, never under 30 %) and a juggled opponent falls faster each time. At most half a health bar
-  from one combo without a super. Presses are remembered for 9 steps. KO: 14 steps of freeze, a third of the speed for 60, then the KO screen.
+  from one combo without a super. Presses are remembered for 9 steps; light and heavy also wait their
+  turn (up to 40 steps, as many as the string still has room for), so a string typed at a person's own speed, about 130 to
+  300 ms a press, comes out whole. Block takes them back. KO: 14 steps of freeze, a third of the speed for 60, then the KO screen.
 
 ## 5. Modes
 

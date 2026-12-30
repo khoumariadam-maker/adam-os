@@ -38,7 +38,7 @@ export interface Style {
 export const STYLE: Record<FighterId, Style> = {
   // A bit of everything, and he likes a full meter.
   adam: {
-    room: [70, 130], walkIn: 1.1, dashIn: 1, jumpIn: 0.8, poke: 1.7, heavy: 0.7, sweep: 1, shot: 1.4, beam: 1.2, charge: 1.2, guard: 1.2, sway: 0.7, fly: 0.6, chase: 1, leave: 0.15, trick: 0.1,
+    room: [70, 130], walkIn: 1.1, dashIn: 0.5, jumpIn: 0.8, poke: 2.6, heavy: 0.3, sweep: 1, shot: 1.4, beam: 1.2, charge: 1.2, guard: 1.2, sway: 0.7, fly: 0.6, chase: 1, leave: 0.15, trick: 0.1,
     special: { near: 40, far: 90, like: 1.4, down: 2.4 },
     strings: [[0, 'll'], [1, 'llll'], [1, 'lll'], [2, 'llh'], [2, 'hhh'], [2, 'lhjll'], [3, 'hhl'], [3, 'lllhjllh'], [4, 'hl.hhl'], [4, 'lhjlllh'], [5, 'hhljlllh'], [5, 'lllhjlllh'], [5, 'llh']],
     ends: { super: ['light2', 'light3', 'mixB', 'heavy', 'heavy2', 'heavy3', 'mixC', 'mixD'], final: ['light2', 'light3', 'heavy', 'heavy2', 'mixC'] },

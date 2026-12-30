@@ -1,6 +1,6 @@
 // What the CPU keeps in its head between two steps, and the hands it presses buttons with.
 import { guessX, guessY, newEyes, recall, type Eyes, type Seen } from './cpu-eyes';
-import { handsOf, type Hands } from './cpu-hands';
+import { handsOf, wiseOf, type Hands } from './cpu-hands';
 import { STYLE, type Style } from './cpu-style';
 import { RULES, type Fighter, type MoveId, type PaidMove, type Pad, type Side, type Skill, type State, type World } from './types';
 
@@ -30,6 +30,9 @@ export interface Brain {
   side: Side;
   skill: Skill;
   hands: Hands;
+  /** On Normal he has two pairs: his own, and sharper ones for someone who only hammers. */
+  own: Hands;
+  wise: Hands;
   rng: number;
   eyes: Eyes;
   /** His reaction right now, in steps, and the steps until it changes a little. */
@@ -95,8 +98,9 @@ export type Answer = 'none' | 'guard' | 'jump' | 'away' | 'hit' | 'shoot' | 'bea
 export function newBrain(side: Side, skill: Skill, seed: number, ease = 0, touch = false): Brain {
   const hands = handsOf(skill, ease);
   if (touch) hands.mash *= 0.75;
+  const wise = skill === 'normal' ? { ...wiseOf(hands, ease), mash: hands.mash } : hands;
   return {
-    side, skill, hands, rng: (seed ^ (side ? 0x5bd1e995 : 0x1b873593)) >>> 0, eyes: newEyes(), late: Math.round(hands.late[1]), lateLeft: 0,
+    side, skill, hands, own: hands, wise, rng: (seed ^ (side ? 0x5bd1e995 : 0x1b873593)) >>> 0, eyes: newEyes(), late: Math.round(hands.late[1]), lateLeft: 0,
     plan: { kind: 'rest', t: 0, left: 0, route: '', i: 0, stage: 0, dir: 0, goal: 0 },
     finger: { light: 0, heavy: 0, dash: 0, shot: 0, super: 0 }, dir: 0, dirLeft: 0, lastDir: 0, since: 99, rise: 0, riseLeft: 0,
     move: null, moveT: 0, threat: -1, answer: 'none', answerAge: 999, opening: -1, double: -1, blocking: 0, turn: null, turnLate: 0, waits: false, was: 'idle', wasT: 0, wake: null,

@@ -78,6 +78,7 @@ function finish(w: World, winner: Side | null, whole: boolean) {
   for (const f of w.fighters) {
     // The hammering is over; none of it is meant for what comes next.
     for (const b of ATTACKS) f.pressed[b] = LONG;
+    f.own.typed = [];
     if (f.state === 'strain') release(f);
   }
   if (!whole) return;

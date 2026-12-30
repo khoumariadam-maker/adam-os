@@ -1,5 +1,5 @@
 // What the pads say: presses, remembered for a few steps, and the double tap that dashes.
-import { BUTTONS, RULES, type Button, type Fighter, type Pad } from './types';
+import { BUTTONS, RULES, type Button, type Fighter, type MoveId, type Pad } from './types';
 
 /** "Long ago" for every age counted here. */
 export const LONG = 999;
@@ -9,8 +9,18 @@ const TAP_WINDOW = 14;
 const BLOCK_MASH = 18;
 /** Down still counts for a press this many steps after it was let go. */
 const DOWN_MEMORY = 8;
-/** A press made early in a move waits this long for the string to go on: longer than any other press is remembered. */
-const EARLY = 20;
+/** A press made in the middle of a move, or left over from the move before it, waits this long for the string to go on. */
+const EARLY = 40;
+/** So many blows can still follow in a string, and so many presses wait at most. More of them would only come out where he no longer wants them. */
+const ROOM: Partial<Record<MoveId, number>> = { light1: 3, light2: 2, light3: 1, heavy: 2, heavy2: 1, airLight: 3, airLight2: 2, airLight3: 1 };
+const room = (f: Fighter) => (f.state !== 'attack' ? 3 : (f.move && ROOM[f.move]) || 1);
+
+function typed(f: Fighter, b: 'light' | 'heavy') {
+  const list = f.own.typed;
+  // No room for another: the last one makes way, so someone who hammers light and then wants heavy gets it.
+  if (list.length >= room(f)) list.pop();
+  list.push({ b, age: 0 });
+}
 
 /** Reads a pad. While `frozen` (hitstop, a flash) presses still come in but don't get old. */
 export function readPad(f: Fighter, pad: Pad, frozen: boolean) {
@@ -18,6 +28,8 @@ export function readPad(f: Fighter, pad: Pad, frozen: boolean) {
     for (const b of BUTTONS) if (f.pressed[b] < LONG) f.pressed[b]++;
     if (f.blockAge < LONG) f.blockAge++;
     if (f.own.down < LONG) f.own.down++;
+    for (const p of f.own.typed) p.age++;
+    if (f.own.typed.length && f.own.typed[0].age > EARLY) f.own.typed.shift();
     // A double tap waits below zero until it is used; at zero it is forgotten.
     if (f.tap.age < LONG && ++f.tap.age === 0) f.tap.age = LONG;
   }
@@ -28,7 +40,12 @@ export function readPad(f: Fighter, pad: Pad, frozen: boolean) {
     const held = !!pad[b];
     if (held && !f.pad[b]) {
       f.pressed[b] = 0;
-      if (b === 'block') f.blockAge = f.blockAge <= BLOCK_MASH ? RULES.PERFECT_WINDOW + 1 : 0;
+      if (b === 'block') {
+        f.blockAge = f.blockAge <= BLOCK_MASH ? RULES.PERFECT_WINDOW + 1 : 0;
+        // He has changed his mind: the rest of the string is off.
+        f.own.typed = [];
+      }
+      if (b === 'light' || b === 'heavy') typed(f, b);
     }
     f.pad[b] = held;
   }
@@ -48,7 +65,7 @@ export const heldDir = (f: Fighter): -1 | 0 | 1 => (f.pad.left === f.pad.right ?
 export const dashDir = (f: Fighter): -1 | 1 => (f.tap.age < 0 && f.tap.dir) || heldDir(f) || f.face;
 
 /** Was down held when he pressed this button, or let go only just before? */
-export const low = (f: Fighter, b: Button) => f.own.down - f.pressed[b] <= DOWN_MEMORY;
+export const low = (f: Fighter, b: Button) => f.own.down - (f.own.typed.find((p) => p.b === b)?.age ?? f.pressed[b]) <= DOWN_MEMORY;
 
 /** Is the button that began his move still down, without having been let go since? */
 export const stillHeld = (f: Fighter, b: Button) => f.pad[b] && f.pressed[b] >= LONG;
@@ -60,12 +77,16 @@ const ORDER: Button[] = ['dash', 'up', 'shot', 'heavy', 'light'];
  *  `since` steps old, light and heavy are remembered from its start, so a string typed too fast still comes out. */
 export function remembered(f: Fighter, since = 0): Button[] {
   const early = Math.max(RULES.BUFFER, Math.min(since, EARLY));
-  const list = ORDER.filter((b) => f.pressed[b] <= (b === 'light' || b === 'heavy' ? early : RULES.BUFFER)).sort((a, b) => f.pressed[b] - f.pressed[a]);
+  const age = (b: Button) => (b === 'light' || b === 'heavy' ? f.own.typed.find((p) => p.b === b && p.age <= early)?.age ?? LONG : f.pressed[b] <= RULES.BUFFER ? f.pressed[b] : LONG);
+  const list = ORDER.filter((b) => age(b) < LONG).sort((a, b) => age(b) - age(a));
   if (f.pressed.super <= RULES.BUFFER) list.unshift('super');
   return list;
 }
 
 export const used = (f: Fighter, b: Button) => {
-  f.pressed[b] = LONG;
+  const i = f.own.typed.findIndex((p) => p.b === b);
+  // What he typed after it belongs to the move that begins now, however early it came.
+  if (i >= 0) f.own.typed = f.own.typed.slice(i + 1, i + 1 + room(f)).map((p) => ({ b: p.b, age: 0 }));
+  if (!f.own.typed.some((p) => p.b === b)) f.pressed[b] = LONG;
   if (b === 'dash' && f.tap.age < 0) f.tap.age = LONG;
 };
